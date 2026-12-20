@@ -44,10 +44,15 @@ namespace Lotus.Core
     /// <typeparam name="TViewModelHierarchy">Тип элемента ViewModel.</typeparam>
     /// <typeparam name="TModel">Тип модели.</typeparam>
     public class CollectionViewModelHierarchy<TViewModelHierarchy, TModel> : CollectionViewModel<TViewModelHierarchy, TModel>,
-        ILotusCollectionViewModelHierarchy
+        ILotusCollectionViewModelHierarchy,
+        ILotusMementoOriginator<HierarchyTreeSnapshot<TModel>>
         where TViewModelHierarchy : ILotusViewModelHierarchy
         where TModel : class
     {
+        #region Const
+        public const string StateHierarchyStructure = nameof(StateHierarchyStructure);
+        #endregion
+
         #region Static methods
         /// <summary>
         /// Рекурсивное создание элементов ViewModel.
@@ -148,6 +153,13 @@ namespace Lotus.Core
         }
         #endregion
 
+        #region Properties
+        /// <summary>
+        /// Менеджер истории Undo/Redo для данной иерархии.
+        /// </summary>
+        public ILotusMementoManager? MementoManager { get; set; }
+        #endregion
+
         #region Constructors
         /// <summary>
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
@@ -201,6 +213,66 @@ namespace Lotus.Core
         /// </summary>
         /// <returns>Имя коллекции.</returns>
         public override string ToString() => _name;
+        #endregion
+
+        #region Service methods
+        /// <summary>
+        /// Проверка, является ли <paramref name="candidate"/> потомком <paramref name="potentialAncestor"/>.
+        /// </summary>
+        /// <param name="candidate">Проверяемый узел.</param>
+        /// <param name="potentialAncestor">Предполагаемый предок.</param>
+        /// <returns>Статус потомка.</returns>
+        protected static bool IsDescendantOf(ILotusViewModelHierarchy candidate, ILotusViewModelHierarchy potentialAncestor)
+        {
+            var current = candidate.IParent;
+            while (current != null)
+            {
+                if (ReferenceEquals(current, potentialAncestor))
+                {
+                    return true;
+                }
+
+                current = current.IParent;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Рекурсивное обновление уровня вложенности <see cref="ILotusViewModelHierarchy.Level"/> и владельца <see cref="ILotusOwnedObject.IOwner"/>.
+        /// </summary>
+        /// <param name="node">Узел иерархии.</param>
+        /// <param name="level">Новый уровень вложенности.</param>
+        protected void UpdateSubtreeLevels(ILotusViewModelHierarchy node, int level)
+        {
+            node.Level = level;
+            node.IOwner = this;
+
+            var children = node.IViewModels;
+            for (var i = 0; i < children.Count; i++)
+            {
+                if (children[i] is ILotusViewModelHierarchy child)
+                {
+                    child.IParent = node;
+                    UpdateSubtreeLevels(child, level + 1);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Получение редактируемого списка дочерних моделей для указанного родительского узла (или корня коллекции).
+        /// </summary>
+        /// <param name="parent">Родительский узел или <c>null</c> для корня коллекции.</param>
+        /// <returns>Список дочерних моделей.</returns>
+        protected virtual IList? GetChildModelList(ILotusViewModelHierarchy? parent)
+        {
+            if (parent == null)
+            {
+                return _source as IList;
+            }
+
+            return parent.Model as IList;
+        }
         #endregion
 
         #region ILotusCollectionViewModel methods
@@ -424,12 +496,12 @@ namespace Lotus.Core
             }
 
             // Определяем нового родителя и целевую коллекцию ViewModel
-            ILotusViewModelHierarchy? newParent = pos == TTreeViewNodeDropPosition.Into
+            var newParent = pos == TTreeViewNodeDropPosition.Into
                 ? target
                 : target.IParent;
 
-            IList targetVmList = newParent != null ? newParent.IViewModels : this;
-            IList? targetModelList = GetChildModelList(newParent);
+            var targetVmList = newParent != null ? newParent.IViewModels : this;
+            var targetModelList = GetChildModelList(newParent);
 
             // Подготавливаем узел для вставки (копия или исходный)
             ILotusViewModelHierarchy nodeToInsert;
@@ -480,8 +552,8 @@ namespace Lotus.Core
             if (!isCopy)
             {
                 var oldParent = source.IParent;
-                IList oldVmList = oldParent != null ? oldParent.IViewModels : this;
-                IList? oldModelList = GetChildModelList(oldParent);
+                var oldVmList = oldParent != null ? oldParent.IViewModels : this;
+                var oldModelList = GetChildModelList(oldParent);
 
                 var oldIndex = oldVmList.IndexOf(source);
                 if (oldIndex >= 0)
@@ -547,65 +619,531 @@ namespace Lotus.Core
 
             return true;
         }
+
+        /// <summary>
+        /// Перемещение одного узла с автоматической записью в историю MementoManager.
+        /// </summary>
+        /// <param name="sourceNode">Перетаскиваемый узел.</param>
+        /// <param name="targetNode">Целевой узел-ориентир.</param>
+        /// <param name="position">Позиция вставки относительно <paramref name="targetNode"/>.</param>
+        /// <param name="isCopy">Признак копирования вместо перемещения.</param>
+        public virtual void MoveNodeWithHistory(
+            ILotusViewModelHierarchy sourceNode,
+            ILotusViewModelHierarchy? targetNode,
+            TTreeViewNodeDropPosition position,
+            bool isCopy = false)
+        {
+            MementoCaretakerChanged<HierarchyTreeSnapshot<TModel>>? caretaker = null;
+
+            if (MementoManager is { IsEnabled: true })
+            {
+                // Захватываем состояние ДО перемещения
+                caretaker = new MementoCaretakerChanged<HierarchyTreeSnapshot<TModel>>(
+                    this,
+                    StateHierarchyStructure);
+            }
+
+            // Выполняем саму операцию перемещения / копирования
+            var moved = MoveNode(sourceNode, targetNode, position, isCopy);
+
+            if (moved && caretaker != null && MementoManager != null)
+            {
+                // Фиксируем состояние ПОСЛЕ перемещения и отправляем в менеджер
+                // (если открыта транзакция — добавится в буфер транзакции)
+                caretaker.CommitAfterState();
+                MementoManager.AddStateToHistory(caretaker);
+            }
+        }
+
+        /// <summary>
+        /// Групповое перемещение нескольких узлов как единое транзакционное действие.
+        /// </summary>
+        /// <param name="sourceNodes">Перетаскиваемые узлы.</param>
+        /// <param name="targetNode">Целевой узел-ориентир.</param>
+        /// <param name="position">Позиция вставки относительно <paramref name="targetNode"/>.</param>
+        /// <param name="isCopy">Признак копирования вместо перемещения.</param>
+        public virtual void MoveNodesBatchWithHistory(
+            IReadOnlyList<ILotusViewModelHierarchy> sourceNodes,
+            ILotusViewModelHierarchy? targetNode,
+            TTreeViewNodeDropPosition position,
+            bool isCopy = false)
+        {
+            if (sourceNodes == null || sourceNodes.Count == 0)
+            {
+                return;
+            }
+
+            if (MementoManager == null || !MementoManager.IsEnabled)
+            {
+                foreach (var node in sourceNodes)
+                {
+                    MoveNode(node, targetNode, position, isCopy);
+                }
+                return;
+            }
+
+            // Открываем транзакцию: все вызовы AddStateToHistory внутри блока
+            // объединятся в один CompositeMementoState при выходе из using
+            using var transaction = MementoManager.BeginTransaction(
+                $"Перемещение узлов ({sourceNodes.Count} шт.)");
+
+            try
+            {
+                foreach (var node in sourceNodes)
+                {
+                    MoveNodeWithHistory(node, targetNode, position, isCopy);
+                }
+
+                // Явный Commit (можно не вызывать — Dispose сделает его автоматически)
+                transaction.Commit();
+            }
+            catch
+            {
+                // При любой ошибке откатываем все уже перемещенные в цикле узлы,
+                // в историю ничего не попадет
+                transaction.Rollback();
+                throw;
+            }
+        }
         #endregion
 
-        #region Service methods
+        #region ILotusMementoOriginator methods
         /// <summary>
-        /// Проверка, является ли <paramref name="candidate"/> потомком <paramref name="potentialAncestor"/>.
+        /// Захват текущего состояния дерева (порядок узлов и связи родитель-потомок).
         /// </summary>
-        /// <param name="candidate">Проверяемый узел.</param>
-        /// <param name="potentialAncestor">Предполагаемый предок.</param>
-        /// <returns>Статус потомка.</returns>
-        protected static bool IsDescendantOf(ILotusViewModelHierarchy candidate, ILotusViewModelHierarchy potentialAncestor)
+        /// <param name="stateName">Наименование состояния объекта.</param>
+        /// <returns>Снимок иерархии.</returns>
+        public HierarchyTreeSnapshot<TModel> GetMemento(string stateName)
         {
-            var current = candidate.IParent;
-            while (current != null)
+            var snapshots = new List<HierarchyNodeSnapshot<TModel>>();
+            CaptureNodesRecursive(this, parentId: null, snapshots);
+            return new HierarchyTreeSnapshot<TModel>(snapshots);
+        }
+
+        /// <summary>
+        /// Восстановление структуры дерева из снимка с пересчетом <see cref="ILotusViewModelHierarchy.IParent"/> и <see cref="ILotusViewModelHierarchy.Level"/>.
+        /// </summary>
+        /// <param name="memento">Снимок иерархии.</param>
+        /// <param name="stateName">Наименование состояния объекта.</param>
+        public void SetMemento(HierarchyTreeSnapshot<TModel> memento, string stateName)
+        {
+            if (memento == null)
             {
-                if (ReferenceEquals(current, potentialAncestor))
+                return;
+            }
+
+            // Временно отключаем запись в историю на время восстановления,
+            // чтобы внутренние операции коллекции не порождали лишних шагов Undo
+            var wasEnabled = MementoManager?.IsEnabled ?? false;
+            if (MementoManager != null)
+            {
+                MementoManager.IsEnabled = false;
+            }
+
+            try
+            {
+                RebuildHierarchyFromSnapshot(memento);
+            }
+            finally
+            {
+                if (MementoManager != null)
+                {
+                    MementoManager.IsEnabled = wasEnabled;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Получение модели узла иерархии.
+        /// </summary>
+        /// <param name="item">Узел иерархии.</param>
+        /// <returns>Модель узла.</returns>
+        protected virtual TModel? GetHierarchyNodeModel(ILotusViewModelHierarchy item)
+        {
+            return item.Model as TModel;
+        }
+
+        /// <summary>
+        /// Получение идентификатора узла для снимка иерархии.
+        /// </summary>
+        /// <param name="model">Модель узла.</param>
+        /// <returns>Идентификатор модели либо сама модель.</returns>
+        protected virtual object GetHierarchyNodeId(TModel model)
+        {
+            return model switch
+            {
+                ILotusIdentifierInt identifierInt => identifierInt.Id,
+                ILotusIdentifierLong identifierLong => identifierLong.Id,
+                ILotusIdentifierGlobal identifierGlobal => identifierGlobal.Id,
+                _ => model
+            };
+        }
+
+        /// <summary>
+        /// Захват узлов иерархии рекурсивно.
+        /// </summary>
+        /// <param name="items">Список узлов.</param>
+        /// <param name="parentId">Идентификатор родительского узла.</param>
+        /// <param name="result">Список снимков узлов.</param>
+        private void CaptureNodesRecursive(
+            IList items,
+            object? parentId,
+            List<HierarchyNodeSnapshot<TModel>> result)
+        {
+            var orderIndex = 0;
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                var model = GetHierarchyNodeModel(item);
+                if (model == null)
+                {
+                    continue;
+                }
+
+                var id = GetHierarchyNodeId(model);
+                result.Add(new HierarchyNodeSnapshot<TModel>(model, parentId, orderIndex++));
+
+                if (item.IViewModels.Count > 0)
+                {
+                    CaptureNodesRecursive(item.IViewModels, id, result);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Восстановление структуры дерева из снимка с пересчетом <see cref="ILotusViewModelHierarchy.IParent"/> и <see cref="ILotusViewModelHierarchy.Level"/>.
+        /// </summary>
+        /// <param name="memento">Снимок иерархии.</param>
+        private void RebuildHierarchyFromSnapshot(HierarchyTreeSnapshot<TModel> memento)
+        {
+            var existingViewModels = new List<TViewModelHierarchy>();
+            var existingByModel = new Dictionary<TModel, TViewModelHierarchy>();
+            CollectViewModels(this, existingViewModels, existingByModel);
+
+            UnsubscribeSource();
+            SetHierarchyModelSubscriptions(this, subscribe: false);
+
+            try
+            {
+                Clear();
+
+                var lookup = new Dictionary<object, TViewModelHierarchy>();
+                var roots = new List<(int OrderIndex, TViewModelHierarchy ViewItem)>();
+                var childrenByParent = new Dictionary<object, List<(int OrderIndex, TViewModelHierarchy ViewItem)>>();
+                var restoredViewModels = new HashSet<TViewModelHierarchy>();
+
+                var nodes = memento.Nodes;
+                if (nodes != null)
+                {
+                    for (var i = 0; i < nodes.Count; i++)
+                    {
+                        var node = nodes[i];
+                        if (node.Model == null)
+                        {
+                            continue;
+                        }
+
+                        var viewItem = GetOrCreateViewItem(node.Model, existingByModel);
+                        restoredViewModels.Add(viewItem);
+                        lookup[GetHierarchyNodeId(node.Model)] = viewItem;
+
+                        if (node.ParentId != null)
+                        {
+                            if (!childrenByParent.TryGetValue(node.ParentId, out var siblings))
+                            {
+                                siblings = [];
+                                childrenByParent[node.ParentId] = siblings;
+                            }
+
+                            siblings.Add((node.OrderIndex, viewItem));
+                        }
+                        else
+                        {
+                            roots.Add((node.OrderIndex, viewItem));
+                        }
+                    }
+                }
+
+                foreach (var pair in lookup)
+                {
+                    ClearViewModelChildren(pair.Value);
+                }
+
+                SortByOrder(roots);
+                for (var i = 0; i < roots.Count; i++)
+                {
+                    var viewItem = roots[i].ViewItem;
+                    viewItem.IParent = null;
+                    viewItem.IOwner = this;
+                    viewItem.Level = 0;
+                    Add(viewItem);
+                }
+
+                foreach (var pair in childrenByParent)
+                {
+                    if (!lookup.TryGetValue(pair.Key, out var parentItem))
+                    {
+                        var orphanRoots = pair.Value;
+                        SortByOrder(orphanRoots);
+                        for (var i = 0; i < orphanRoots.Count; i++)
+                        {
+                            var viewItem = orphanRoots[i].ViewItem;
+                            viewItem.IParent = null;
+                            viewItem.IOwner = this;
+                            viewItem.Level = 0;
+                            if (!Contains(viewItem))
+                            {
+                                Add(viewItem);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    var children = pair.Value;
+                    SortByOrder(children);
+                    for (var i = 0; i < children.Count; i++)
+                    {
+                        var viewItem = children[i].ViewItem;
+                        viewItem.IParent = parentItem;
+                        viewItem.IOwner = this;
+                        parentItem.IViewModels.Add(viewItem);
+                    }
+                }
+
+                for (var i = 0; i < Count; i++)
+                {
+                    if (_arrayOfItems[i] is TViewModelHierarchy root)
+                    {
+                        UpdateSubtreeLevels(root, 0);
+                    }
+                }
+
+                SynchronizeModelFromHierarchy();
+
+                for (var i = 0; i < existingViewModels.Count; i++)
+                {
+                    var existing = existingViewModels[i];
+                    if (!restoredViewModels.Contains(existing) && existing is IDisposable disposable)
+                    {
+                        disposable.Dispose();
+                    }
+                }
+
+                if (SelectedViewModel != null && !ContainsViewModelRecursive(this, SelectedViewModel))
+                {
+                    SelectedViewModel = default;
+                    SelectedIndex = -1;
+                }
+
+                NotifyCollectionReset();
+            }
+            finally
+            {
+                SetHierarchyModelSubscriptions(this, subscribe: true);
+                SubscribeSource();
+            }
+        }
+
+        /// <summary>
+        /// Получение или создание узла иерархии.
+        /// </summary>
+        /// <param name="model">Модель узла.</param>
+        /// <param name="existingByModel">Словарь узлов иерархии по модели.</param>
+        /// <returns>Узел иерархии.</returns>
+        private TViewModelHierarchy GetOrCreateViewItem(
+            TModel model,
+            Dictionary<TModel, TViewModelHierarchy> existingByModel)
+        {
+            if (existingByModel.TryGetValue(model, out var existing))
+            {
+                return existing;
+            }
+
+            var created = CreateViewModelHierarchy(model, null);
+            if (created is not TViewModelHierarchy viewItem)
+            {
+                throw new InvalidCastException("CreateViewModelHierarchy must return TViewModelHierarchy.");
+            }
+
+            viewItem.IOwner = this;
+            if (viewItem is ViewModelHierarchy<TModel> typedItem)
+            {
+                typedItem.UnsetModel();
+            }
+
+            existingByModel[model] = viewItem;
+            return viewItem;
+        }
+
+        /// <summary>
+        /// Сборка списка узлов иерархии рекурсивно.
+        /// </summary>
+        /// <param name="items">Список узлов.</param>
+        /// <param name="all">Список всех узлов.</param>
+        /// <param name="byModel">Словарь узлов иерархии по модели.</param>
+        private static void CollectViewModels(
+            IList items,
+            List<TViewModelHierarchy> all,
+            Dictionary<TModel, TViewModelHierarchy> byModel)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                all.Add(item);
+                if (item.Model is TModel model && !byModel.ContainsKey(model))
+                {
+                    byModel[model] = item;
+                }
+
+                if (item.IViewModels.Count > 0)
+                {
+                    CollectViewModels(item.IViewModels, all, byModel);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Очистка дочерних узлов иерархии.
+        /// </summary>
+        /// <param name="node">Узел иерархии.</param>
+        private static void ClearViewModelChildren(ILotusViewModelHierarchy node)
+        {
+            var children = node.IViewModels;
+            for (var i = children.Count - 1; i >= 0; i--)
+            {
+                children.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
+        /// Сортировка списка узлов иерархии по порядковому индексу.
+        /// </summary>
+        /// <param name="items">Список узлов.</param>
+        private static void SortByOrder(List<(int OrderIndex, TViewModelHierarchy ViewItem)> items)
+        {
+            items.Sort(static (left, right) => left.OrderIndex.CompareTo(right.OrderIndex));
+        }
+
+        /// <summary>
+        /// Проверка наличия узла иерархии в списке рекурсивно.
+        /// </summary>
+        /// <param name="items">Список узлов.</param>
+        /// <param name="viewModel">Узел иерархии.</param>
+        /// <returns>Признак наличия узла иерархии в списке.</returns>
+        private static bool ContainsViewModelRecursive(IList items, TViewModelHierarchy viewModel)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                if (ReferenceEquals(item, viewModel) || ContainsViewModelRecursive(item.IViewModels, viewModel))
                 {
                     return true;
                 }
-
-                current = current.IParent;
             }
 
             return false;
         }
 
         /// <summary>
-        /// Рекурсивное обновление уровня вложенности <see cref="ILotusViewModelHierarchy.Level"/> и владельца <see cref="ILotusOwnedObject.IOwner"/>.
+        /// Установка или снятие подписки на модель узлов иерархии.
         /// </summary>
-        /// <param name="node">Узел иерархии.</param>
-        /// <param name="level">Новый уровень вложенности.</param>
-        protected void UpdateSubtreeLevels(ILotusViewModelHierarchy node, int level)
+        /// <param name="items">Список узлов.</param>
+        /// <param name="subscribe">Признак установки подписки.</param>
+        private static void SetHierarchyModelSubscriptions(IList items, bool subscribe)
         {
-            node.Level = level;
-            node.IOwner = this;
-
-            var children = node.IViewModels;
-            for (var i = 0; i < children.Count; i++)
+            for (var i = 0; i < items.Count; i++)
             {
-                if (children[i] is ILotusViewModelHierarchy child)
+                if (items[i] is not TViewModelHierarchy item)
                 {
-                    child.IParent = node;
-                    UpdateSubtreeLevels(child, level + 1);
+                    continue;
+                }
+
+                if (item is ViewModelHierarchy<TModel> typedItem)
+                {
+                    if (subscribe)
+                    {
+                        typedItem.SetModel();
+                    }
+                    else
+                    {
+                        typedItem.UnsetModel();
+                    }
+                }
+
+                if (item.IViewModels.Count > 0)
+                {
+                    SetHierarchyModelSubscriptions(item.IViewModels, subscribe);
                 }
             }
         }
 
         /// <summary>
-        /// Получение редактируемого списка дочерних моделей для указанного родительского узла (или корня коллекции).
+        /// Синхронизация списка моделей с списком узлов иерархии.
         /// </summary>
-        /// <param name="parent">Родительский узел или <c>null</c> для корня коллекции.</param>
-        /// <returns>Список дочерних моделей.</returns>
-        protected virtual IList? GetChildModelList(ILotusViewModelHierarchy? parent)
+        private void SynchronizeModelFromHierarchy()
         {
-            if (parent == null)
+            SynchronizeModelList(GetChildModelList(null), this);
+
+            for (var i = 0; i < Count; i++)
             {
-                return _source as IList;
+                if (_arrayOfItems[i] is TViewModelHierarchy root)
+                {
+                    SynchronizeModelFromHierarchyRecursive(root);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Синхронизация списка моделей с списком узлов иерархии рекурсивно.
+        /// </summary>
+        /// <param name="node">Узел иерархии.</param>
+        private void SynchronizeModelFromHierarchyRecursive(TViewModelHierarchy node)
+        {
+            SynchronizeModelList(GetChildModelList(node), node.IViewModels);
+
+            var children = node.IViewModels;
+            for (var i = 0; i < children.Count; i++)
+            {
+                if (children[i] is TViewModelHierarchy child)
+                {
+                    SynchronizeModelFromHierarchyRecursive(child);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Синхронизация списка моделей с списком узлов иерархии.
+        /// </summary>
+        /// <param name="modelList">Список моделей.</param>
+        /// <param name="viewModels">Список узлов иерархии.</param>
+        private static void SynchronizeModelList(IList? modelList, IList viewModels)
+        {
+            if (modelList == null || modelList.IsReadOnly || modelList.IsFixedSize)
+            {
+                return;
             }
 
-            return parent.Model as IList;
+            modelList.Clear();
+            for (var i = 0; i < viewModels.Count; i++)
+            {
+                if (viewModels[i] is ILotusViewModel viewModel && viewModel.Model != null)
+                {
+                    modelList.Add(viewModel.Model);
+                }
+            }
         }
         #endregion
 

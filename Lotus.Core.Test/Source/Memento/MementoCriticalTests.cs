@@ -3,7 +3,7 @@ using System;
 namespace Lotus.Core.Memento
 {
     /// <summary>
-    /// Тесты для критических участков Memento (исправление имени переменной itemToRedo).
+    /// Тесты для критических участков Memento (корректный индекс Redo).
     /// </summary>
     public class MementoCriticalTests
     {
@@ -30,13 +30,13 @@ namespace Lotus.Core.Memento
         }
 
         /// <summary>
-        /// Тест Redo - корректная работа с исправленным именем переменной (itemToRedo вместо itemToRedo).
+        /// Тест Redo - корректная работа после Undo последнего состояния.
         /// </summary>
         [Fact]
         public void Redo_WithValidState_ExecutesCorrectly()
         {
             // Arrange
-            var manager = new CMementoManager();
+            var manager = new MementoManager();
             var state1 = new TestMementoState { Value = 1 };
             var state2 = new TestMementoState { Value = 2 };
 
@@ -47,11 +47,14 @@ namespace Lotus.Core.Memento
             manager.Undo();
             Assert.Equal(1, state1.Value);
             Assert.Equal(0, state1.UndoCount);
+            Assert.Equal(1, state2.Value);
+            Assert.Equal(1, state2.UndoCount);
 
-            // Act - используем Redo с исправленным именем переменной
+            // Act - используем Redo с индексом itemToRedo = _nextUndo + 1
             manager.Redo();
 
             // Assert - проверяем что Redo выполнился корректно
+            Assert.Equal(2, state2.Value);
             Assert.Equal(1, state2.RedoCount);
             Assert.True(manager.CanUndo, "Should be able to undo after redo");
             Assert.False(manager.CanRedo, "Should not be able to redo after last redo");
@@ -64,7 +67,7 @@ namespace Lotus.Core.Memento
         public void Redo_WithMultipleStates_UsesCorrectIndex()
         {
             // Arrange
-            var manager = new CMementoManager();
+            var manager = new MementoManager();
             var state1 = new TestMementoState { Value = 1 };
             var state2 = new TestMementoState { Value = 2 };
             var state3 = new TestMementoState { Value = 3 };
@@ -82,6 +85,7 @@ namespace Lotus.Core.Memento
 
             // Assert
             Assert.Equal(1, state2.RedoCount);
+            Assert.Equal(2, state2.Value);
             Assert.Equal(0, state3.RedoCount);
             Assert.True(manager.CanRedo, "Should be able to redo state3");
         }
@@ -93,7 +97,7 @@ namespace Lotus.Core.Memento
         public void Redo_WhenCannotRedo_DoesNothing()
         {
             // Arrange
-            var manager = new CMementoManager();
+            var manager = new MementoManager();
             var state1 = new TestMementoState { Value = 1 };
 
             manager.AddStateToHistory(state1);
@@ -104,6 +108,7 @@ namespace Lotus.Core.Memento
 
             // Assert
             Assert.Equal(0, state1.RedoCount);
+            Assert.Equal(1, state1.Value);
         }
 
         /// <summary>
@@ -113,7 +118,7 @@ namespace Lotus.Core.Memento
         public void Redo_SequentialCalls_WorkCorrectly()
         {
             // Arrange
-            var manager = new CMementoManager();
+            var manager = new MementoManager();
             var state1 = new TestMementoState { Value = 1 };
             var state2 = new TestMementoState { Value = 2 };
             var state3 = new TestMementoState { Value = 3 };
@@ -136,6 +141,9 @@ namespace Lotus.Core.Memento
             Assert.Equal(1, state1.RedoCount);
             Assert.Equal(1, state2.RedoCount);
             Assert.Equal(1, state3.RedoCount);
+            Assert.Equal(1, state1.Value);
+            Assert.Equal(2, state2.Value);
+            Assert.Equal(3, state3.Value);
             Assert.False(manager.CanRedo, "Should not be able to redo after all redone");
         }
     }

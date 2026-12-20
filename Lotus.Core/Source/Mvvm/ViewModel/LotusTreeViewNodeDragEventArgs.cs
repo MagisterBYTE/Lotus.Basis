@@ -2,6 +2,8 @@ using System;
 
 namespace Lotus.Core
 {
+    /** \addtogroup CoreViewModel
+    *@{*/
     /// <summary>
     /// Аргументы DnD узла иерархического дерева (только уведомление; без перестановки).
     /// </summary>
@@ -46,4 +48,5 @@ namespace Lotus.Core
         /// </summary>
         public bool IsCopy { get; }
     }
+    /**@}*/
 }

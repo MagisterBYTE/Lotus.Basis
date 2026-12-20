@@ -1,5 +1,7 @@
 namespace Lotus.Core
 {
+    /** \addtogroup CoreViewModel
+    *@{*/
     /// <summary>
     /// Позиция вставки при перетаскивании узла дерева.
     /// </summary>
@@ -20,4 +22,5 @@ namespace Lotus.Core
         /// </summary>
         Into
     }
+    /**@}*/
 }

@@ -13,6 +13,9 @@
       "path": "Lotus.Math.Test"
     },
     {
+      "path": "Lotus.Math.Benchmarks"
+    },
+    {
       "path": "Lotus.Algorithm"
     },
     {

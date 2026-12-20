@@ -3,13 +3,13 @@ using System.ComponentModel;
 namespace Lotus.Core
 {
     /** \addtogroup CoreViewModel
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Интерфейса ViewModel.
+    /// Интерфейс ViewModel.
     /// </summary>
     /// <remarks>
     /// ViewModel представляет собой концепцию промежуточного элемента, который хранит ссылку на модель
-    /// дополнительно предоставляет основные параметры просмотра и управления
+    /// и дополнительно предоставляет основные параметры просмотра и управления.
     /// </remarks>
     public interface ILotusViewModel : ILotusNameable, ILotusOwnedObject
     {
@@ -20,7 +20,7 @@ namespace Lotus.Core
         /// <remarks>
         /// Ссылка на данные которые связаны с данным элементом ViewModel.
         /// </remarks>
-        object Model { get; }
+        object? Model { get; }
 
         /// <summary>
         /// Выбор элемента ViewModel.
@@ -41,7 +41,7 @@ namespace Lotus.Core
         bool IsEnabled { get; set; }
 
         /// <summary>
-        /// Выбор элемента ViewModel.
+        /// Состояние отметки элемента ViewModel.
         /// </summary>
         /// <remarks>
         /// Подразумевает выбор элемента пользователем для каких-либо действий.
@@ -50,7 +50,7 @@ namespace Lotus.Core
         bool? IsChecked { get; set; }
 
         /// <summary>
-        /// Отображение элемента ViewModel.
+        /// Отображение элемента ViewModel в отдельном контексте.
         /// </summary>
         /// <remarks>
         /// Подразумевает отображение элемента в отдельном контексте
@@ -59,7 +59,7 @@ namespace Lotus.Core
         bool IsPresented { get; set; }
 
         /// <summary>
-        /// Статус элемента ViewModel находящегося в режиме редактирования.
+        /// Статус элемента ViewModel, находящегося в режиме редактирования.
         /// </summary>
         /// <remarks>
         /// Реализация зависит от конкретной платформы.
@@ -67,14 +67,14 @@ namespace Lotus.Core
         bool IsEditMode { get; set; }
 
         /// <summary>
-        /// Элемент пользовательского интерфейса который отображает данную ViewModel.
+        /// Элемент пользовательского интерфейса, который отображает данную ViewModel.
         /// </summary>
-        object UIElement { get; set; }
+        object? UIElement { get; set; }
 
         /// <summary>
         /// Контекстное меню элемента ViewModel.
         /// </summary>
-        CUIContextMenu UIContextMenu { get; }
+        CUIContextMenu? UIContextMenu { get; }
 
         /// <summary>
         /// Возможность перемещать ViewModel в элементе пользовательского интерфейса.
@@ -87,12 +87,12 @@ namespace Lotus.Core
         /// Открытие контекстного меню.
         /// </summary>
         /// <param name="contextMenu">Контекстное меню.</param>
-        void OpenContextMenu(object contextMenu);
+        void OpenContextMenu(object? contextMenu);
         #endregion
     }
 
     /// <summary>
-    /// Интерфейса ViewModel с конкретным типом модели.
+    /// Интерфейс ViewModel с конкретным типом модели.
     /// </summary>
     /// <typeparam name="TModel">Тип модели.</typeparam>
     public interface ILotusViewModel<out TModel> : ILotusViewModel
@@ -109,7 +109,7 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Шаблон определяющий минимальный ViewModel, который реализует основные параметры просмотра и управления.
+    /// Шаблон, определяющий минимальный ViewModel, который реализует основные параметры просмотра и управления.
     /// </summary>
     /// <typeparam name="TModel">Тип модели.</typeparam>
     public class ViewModel<TModel> : Nameable, ILotusViewModel<TModel>
@@ -157,15 +157,15 @@ namespace Lotus.Core
         // Основные параметры
         protected internal ILotusOwnerObject? _owner;
         protected internal TModel _model;
-        protected internal bool _isEnabled;
+        protected internal bool _isEnabled = true;
         protected internal bool _isSelected;
         protected internal bool? _isChecked;
         protected internal bool _isPresented;
         protected internal bool _isEditMode;
 
         // Элементы интерфейса
-        protected internal object _elementUI;
-        protected internal CUIContextMenu _contextMenuUI;
+        protected internal object? _elementUI;
+        protected internal CUIContextMenu? _contextMenuUI;
         #endregion
 
         #region Properties
@@ -174,8 +174,8 @@ namespace Lotus.Core
         /// </summary>
         public ILotusOwnerObject? IOwner
         {
-            get { return _owner; }
-            set { _owner = value; }
+            get => _owner;
+            set => _owner = value;
         }
 
         /// <summary>
@@ -184,10 +184,7 @@ namespace Lotus.Core
         /// <remarks>
         /// Ссылка на данные которые связаны с данным элементом ViewModel.
         /// </remarks>
-        object ILotusViewModel.Model
-        {
-            get { return _model; }
-        }
+        object? ILotusViewModel.Model => _model;
 
         /// <summary>
         /// Модель.
@@ -195,37 +192,35 @@ namespace Lotus.Core
         /// <remarks>
         /// Ссылка на данные которые связаны с данным элементом ViewModel.
         /// </remarks>
-        public TModel Model
-        {
-            get { return _model; }
-        }
+        public TModel Model => _model;
 
         /// <summary>
         /// Выбор элемента ViewModel.
         /// </summary>
         public bool IsSelected
         {
-            get { return _isSelected; }
+            get => _isSelected;
             set
             {
                 if (_isSelected != value)
                 {
                     if (_model is ILotusModelSelected viewSelected)
                     {
-                        if (viewSelected.CanModelSelected(this))
+                        if (!viewSelected.CanModelSelected(this))
                         {
-                            _isSelected = value;
-                            viewSelected.SetModelSelected(this, value);
-                            OnPropertyChanged(PropertyArgsIsSelected);
-                            RaiseIsSelectedChanged();
+                            return;
                         }
+
+                        _isSelected = value;
+                        viewSelected.SetModelSelected(this, value);
                     }
                     else
                     {
                         _isSelected = value;
-                        OnPropertyChanged(PropertyArgsIsSelected);
-                        RaiseIsSelectedChanged();
                     }
+
+                    OnPropertyChanged(PropertyArgsIsSelected);
+                    RaiseIsSelectedChanged();
                 }
             }
         }
@@ -235,34 +230,29 @@ namespace Lotus.Core
         /// </summary>
         public bool IsEnabled
         {
-            get { return _isEnabled; }
+            get => _isEnabled;
             set
             {
                 if (_isEnabled != value)
                 {
+                    _isEnabled = value;
                     if (_model is ILotusModelEnabled viewEnabled)
                     {
-                        _isEnabled = value;
                         viewEnabled.SetModelEnabled(this, value);
-                        OnPropertyChanged(PropertyArgsIsEnabled);
-                        RaiseIsEnabledChanged();
                     }
-                    else
-                    {
-                        _isEnabled = value;
-                        OnPropertyChanged(PropertyArgsIsEnabled);
-                        RaiseIsEnabledChanged();
-                    }
+
+                    OnPropertyChanged(PropertyArgsIsEnabled);
+                    RaiseIsEnabledChanged();
                 }
             }
         }
 
         /// <summary>
-        /// Выбор элемента элемента ViewModel.
+        /// Состояние отметки элемента ViewModel.
         /// </summary>
         public bool? IsChecked
         {
-            get { return _isChecked; }
+            get => _isChecked;
             set
             {
                 if (_isChecked != value)
@@ -279,34 +269,29 @@ namespace Lotus.Core
         /// </summary>
         public bool IsPresented
         {
-            get { return _isPresented; }
+            get => _isPresented;
             set
             {
                 if (_isPresented != value)
                 {
+                    _isPresented = value;
                     if (_model is ILotusModelPresented viewPresented)
                     {
-                        _isPresented = value;
                         viewPresented.SetModelPresented(this, value);
-                        OnPropertyChanged(PropertyArgsIsPresented);
-                        RaiseIsPresentedChanged();
                     }
-                    else
-                    {
-                        _isPresented = value;
-                        OnPropertyChanged(PropertyArgsIsPresented);
-                        RaiseIsPresentedChanged();
-                    }
+
+                    OnPropertyChanged(PropertyArgsIsPresented);
+                    RaiseIsPresentedChanged();
                 }
             }
         }
 
         /// <summary>
-        /// Статус элемента ViewModel находящегося в режиме редактирования.
+        /// Статус элемента ViewModel, находящегося в режиме редактирования.
         /// </summary>
         public bool IsEditMode
         {
-            get { return _isEditMode; }
+            get => _isEditMode;
             set
             {
                 if (_isEditMode != value)
@@ -318,32 +303,27 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Элемент пользовательского интерфейса который отображает данную ViewModel.
+        /// Элемент пользовательского интерфейса, который отображает данную ViewModel.
         /// </summary>
-        public object UIElement
+        public object? UIElement
         {
-            get { return _elementUI; }
-            set
-            {
-                _elementUI = value;
-            }
+            get => _elementUI;
+            set => _elementUI = value;
         }
 
         /// <summary>
         /// Контекстное меню элемента ViewModel.
         /// </summary>
-        public CUIContextMenu UIContextMenu
+        public CUIContextMenu? UIContextMenu
         {
-            get { return _contextMenuUI; }
+            get => _contextMenuUI;
+            set => _contextMenuUI = value;
         }
 
         /// <summary>
         /// Возможность перемещать ViewModel в элементе пользовательского интерфейса.
         /// </summary>
-        public virtual bool UIDraggableStatus
-        {
-            get { return false; }
-        }
+        public virtual bool UIDraggableStatus => false;
         #endregion
 
         #region Constructors
@@ -365,10 +345,7 @@ namespace Lotus.Core
         /// Преобразование к текстовому представлению.
         /// </summary>
         /// <returns>Служебное наименование ViewModel.</returns>
-        public override string ToString()
-        {
-            return _name;
-        }
+        public override string ToString() => _name;
         #endregion
 
         #region Service methods
@@ -405,7 +382,7 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void RaiseIsPresentedChanged()
         {
-            IOwner?.OnNotifyUpdated(this, IsPresented, nameof(IsPresented));
+            _owner?.OnNotifyUpdated(this, IsPresented, nameof(IsPresented));
         }
         #endregion
 
@@ -414,9 +391,8 @@ namespace Lotus.Core
         /// Открытие контекстного меню.
         /// </summary>
         /// <param name="contextMenu">Контекстное меню.</param>
-        public virtual void OpenContextMenu(object contextMenu)
+        public virtual void OpenContextMenu(object? contextMenu)
         {
-
         }
         #endregion
 
@@ -426,16 +402,11 @@ namespace Lotus.Core
         /// </summary>
         public virtual void SetDataContext()
         {
-            if (string.IsNullOrEmpty(_name))
+            if (string.IsNullOrEmpty(_name) && _model != null)
             {
-                if (_model is ILotusNameable nameable)
-                {
-                    _name = nameable.Name;
-                }
-                else
-                {
-                    _name = _model.ToString()!;
-                }
+                _name = _model is ILotusNameable nameable
+                    ? nameable.Name
+                    : _model.ToString() ?? string.Empty;
             }
 
             if (_model is ILotusViewModelOwner viewItemOwner)
@@ -449,6 +420,10 @@ namespace Lotus.Core
         /// </summary>
         public virtual void UnsetDataContext()
         {
+            if (_model is ILotusViewModelOwner viewItemOwner && ReferenceEquals(viewItemOwner.OwnerViewModel, this))
+            {
+                viewItemOwner.OwnerViewModel = null!;
+            }
         }
         #endregion
     }

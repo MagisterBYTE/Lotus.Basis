@@ -7,15 +7,31 @@ using Lotus.Core.Serialization;
 namespace Lotus.Core
 {
     /** \addtogroup CoreViewModel
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Класс инкапсулирующий элемент контекстного меню.
+    /// Класс, инкапсулирующий элемент контекстного меню.
     /// </summary>
-    public class CUIContextMenuItem : ILotusDuplicate<CUIContextMenuItem>
+    public class CUIContextMenuItem : ILotusNameable, ILotusDuplicate<CUIContextMenuItem>
     {
         #region Fields
+        /// <summary>
+        /// Имя элемента меню.
+        /// </summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Элемент отображения.
+        /// </summary>
         public ILotusViewModel? ViewModel;
+
+        /// <summary>
+        /// Обработчик события основного действия.
+        /// </summary>
         public Action<ILotusViewModel>? OnAction;
+
+        /// <summary>
+        /// Дополнительный обработчик события после основного действия.
+        /// </summary>
         public Action<ILotusViewModel>? OnAfterAction;
         #endregion
 
@@ -50,8 +66,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="name">Имя элемента меню.</param>
-        /// <param name="onAction">Обработчик событие основного действия.</param>
-        public CUIContextMenuItem(string name, Action<ILotusViewModel> onAction)
+        /// <param name="onAction">Обработчик события основного действия.</param>
+        public CUIContextMenuItem(string name, Action<ILotusViewModel>? onAction)
             : this(null, name, onAction, null)
         {
         }
@@ -61,8 +77,8 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         /// <param name="name">Имя элемента меню.</param>
-        /// <param name="onAction">Обработчик событие основного действия.</param>
-        public CUIContextMenuItem(ILotusViewModel? viewModel, string name, Action<ILotusViewModel> onAction)
+        /// <param name="onAction">Обработчик события основного действия.</param>
+        public CUIContextMenuItem(ILotusViewModel? viewModel, string name, Action<ILotusViewModel>? onAction)
             : this(viewModel, name, onAction, null)
         {
         }
@@ -72,14 +88,33 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         /// <param name="name">Имя элемента меню.</param>
-        /// <param name="onAction">Обработчик событие основного действия.</param>
+        /// <param name="onAction">Обработчик события основного действия.</param>
         /// <param name="onAfterAction">Дополнительный обработчик события после основного действия.</param>
         public CUIContextMenuItem(ILotusViewModel? viewModel, string name, Action<ILotusViewModel>? onAction,
             Action<ILotusViewModel>? onAfterAction)
         {
             ViewModel = viewModel;
+            Name = name;
             OnAction = onAction;
             OnAfterAction = onAfterAction;
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Выполнение действия пункта меню для указанной или привязанной ViewModel.
+        /// </summary>
+        /// <param name="targetViewModel">Целевая ViewModel (если null, используется привязанная ViewModel).</param>
+        public virtual void Execute(ILotusViewModel? targetViewModel = null)
+        {
+            var target = targetViewModel ?? ViewModel;
+            if (target == null)
+            {
+                return;
+            }
+
+            OnAction?.Invoke(target);
+            OnAfterAction?.Invoke(target);
         }
         #endregion
 
@@ -91,87 +126,91 @@ namespace Lotus.Core
         /// <returns>Дубликат объекта.</returns>
         public virtual CUIContextMenuItem Duplicate(CParameters? parameters = null)
         {
-            var item = new CUIContextMenuItem
+            return new CUIContextMenuItem
             {
+                Name = Name,
                 ViewModel = ViewModel,
                 OnAction = OnAction,
                 OnAfterAction = OnAfterAction
             };
-            return item;
         }
         #endregion
     }
 
     /// <summary>
-    /// Класс инкапсулирующий контекстное меню.
+    /// Класс, инкапсулирующий контекстное меню.
     /// </summary>
     public class CUIContextMenu
     {
         #region Static fields
         /// <summary>
-        /// Элемент меню - загрузить объект из файла.
+        /// Элемент меню — загрузить объект из файла.
         /// </summary>
-        public readonly static CUIContextMenuItem Load = new("Загрузить...", OnLoadItemClick);
+        public static readonly CUIContextMenuItem Load = new("Загрузить...", OnLoadItemClick);
 
         /// <summary>
-        /// Элемент меню - сохранить объект в файл.
+        /// Элемент меню — сохранить объект в файл.
         /// </summary>
-        public readonly static CUIContextMenuItem Save = new("Сохранить...", OnSaveItemClick);
+        public static readonly CUIContextMenuItem Save = new("Сохранить...", OnSaveItemClick);
 
         /// <summary>
-        /// Элемент меню - удалить объект.
+        /// Элемент меню — удалить объект.
         /// </summary>
-        public readonly static CUIContextMenuItem Remove = new("Удалить", OnRemoveItemClick);
+        public static readonly CUIContextMenuItem Remove = new("Удалить", OnRemoveItemClick);
 
         /// <summary>
-        /// Элемент меню - дублировать объект.
+        /// Элемент меню — дублировать объект.
         /// </summary>
-        public readonly static CUIContextMenuItem Duplicate = new("Дублировать", OnDuplicateItemClick);
+        public static readonly CUIContextMenuItem Duplicate = new("Дублировать", OnDuplicateItemClick);
 
         /// <summary>
-        /// Элемент меню - переместить объект вверх.
+        /// Элемент меню — переместить объект вверх.
         /// </summary>
-        public readonly static CUIContextMenuItem MoveUp = new("Переместить вверх", OnMoveUpItemClick);
+        public static readonly CUIContextMenuItem MoveUp = new("Переместить вверх", OnMoveUpItemClick);
 
         /// <summary>
-        /// Элемент меню - переместить объект вниз.
+        /// Элемент меню — переместить объект вниз.
         /// </summary>
-        public readonly static CUIContextMenuItem MoveDown = new("Переместить вниз", OnMoveDownItemClick);
+        public static readonly CUIContextMenuItem MoveDown = new("Переместить вниз", OnMoveDownItemClick);
 
         /// <summary>
-        /// Элемент меню - не учитывать объект в расчетах.
+        /// Элемент меню — не учитывать объект в расчетах.
         /// </summary>
-        public readonly static CUIContextMenuItem NotCalculation = new("Не учитывать в расчетах", OnNotCalculationItemClick);
+        public static readonly CUIContextMenuItem NotCalculation = new("Не учитывать в расчетах", OnNotCalculationItemClick);
         #endregion
 
         #region Static methods
         /// <summary>
-        /// Обработка события загрузка объекта из файла.
+        /// Обработка события загрузки объекта из файла.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnLoadItemClick(ILotusViewModel viewModel)
+        protected static void OnLoadItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel != null && viewModel.Model != null)
+            if (viewModel?.Model == null)
             {
-                var fileName = XFileDialog.Open();
-                if (fileName != null && fileName.IsExists())
+                return;
+            }
+
+            var fileName = XFileDialog.Open();
+            if (!string.IsNullOrEmpty(fileName) && fileName.IsExists())
+            {
+                // Уведомляем о начале загрузки
+                if (viewModel.Model is ILotusBeforeLoad beforeLoad)
                 {
-                    // Уведомляем о начале загрузки
-                    if (viewModel.Model is ILotusBeforeLoad beforeLoad)
-                    {
-                        beforeLoad.OnBeforeLoad(null);
-                    }
+                    beforeLoad.OnBeforeLoad(null);
+                }
 
-                    if (viewModel.Model is ILotusOwnerObject ownerObject)
-                    {
-                        ownerObject.UpdateOwnedObjects();
-                    }
+                XSerializationDispatcher.UpdateFrom(viewModel.Model, fileName);
 
-                    // Уведомляем об окончании загрузки
-                    if (viewModel.Model is ILotusAfterLoad afterLoad)
-                    {
-                        afterLoad.OnAfterLoad(null);
-                    }
+                if (viewModel.Model is ILotusOwnerObject ownerObject)
+                {
+                    ownerObject.UpdateOwnedObjects();
+                }
+
+                // Уведомляем об окончании загрузки
+                if (viewModel.Model is ILotusAfterLoad afterLoad)
+                {
+                    afterLoad.OnAfterLoad(null);
                 }
             }
         }
@@ -180,26 +219,28 @@ namespace Lotus.Core
         /// Обработка события сохранения объекта в файл.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnSaveItemClick(ILotusViewModel viewModel)
+        protected static void OnSaveItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel != null && viewModel.Model != null)
+            if (viewModel?.Model == null)
             {
-                var fileName = XFileDialog.Save();
-                if (fileName != null && fileName.IsExists())
+                return;
+            }
+
+            var fileName = XFileDialog.Save();
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                // Уведомляем о начале сохранения 
+                if (viewModel.Model is ILotusBeforeSave beforeSave)
                 {
-                    // Уведомляем о начале сохранения 
-                    if (viewModel.Model is ILotusBeforeSave beforeSave)
-                    {
-                        beforeSave.OnBeforeSave(null);
-                    }
+                    beforeSave.OnBeforeSave(null);
+                }
 
-                    XSerializationDispatcher.SaveTo(fileName, viewModel.Model);
+                XSerializationDispatcher.SaveTo(fileName, viewModel.Model);
 
-                    // Уведомляем об окончании сохранения 
-                    if (viewModel.Model is ILotusAfterSave afterSave)
-                    {
-                        afterSave.OnAfterSave(null);
-                    }
+                // Уведомляем об окончании сохранения 
+                if (viewModel.Model is ILotusAfterSave afterSave)
+                {
+                    afterSave.OnAfterSave(null);
                 }
             }
         }
@@ -208,50 +249,72 @@ namespace Lotus.Core
         /// Обработка события удаления объекта.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnRemoveItemClick(ILotusViewModel viewModel)
+        protected static void OnRemoveItemClick(ILotusViewModel? viewModel)
         {
+            if (viewModel == null)
+            {
+                return;
+            }
+
             // Удаляем с отображения
             if (viewModel.IOwner is ILotusOwnerObject owner)
             {
                 owner.DetachOwnedObject(viewModel, true);
             }
-            if (viewModel.IOwner is IList list)
+            else if (viewModel.IOwner is IList list && list.Contains(viewModel))
             {
-                if (list.IndexOf(viewModel) != -1)
-                {
-                    list.Remove(viewModel);
-                }
+                list.Remove(viewModel);
             }
 
             // Удаляем реальные данные
-            if (viewModel.Model is ILotusOwnerObject ownerDataContext)
+            if (viewModel.Model is ILotusOwnedObject ownedModel && ownedModel.IOwner != null)
             {
-                ownerDataContext.DetachOwnedObject((viewModel.Model as ILotusOwnedObject)!, true);
-            }
-            else
-            {
-                //if (viewItem.DataContext is IList dataContext)
-                //{
-                //	list.Remove(viewItem.DataContext);
-                //}
+                ownedModel.IOwner.DetachOwnedObject(ownedModel, true);
             }
         }
 
         /// <summary>
-        /// Обработка события дублирование объекта.
+        /// Обработка события дублирования объекта.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnDuplicateItemClick(ILotusViewModel viewModel)
+        protected static void OnDuplicateItemClick(ILotusViewModel? viewModel)
         {
+            if (viewModel?.Model == null)
+            {
+                return;
+            }
+
+            var duplicatedModel = DuplicateModel(viewModel.Model);
+            if (duplicatedModel == null)
+            {
+                return;
+            }
+
+            if (viewModel.IOwner is ILotusCollectionViewModel collectionVm)
+            {
+                var duplicatedVm = collectionVm.CreateViewModel(duplicatedModel);
+                duplicatedVm.IOwner = collectionVm;
+
+                var list = collectionVm.IViewModels;
+                var index = list.IndexOf(viewModel);
+                if (index >= 0 && index < list.Count - 1)
+                {
+                    list.Insert(index + 1, duplicatedVm);
+                }
+                else
+                {
+                    list.Add(duplicatedVm);
+                }
+            }
         }
 
         /// <summary>
-        /// Обработка события перемещение объекта вверх.
+        /// Обработка события перемещения объекта вверх.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnMoveUpItemClick(ILotusViewModel viewModel)
+        protected static void OnMoveUpItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel != null && viewModel.IOwner is IList list)
+            if (viewModel?.IOwner is IList list)
             {
                 var index = list.IndexOf(viewModel);
                 if (index > 0)
@@ -262,12 +325,12 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события перемещение объекта вниз.
+        /// Обработка события перемещения объекта вниз.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnMoveDownItemClick(ILotusViewModel viewModel)
+        protected static void OnMoveDownItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel != null && viewModel.IOwner is IList list)
+            if (viewModel?.IOwner is IList list)
             {
                 var index = list.IndexOf(viewModel);
                 if (index > -1 && index < list.Count - 1)
@@ -278,21 +341,53 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события смены статуса объекта для учитывания в расчетах.
+        /// Обработка события смены статуса учета объекта в расчетах.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
-        protected static void OnNotCalculationItemClick(ILotusViewModel viewModel)
+        protected static void OnNotCalculationItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel != null && viewModel.Model is ILotusNotCalculation calculation)
+            if (viewModel?.Model is ILotusNotCalculation calculation)
             {
                 calculation.NotCalculation = !calculation.NotCalculation;
             }
         }
+
+        /// <summary>
+        /// Получение дубликата модели, если она поддерживает <see cref="ILotusDuplicate{TType}"/>.
+        /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <returns>Дубликат модели или null.</returns>
+        private static object? DuplicateModel(object model)
+        {
+            var interfaces = model.GetType().GetInterfaces();
+            for (var i = 0; i < interfaces.Length; i++)
+            {
+                var iface = interfaces[i];
+                if (iface.IsGenericType && iface.GetGenericTypeDefinition() == typeof(ILotusDuplicate<>))
+                {
+                    var method = iface.GetMethod(nameof(ILotusDuplicate<object>.Duplicate), [typeof(CParameters)]);
+                    return method?.Invoke(model, [null]);
+                }
+            }
+
+            return null;
+        }
         #endregion
 
         #region Fields
+        /// <summary>
+        /// Элемент отображения.
+        /// </summary>
         public ILotusViewModel? ViewModel;
+
+        /// <summary>
+        /// Статус создания элементов меню.
+        /// </summary>
         public bool? IsCreatedItems;
+
+        /// <summary>
+        /// Набор элементов меню.
+        /// </summary>
         public List<CUIContextMenuItem> Items;
         #endregion
 
@@ -322,14 +417,9 @@ namespace Lotus.Core
         public CUIContextMenu(ILotusViewModel? viewModel, params CUIContextMenuItem[]? items)
         {
             ViewModel = viewModel;
-            if (items != null && items.Length > 0)
-            {
-                Items = new List<CUIContextMenuItem>(items);
-            }
-            else
-            {
-                Items = [];
-            }
+            Items = items != null && items.Length > 0
+                ? new List<CUIContextMenuItem>(items)
+                : new List<CUIContextMenuItem>();
         }
         #endregion
 
@@ -356,21 +446,30 @@ namespace Lotus.Core
         /// Добавление элемента меню.
         /// </summary>
         /// <param name="name">Имя элемента меню.</param>
-        /// <param name="onAction">Обработчик событие основного действия.</param>
+        /// <param name="onAction">Обработчик события основного действия.</param>
         public virtual void AddItem(string name, Action<ILotusViewModel> onAction)
         {
-            Items.Add(new CUIContextMenuItem(name, onAction));
+            Items.Add(new CUIContextMenuItem(ViewModel, name, onAction));
         }
 
         /// <summary>
         /// Добавление элемента меню.
         /// </summary>
         /// <param name="name">Имя элемента меню.</param>
-        /// <param name="onAction">Обработчик событие основного действия.</param>
+        /// <param name="onAction">Обработчик события основного действия.</param>
         /// <param name="onAfterAction">Дополнительный обработчик события после основного действия.</param>
         public virtual void AddItem(string name, Action<ILotusViewModel> onAction, Action<ILotusViewModel> onAfterAction)
         {
-            Items.Add(new CUIContextMenuItem(null, name, onAction, onAfterAction));
+            Items.Add(new CUIContextMenuItem(ViewModel, name, onAction, onAfterAction));
+        }
+
+        /// <summary>
+        /// Выполнение действия указанного элемента меню с передачей текущего контекста ViewModel.
+        /// </summary>
+        /// <param name="menuItem">Элемент меню.</param>
+        public void ExecuteItem(CUIContextMenuItem menuItem)
+        {
+            menuItem.Execute(ViewModel);
         }
         #endregion
     }

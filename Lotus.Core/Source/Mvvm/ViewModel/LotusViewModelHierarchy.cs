@@ -6,9 +6,9 @@ using System.ComponentModel;
 namespace Lotus.Core
 {
     /** \addtogroup CoreViewModel
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Интерфейса элемента ViewModel который поддерживает иерархические отношения.
+    /// Интерфейс элемента ViewModel, поддерживающего иерархические отношения.
     /// </summary>
     public interface ILotusViewModelHierarchy : ILotusViewModel, ILotusOwnerObject
     {
@@ -59,7 +59,7 @@ namespace Lotus.Core
         /// <param name="model">Модель.</param>
         /// <param name="parent">Родительский элемент ViewModel.</param>
         /// <returns>ViewModel.</returns>
-        ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy parent);
+        ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent);
 
         /// <summary>
         /// Раскрытие всего элемента ViewModel.
@@ -85,6 +85,13 @@ namespace Lotus.Core
         bool IsSupportViewModel(ILotusViewModelHierarchy viewModel);
 
         /// <summary>
+        /// Проверка возможности принять дочерний элемент ViewModel.
+        /// </summary>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        /// <returns>Статус возможности принятия дочернего элемента.</returns>
+        bool CanAcceptChildViewModel(ILotusViewModelHierarchy viewModel);
+
+        /// <summary>
         /// Выключение выбора всех элементов ViewModel кроме исключаемого.
         /// </summary>
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
@@ -95,7 +102,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
         /// <param name="parameters">Параметры контекста исключения.</param>
-        void UnsetAllPresent(ILotusViewModelHierarchy? exclude, CParameters parameters);
+        void UnsetAllPresent(ILotusViewModelHierarchy? exclude, CParameters? parameters = null);
 
         /// <summary>
         /// Посещение каждого элемента ViewModel с указанным предикатом.
@@ -111,11 +118,10 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Шаблон реализующий минимальный элемент ViewModel который поддерживает иерархические отношения и реализует
-    /// основные параметры просмотра и управления.
+    /// Шаблон элемента ViewModel с поддержкой иерархии.
     /// </summary>
     /// <typeparam name="TModel">Тип модели.</typeparam>
-    public class ViewModelHierarchy<TModel> : ListArray<ViewModelHierarchy<TModel>>, ILotusViewModelHierarchy
+    public class ViewModelHierarchy<TModel> : ListArray<ViewModelHierarchy<TModel>>, ILotusViewModelHierarchy, IDisposable
         where TModel : class
     {
         #region Static fields
@@ -141,8 +147,7 @@ namespace Lotus.Core
         /// <returns>Элемент ViewModel.</returns>
         public static ViewModelHierarchy<TModel> Build(TModel rootModel, ILotusCollectionViewModelHierarchy owner)
         {
-            var nodeRootView = Build(rootModel, null, owner);
-            return nodeRootView;
+            return Build(rootModel, null, owner);
         }
 
         /// <summary>
@@ -154,65 +159,22 @@ namespace Lotus.Core
         /// <returns>Элемент ViewModel.</returns>
         public static ViewModelHierarchy<TModel> Build(TModel model, ILotusViewModelHierarchy? parent, ILotusCollectionViewModelHierarchy owner)
         {
-            var nodeRootView = new ViewModelHierarchy<TModel>(model, parent)
+            var nodeRootView = (ViewModelHierarchy<TModel>)owner.CreateViewModelHierarchy(model, parent);
+            nodeRootView.IParent = parent;
+            nodeRootView.IOwner = owner;
+
+            if (model is ILotusViewModelOwner viewItemOwner)
             {
-                IOwner = owner
-            };
+                viewItemOwner.OwnerViewModel = nodeRootView;
+            }
+
             if (parent != null)
             {
                 nodeRootView.Level = parent.Level + 1;
                 parent.IViewModels.Add(nodeRootView);
-                nodeRootView.IOwner = owner;
-                if (model is ILotusViewModelOwner viewItemOwner)
-                {
-                    viewItemOwner.OwnerViewModel = nodeRootView;
-                }
             }
 
-            // 1) Проверяем в порядке приоритета
-            // Если есть поддержка интерфеса для построения используем его
-            if (model is ILotusViewModelBuilder viewBuilder)
-            {
-                var countChild = viewBuilder.GetCountChildrenNode();
-                for (var i = 0; i < countChild; i++)
-                {
-                    var nodeData = (TModel)viewBuilder.GetChildrenNode(i);
-                    if (nodeData != null)
-                    {
-                        Build(nodeData, nodeRootView, owner);
-                    }
-                }
-            }
-            else
-            {
-                // 2) Проверяем на обобщенный список
-                if (model is IList list)
-                {
-                    var countChild = list.Count;
-                    for (var i = 0; i < countChild; i++)
-                    {
-                        if (list[i] is TModel nodeData)
-                        {
-                            Build(nodeData, nodeRootView, owner);
-                        }
-                    }
-                }
-                else
-                {
-                    // 3) Проверяем на обобщенное перечисление
-                    if (model is IEnumerable enumerable)
-                    {
-                        foreach (var item in enumerable)
-                        {
-                            if (item is TModel nodeData)
-                            {
-                                Build(nodeData, nodeRootView, owner);
-                            }
-                        }
-                    }
-                }
-            }
-
+            PopulateChildren(model, nodeRootView, null, owner);
             return nodeRootView;
         }
 
@@ -225,8 +187,7 @@ namespace Lotus.Core
         /// <returns>Элемент ViewModel.</returns>
         public static ViewModelHierarchy<TModel> BuildFilter(TModel rootModel, Predicate<TModel?> filter, ILotusCollectionViewModelHierarchy owner)
         {
-            var nodeRootView = BuildFilter(rootModel, null, filter, owner);
-            return nodeRootView;
+            return BuildFilter(rootModel, null, filter, owner);
         }
 
         /// <summary>
@@ -240,96 +201,111 @@ namespace Lotus.Core
         public static ViewModelHierarchy<TModel> BuildFilter(TModel model, ILotusViewModelHierarchy? parent,
             Predicate<TModel?> filter, ILotusCollectionViewModelHierarchy owner)
         {
-            var nodeRootView = new ViewModelHierarchy<TModel>(model, parent)
-            {
-                IOwner = owner
-            };
-            if (model is ILotusCheckOne<TModel> check)
-            {
-                if (check.CheckOne(filter))
-                {
-                    if (parent != null)
-                    {
-                        nodeRootView.Level = parent.Level + 1;
-                        parent.IViewModels.Add(nodeRootView);
-                        nodeRootView.IOwner = owner;
-                        if (model is ILotusViewModelOwner viewItemOwner)
-                        {
-                            viewItemOwner.OwnerViewModel = nodeRootView;
-                        }
-                    }
+            var nodeRootView = (ViewModelHierarchy<TModel>)owner.CreateViewModelHierarchy(model, parent);
+            nodeRootView.IParent = parent;
+            nodeRootView.IOwner = owner;
 
-                    // 1) Проверяем в порядке приоритета
-                    // Если есть поддержка интерфеса для построения используем его
-                    if (model is ILotusViewModelBuilder viewBuilder)
-                    {
-                        var countChild = viewBuilder.GetCountChildrenNode();
-                        for (var i = 0; i < countChild; i++)
-                        {
-                            var nodeData = (TModel)viewBuilder.GetChildrenNode(i);
-                            if (nodeData != null)
-                            {
-                                BuildFilter(nodeData, nodeRootView, filter, owner);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // 2) Проверяем на обобщенный список
-                        if (model is IList list)
-                        {
-                            var countChild = list.Count;
-                            for (var i = 0; i < countChild; i++)
-                            {
-                                if (list[i] is TModel nodeData)
-                                {
-                                    BuildFilter(nodeData, nodeRootView, filter, owner);
-                                }
-                            }
-                        }
-                        else
-                        {
-                            // 3) Проверяем на обобщенное перечисление
-                            if (model is IEnumerable enumerable)
-                            {
-                                foreach (var item in enumerable)
-                                {
-                                    if (item is TModel nodeData)
-                                    {
-                                        BuildFilter(nodeData, nodeRootView, filter, owner);
-                                    }
-                                }
-                            }
-                        }
-                    }
+            var isMatched = model is ILotusCheckOne<TModel> check
+                ? check.CheckOne(filter)
+                : filter(model);
+
+            if (isMatched)
+            {
+                if (model is ILotusViewModelOwner viewItemOwner)
+                {
+                    viewItemOwner.OwnerViewModel = nodeRootView;
                 }
+
+                if (parent != null)
+                {
+                    nodeRootView.Level = parent.Level + 1;
+                    parent.IViewModels.Add(nodeRootView);
+                }
+
+                PopulateChildren(model, nodeRootView, filter, owner);
             }
 
             return nodeRootView;
+        }
+
+        /// <summary>
+        /// Заполнение дочерних элементов ViewModel согласно модели.
+        /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <param name="parentNode">Родительский элемент ViewModel.</param>
+        /// <param name="filter">Предикат фильтрации.</param>
+        /// <param name="owner">Коллекция владелец.</param>
+        private static void PopulateChildren(TModel model, ILotusViewModelHierarchy parentNode,
+            Predicate<TModel?>? filter, ILotusCollectionViewModelHierarchy owner)
+        {
+            // 1) Проверяем в порядке приоритета
+            // Если есть поддержка интерфеса для построения используем его
+            if (model is ILotusViewModelBuilder viewBuilder)
+            {
+                var countChild = viewBuilder.GetCountChildrenNode();
+                for (var i = 0; i < countChild; i++)
+                {
+                    if (viewBuilder.GetChildrenNode(i) is TModel nodeData)
+                    {
+                        if (filter != null)
+                            BuildFilter(nodeData, parentNode, filter, owner);
+                        else
+                            Build(nodeData, parentNode, owner);
+                    }
+                }
+            }
+            else if (model is IList list)
+            {
+                // 2) Проверяем на обобщенный список
+                for (var i = 0; i < list.Count; i++)
+                {
+                    if (list[i] is TModel nodeData)
+                    {
+                        if (filter != null)
+                            BuildFilter(nodeData, parentNode, filter, owner);
+                        else
+                            Build(nodeData, parentNode, owner);
+                    }
+                }
+            }
+            else if (model is IEnumerable enumerable)
+            {
+                // 3) Проверяем на обобщенное перечисление
+                foreach (var item in enumerable)
+                {
+                    if (item is TModel nodeData)
+                    {
+                        if (filter != null)
+                            BuildFilter(nodeData, parentNode, filter, owner);
+                        else
+                            Build(nodeData, parentNode, owner);
+                    }
+                }
+            }
         }
         #endregion
 
         #region Fields
         // Основные параметры
-        protected internal string _name;
+        protected internal string _name = string.Empty;
         protected internal ILotusCollectionViewModelHierarchy? _owner;
         protected internal ILotusViewModelHierarchy? _parent;
         protected internal TModel _model;
         protected internal int _level;
         protected internal bool _isExpanded;
-        protected internal bool _isEnabled;
+        protected internal bool _isEnabled = true;
         protected internal bool _isSelected;
         protected internal bool? _isChecked = false;
         protected internal bool _isPresented;
         protected internal bool _isEditMode;
 
         // Элементы интерфейса
-        protected internal CUIContextMenu _contextMenuUI;
-        protected internal object _elementUI;
+        protected internal CUIContextMenu? _contextMenuUI;
+        protected internal object? _elementUI;
 
         // Группирование
         protected internal bool _isGroupProperty;
-        protected internal string _groupPropertyName;
+        protected internal string? _groupPropertyName;
         #endregion
 
         #region Properties
@@ -338,12 +314,15 @@ namespace Lotus.Core
         /// </summary>
         public virtual string Name
         {
-            get { return _name; }
+            get => _name;
             set
             {
-                _name = value;
-                NotifyPropertyChanged(PropertyArgsName);
-                RaiseNameChanged();
+                if (_name != value)
+                {
+                    _name = value;
+                    NotifyPropertyChanged(PropertyArgsName);
+                    RaiseNameChanged();
+                }
             }
         }
 
@@ -352,8 +331,8 @@ namespace Lotus.Core
         /// </summary>
         public ILotusOwnerObject? IOwner
         {
-            get { return _owner; }
-            set { _owner = value as ILotusCollectionViewModelHierarchy; }
+            get => _owner;
+            set => _owner = value as ILotusCollectionViewModelHierarchy;
         }
 
         /// <summary>
@@ -362,10 +341,7 @@ namespace Lotus.Core
         /// <remarks>
         /// Ссылка на данные которые связаны с данным элементом ViewModel.
         /// </remarks>
-        object ILotusViewModel.Model
-        {
-            get { return _model; }
-        }
+        object? ILotusViewModel.Model => _model;
 
         /// <summary>
         /// Модель.
@@ -373,10 +349,7 @@ namespace Lotus.Core
         /// <remarks>
         /// Ссылка на данные которые связаны с данным элементом ViewModel.
         /// </remarks>
-        public TModel Model
-        {
-            get { return _model; }
-        }
+        public TModel Model => _model;
 
         /// <summary>
         /// Уровень вложенности элемента ViewModel.
@@ -386,42 +359,33 @@ namespace Lotus.Core
         /// </remarks>
         public int Level
         {
-            get { return _level; }
-            set
-            {
-                _level = value;
-            }
+            get => _level;
+            set => _level = value;
         }
 
         /// <summary>
         /// Статус корневого элемента ViewModel.
         /// </summary>
-        public bool IsRoot
-        {
-            get { return _parent == null; }
-        }
+        public bool IsRoot => _parent == null;
 
         /// <summary>
         /// Статус элемента ViewModel который не имеет дочерних элементов ViewModel.
         /// </summary>
-        public bool IsLeaf
-        {
-            get { return Count == 0; }
-        }
+        public bool IsLeaf => Count == 0;
 
         /// <summary>
         /// Статус раскрытия элемента ViewModel.
         /// </summary>
         public virtual bool IsExpanded
         {
-            get { return _isExpanded; }
+            get => _isExpanded;
             set
             {
                 if (_isExpanded != value)
                 {
-                    if (_model is ILotusModelExpanded viewExpaneded)
+                    if (_model is ILotusModelExpanded viewExpanded)
                     {
-                        viewExpaneded.SetModelExpanded(this, value);
+                        viewExpanded.SetModelExpanded(this, value);
                     }
 
                     _isExpanded = value;
@@ -435,27 +399,28 @@ namespace Lotus.Core
         /// </summary>
         public bool IsSelected
         {
-            get { return _isSelected; }
+            get => _isSelected;
             set
             {
                 if (_isSelected != value)
                 {
                     if (_model is ILotusModelSelected viewSelected)
                     {
-                        if (viewSelected.CanModelSelected(this))
+                        if (!viewSelected.CanModelSelected(this))
                         {
-                            _isSelected = value;
-                            viewSelected.SetModelSelected(this, value);
-                            NotifyPropertyChanged(PropertyArgsIsSelected);
-                            RaiseIsSelectedChanged();
+                            return;
                         }
+
+                        _isSelected = value;
+                        viewSelected.SetModelSelected(this, value);
                     }
                     else
                     {
                         _isSelected = value;
-                        NotifyPropertyChanged(PropertyArgsIsSelected);
-                        RaiseIsSelectedChanged();
                     }
+
+                    NotifyPropertyChanged(PropertyArgsIsSelected);
+                    RaiseIsSelectedChanged();
                 }
             }
         }
@@ -465,34 +430,29 @@ namespace Lotus.Core
         /// </summary>
         public bool IsEnabled
         {
-            get { return _isEnabled; }
+            get => _isEnabled;
             set
             {
                 if (_isEnabled != value)
                 {
+                    _isEnabled = value;
                     if (_model is ILotusModelEnabled viewEnabled)
                     {
-                        _isEnabled = value;
                         viewEnabled.SetModelEnabled(this, value);
-                        NotifyPropertyChanged(PropertyArgsIsEnabled);
-                        RaiseIsEnabledChanged();
                     }
-                    else
-                    {
-                        _isEnabled = value;
-                        NotifyPropertyChanged(PropertyArgsIsEnabled);
-                        RaiseIsEnabledChanged();
-                    }
+
+                    NotifyPropertyChanged(PropertyArgsIsEnabled);
+                    RaiseIsEnabledChanged();
                 }
             }
         }
 
         /// <summary>
-        /// Выбор элемента элемента ViewModel.
+        /// Состояние отметки элемента ViewModel.
         /// </summary>
         public bool? IsChecked
         {
-            get { return _isChecked; }
+            get => _isChecked;
             set
             {
                 if (_isChecked != value)
@@ -505,7 +465,10 @@ namespace Lotus.Core
                     {
                         for (var i = 0; i < _count; i++)
                         {
-                            _arrayOfItems[i]!.IsChecked = value;
+                            if (_arrayOfItems[i] != null)
+                            {
+                                _arrayOfItems[i]!.IsChecked = value;
+                            }
                         }
                     }
                 }
@@ -517,24 +480,19 @@ namespace Lotus.Core
         /// </summary>
         public bool IsPresented
         {
-            get { return _isPresented; }
+            get => _isPresented;
             set
             {
                 if (_isPresented != value)
                 {
+                    _isPresented = value;
                     if (_model is ILotusModelPresented viewPresented)
                     {
-                        _isPresented = value;
                         viewPresented.SetModelPresented(this, value);
-                        NotifyPropertyChanged(PropertyArgsIsPresented);
-                        RaiseIsPresentedChanged();
                     }
-                    else
-                    {
-                        _isPresented = value;
-                        NotifyPropertyChanged(PropertyArgsIsPresented);
-                        RaiseIsPresentedChanged();
-                    }
+
+                    NotifyPropertyChanged(PropertyArgsIsPresented);
+                    RaiseIsPresentedChanged();
                 }
             }
         }
@@ -544,7 +502,7 @@ namespace Lotus.Core
         /// </summary>
         public bool IsEditMode
         {
-            get { return _isEditMode; }
+            get => _isEditMode;
             set
             {
                 if (_isEditMode != value)
@@ -558,55 +516,44 @@ namespace Lotus.Core
         /// <summary>
         /// Список дочерних элементов ViewModel.
         /// </summary>
-        public IList IViewModels
-        {
-            get { return this; }
-        }
+        public IList IViewModels => this;
 
         /// <summary>
         /// Количество дочерних элементов ViewModel.
         /// </summary>
-        public int CountViewModels
-        {
-            get { return _count; }
-        }
+        public int CountViewModels => _count;
 
         /// <summary>
         /// Родительский элемент ViewModel.
         /// </summary>
         public ILotusViewModelHierarchy? IParent
         {
-            get { return _parent; }
-            set { _parent = value; }
+            get => _parent;
+            set => _parent = value;
         }
 
         /// <summary>
         /// Элемент пользовательского интерфейса который непосредственно представляет данный элемент ViewModel.
         /// </summary>
-        public object UIElement
+        public object? UIElement
         {
-            get { return _elementUI; }
-            set
-            {
-                _elementUI = value;
-            }
+            get => _elementUI;
+            set => _elementUI = value;
         }
 
         /// <summary>
         /// Контекстное меню.
         /// </summary>
-        public CUIContextMenu UIContextMenu
+        public CUIContextMenu? UIContextMenu
         {
-            get { return _contextMenuUI; }
+            get => _contextMenuUI;
+            set => _contextMenuUI = value;
         }
 
         /// <summary>
         /// Возможность перемещать элемент ViewModel в элементе пользовательского интерфейса.
         /// </summary>
-        public virtual bool UIDraggableStatus
-        {
-            get { return false; }
-        }
+        public virtual bool UIDraggableStatus => false;
         #endregion
 
         #region Constructors
@@ -630,9 +577,33 @@ namespace Lotus.Core
         /// Преобразование к текстовому представлению.
         /// </summary>
         /// <returns>Имя элемента ViewModel.</returns>
-        public override string ToString()
+        public override string ToString() => _name;
+        #endregion
+
+        #region IDisposable methods
+        /// <summary>
+        /// Освобождение управляемых ресурсов.
+        /// </summary>
+        public void Dispose()
         {
-            return _name;
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Освобождение управляемых ресурсов.
+        /// </summary>
+        /// <param name="disposing">Статус освобождения.</param>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                UnsetModel();
+                for (var i = 0; i < _count; i++)
+                {
+                    _arrayOfItems[i]?.Dispose();
+                }
+            }
         }
         #endregion
 
@@ -643,7 +614,6 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void RaiseNameChanged()
         {
-
         }
 
         /// <summary>
@@ -692,22 +662,21 @@ namespace Lotus.Core
         public virtual void AttachOwnedObject(ILotusOwnedObject ownedObject, bool add)
         {
             // Присоединять можем только объекты
-            if (ownedObject is ILotusViewModel viewModel)
+            if (ownedObject is ViewModelHierarchy<TModel> viewModel)
             {
-                // Если владелец есть
-                if (ownedObject.IOwner != null)
+                // Если родитель есть и он не равен текущему
+                if (viewModel.IParent != null && !ReferenceEquals(viewModel.IParent, this))
                 {
-                    // И он не равен текущему
-                    if (ownedObject.IOwner != this)
-                    {
-                        // Отсоединяем
-                        ownedObject.IOwner.DetachOwnedObject(ownedObject, add);
-                    }
+                    // Отсоединяем
+                    viewModel.IParent.DetachOwnedObject(viewModel, add);
                 }
+
+                viewModel.IParent = this;
+                viewModel.IOwner = _owner;
+                viewModel.Level = _level + 1;
 
                 if (add)
                 {
-                    viewModel.IOwner = this;
                     Add(viewModel);
                 }
             }
@@ -721,10 +690,9 @@ namespace Lotus.Core
         public virtual void DetachOwnedObject(ILotusOwnedObject ownedObject, bool remove)
         {
             // Отсоединять можем только объекты
-            if (ownedObject is ILotusViewModel viewModel)
+            if (ownedObject is ViewModelHierarchy<TModel> viewModel)
             {
-                ownedObject.IOwner = null;
-
+                viewModel.IParent = null;
                 if (remove)
                 {
                     // Ищем его
@@ -745,8 +713,14 @@ namespace Lotus.Core
         {
             for (var i = 0; i < _count; i++)
             {
-                _arrayOfItems[i]!.IParent = this;
-                _arrayOfItems[i]!.UpdateOwnedObjects();
+                var child = _arrayOfItems[i];
+                if (child != null)
+                {
+                    child.IParent = this;
+                    child.IOwner = _owner;
+                    child.Level = _level + 1;
+                    child.UpdateOwnedObjects();
+                }
             }
         }
 
@@ -757,10 +731,7 @@ namespace Lotus.Core
         /// <param name="data">Объект, данные которого будут меняться.</param>
         /// <param name="dataName">Имя данных.</param>
         /// <returns>Статус разрешения/согласования изменения данных.</returns>
-        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName)
-        {
-            return true;
-        }
+        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName) => true;
 
         /// <summary>
         /// Информирование данного объекта об окончании изменении данных указанного объекта.
@@ -779,9 +750,8 @@ namespace Lotus.Core
         /// Открытие контекстного меню.
         /// </summary>
         /// <param name="contextMenu">Контекстное меню.</param>
-        public virtual void OpenContextMenu(object contextMenu)
+        public virtual void OpenContextMenu(object? contextMenu)
         {
-
         }
         #endregion
 
@@ -794,7 +764,17 @@ namespace Lotus.Core
         /// <returns>ViewModel.</returns>
         public virtual ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent)
         {
-            throw new NotImplementedException("CreateViewModelHierarchy must be implemented");
+            if (_owner != null)
+            {
+                return _owner.CreateViewModelHierarchy(model, parent);
+            }
+
+            if (model is TModel typedModel)
+            {
+                return new ViewModelHierarchy<TModel>(typedModel, parent);
+            }
+
+            throw new NotImplementedException("CreateViewModelHierarchy must be implemented.");
         }
 
         /// <summary>
@@ -805,7 +785,7 @@ namespace Lotus.Core
             IsExpanded = true;
             for (var i = 0; i < _count; i++)
             {
-                _arrayOfItems[i]!.Expanded();
+                _arrayOfItems[i]?.Expanded();
             }
         }
 
@@ -817,7 +797,7 @@ namespace Lotus.Core
             IsExpanded = false;
             for (var i = 0; i < _count; i++)
             {
-                _arrayOfItems[i]!.Collapsed();
+                _arrayOfItems[i]?.Collapsed();
             }
         }
 
@@ -827,7 +807,16 @@ namespace Lotus.Core
         /// <returns>Количество выделенных элементов ViewModel.</returns>
         public virtual int GetCountChecked()
         {
-            return 0;
+            var count = IsChecked == true ? 1 : 0;
+            for (var i = 0; i < _count; i++)
+            {
+                if (_arrayOfItems[i] != null)
+                {
+                    count += _arrayOfItems[i]!.GetCountChecked();
+                }
+            }
+
+            return count;
         }
 
         /// <summary>
@@ -835,10 +824,14 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="viewModel">Элемент ViewModel.</param>
         /// <returns>Статус поддрежки.</returns>
-        public virtual bool IsSupportViewModel(ILotusViewModelHierarchy viewModel)
-        {
-            return false;
-        }
+        public virtual bool IsSupportViewModel(ILotusViewModelHierarchy viewModel) => false;
+
+        /// <summary>
+        /// Проверка возможности принять дочерний элемент ViewModel.
+        /// </summary>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        /// <returns>Статус возможности принятия дочернего элемента.</returns>
+        public virtual bool CanAcceptChildViewModel(ILotusViewModelHierarchy viewModel) => false;
 
         /// <summary>
         /// Выключение выбора всех элементов ViewModel кроме исключаемого.
@@ -846,75 +839,43 @@ namespace Lotus.Core
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
         public virtual void UnsetAllSelected(ILotusViewModelHierarchy? exclude)
         {
-            if (exclude != null)
+            for (var i = 0; i < _count; i++)
             {
-                for (var i = 0; i < _count; i++)
+                var child = _arrayOfItems[i];
+                if (child == null) continue;
+
+                if (!ReferenceEquals(child, exclude))
                 {
-                    if (Object.ReferenceEquals(_arrayOfItems[i], exclude) == false)
-                    {
-                        _arrayOfItems[i]!.IsSelected = false;
-                        _arrayOfItems[i]!.UnsetAllSelected(exclude);
-                    }
+                    child.IsSelected = false;
                 }
-            }
-            else
-            {
-                for (var i = 0; i < _count; i++)
-                {
-                    _arrayOfItems[i]!.IsSelected = false;
-                    _arrayOfItems[i]!.UnsetAllSelected(exclude);
-                }
+
+                child.UnsetAllSelected(exclude);
             }
         }
 
         /// <summary>
-        /// Выключение презентации сех элементов ViewModel кроме исключаемого.
+        /// Выключение презентации всех элементов ViewModel кроме исключаемого.
         /// </summary>
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
         /// <param name="parameters">Параметры контекста исключения.</param>
         public virtual void UnsetAllPresent(ILotusViewModelHierarchy? exclude, CParameters? parameters = null)
         {
-            if (exclude != null)
-            {
-                if (parameters == null)
-                {
-                    for (var i = 0; i < _count; i++)
-                    {
-                        if (Object.ReferenceEquals(_arrayOfItems[i], exclude) == false)
-                        {
-                            _arrayOfItems[i]!.IsPresented = false;
-                            _arrayOfItems[i]!.UnsetAllPresent(exclude, parameters);
-                        }
-                    }
-                }
-                else
-                {
-                    var presentType = parameters.GetValueOfType<Type>();
-                    if (presentType != null)
-                    {
+            var presentType = parameters?.GetValueOfType<Type>();
 
-                    }
-                }
-            }
-            else
+            for (var i = 0; i < _count; i++)
             {
-                if (parameters == null)
-                {
-                    // Выключаем все элемента ViewModel
-                    for (var i = 0; i < _count; i++)
-                    {
-                        _arrayOfItems[i]!.IsPresented = false;
-                        _arrayOfItems[i]!.UnsetAllPresent(exclude, parameters);
-                    }
-                }
-                else
-                {
-                    var presentType = parameters.GetValueOfType<Type>();
-                    if (presentType != null)
-                    {
+                var child = _arrayOfItems[i];
+                if (child == null) continue;
 
+                if (!ReferenceEquals(child, exclude))
+                {
+                    if (presentType == null || presentType.IsInstanceOfType(child) || (child.Model != null && presentType.IsInstanceOfType(child.Model)))
+                    {
+                        child.IsPresented = false;
                     }
                 }
+
+                child.UnsetAllPresent(exclude, parameters);
             }
         }
 
@@ -928,7 +889,7 @@ namespace Lotus.Core
             {
                 for (var i = 0; i < _count; ++i)
                 {
-                    _arrayOfItems[i]!.Visit(match);
+                    _arrayOfItems[i]?.Visit(match);
                 }
             }
         }
@@ -938,7 +899,6 @@ namespace Lotus.Core
         /// </summary>
         public virtual void BuildFromModel()
         {
-
         }
         #endregion
 
@@ -948,16 +908,11 @@ namespace Lotus.Core
         /// </summary>
         public virtual void SetModel()
         {
-            if (string.IsNullOrEmpty(_name))
+            if (string.IsNullOrEmpty(_name) && _model != null)
             {
-                if (_model is ILotusNameable nameable)
-                {
-                    _name = nameable.Name;
-                }
-                else
-                {
-                    _name = _model.ToString()!;
-                }
+                _name = _model is ILotusNameable nameable
+                    ? nameable.Name
+                    : _model.ToString() ?? string.Empty;
             }
 
             if (_model is ILotusViewModelOwner viewItemOwner)
@@ -967,6 +922,7 @@ namespace Lotus.Core
 
             if (_model is INotifyCollectionChanged collectionChanged)
             {
+                collectionChanged.CollectionChanged -= OnCollectionChangedHandler;
                 collectionChanged.CollectionChanged += OnCollectionChangedHandler;
             }
         }
@@ -979,6 +935,11 @@ namespace Lotus.Core
             if (_model is INotifyCollectionChanged collectionChanged)
             {
                 collectionChanged.CollectionChanged -= OnCollectionChangedHandler;
+            }
+
+            if (_model is ILotusViewModelOwner viewItemOwner && ReferenceEquals(viewItemOwner.OwnerViewModel, this))
+            {
+                viewItemOwner.OwnerViewModel = null!;
             }
         }
         #endregion
@@ -994,89 +955,84 @@ namespace Lotus.Core
             switch (args.Action)
             {
                 case NotifyCollectionChangedAction.Add:
+                    if (args.NewItems != null)
                     {
-                        var newModels = args.NewItems;
-                        if (newModels != null && newModels.Count > 0)
+                        var startIndex = args.NewStartingIndex;
+                        for (var i = 0; i < args.NewItems.Count; i++)
                         {
-                            for (var i = 0; i < newModels.Count; i++)
+                            if (args.NewItems[i] is not TModel model)
                             {
-                                // Проверяем на дубликаты
-                                var isDublicate = false;
-                                for (var j = 0; j < Count; j++)
+                                continue;
+                            }
+
+                            // Проверяем на дубликаты
+                            var isDuplicate = false;
+                            for (var j = 0; j < Count; j++)
+                            {
+                                if (ReferenceEquals(_arrayOfItems[j]?.Model, model))
                                 {
-                                    if (_arrayOfItems[j]!.Model == newModels[i])
-                                    {
-                                        isDublicate = true;
-                                        break;
-                                    }
+                                    isDuplicate = true;
+                                    break;
+                                }
+                            }
+
+                            if (!isDuplicate)
+                            {
+                                var viewModel = (ViewModelHierarchy<TModel>)CreateViewModelHierarchy(model, this);
+                                viewModel.IOwner = _owner;
+                                viewModel.IParent = this;
+                                viewModel.Level = _level + 1;
+
+                                if (model is ILotusViewModelOwner viewItemOwner)
+                                {
+                                    viewItemOwner.OwnerViewModel = viewModel;
                                 }
 
-                                if (isDublicate == false)
+                                if (startIndex >= 0 && startIndex + i <= Count)
                                 {
-                                    var model = newModels[i] as TModel;
-                                    var viewModel = this.CreateViewModelHierarchy(model!, null);
-                                    viewModel.IOwner = this.IOwner;
-                                    viewModel.IParent = this;
-
-                                    if (model is ILotusViewModelOwner viewItemOwner)
-                                    {
-                                        viewItemOwner.OwnerViewModel = viewModel;
-                                    }
-
-                                    this.Add(viewModel);
+                                    Insert(startIndex + i, viewModel);
+                                }
+                                else
+                                {
+                                    Add(viewModel);
                                 }
                             }
                         }
                     }
                     break;
+
                 case NotifyCollectionChangedAction.Remove:
+                    if (args.OldItems != null)
                     {
-                        var oldModels = args.OldItems;
-                        if (oldModels != null && oldModels.Count > 0)
+                        for (var i = 0; i < args.OldItems.Count; i++)
                         {
-                            for (var i = 0; i < oldModels.Count; i++)
+                            if (args.OldItems[i] is TModel model)
                             {
-                                var model = oldModels[i] as TModel;
-
                                 // Находим элемент с данным контекстом
-                                ILotusViewModelHierarchy? viewModel = this.Search((item) =>
-                                {
-                                    if (Object.ReferenceEquals(item!.Model, model))
-                                    {
-                                        return true;
-                                    }
-                                    else
-                                    {
-                                        return false;
-                                    }
-                                });
-
+                                var viewModel = Search(item => ReferenceEquals(item?.Model, model));
                                 if (viewModel != null)
                                 {
-                                    this.Remove(viewModel);
+                                    viewModel.Dispose();
+                                    Remove(viewModel);
                                 }
                             }
                         }
                     }
                     break;
-                case NotifyCollectionChangedAction.Replace:
-                    {
 
-                    }
-                    break;
                 case NotifyCollectionChangedAction.Move:
+                    if (args.OldStartingIndex >= 0 && args.NewStartingIndex >= 0)
                     {
-                        var oldIndex = args.OldStartingIndex;
-                        var newIndex = args.NewStartingIndex;
-                        Move(oldIndex, newIndex);
+                        Move(args.OldStartingIndex, args.NewStartingIndex);
                     }
                     break;
-                case NotifyCollectionChangedAction.Reset:
-                    {
 
+                case NotifyCollectionChangedAction.Reset:
+                    for (var i = 0; i < _count; i++)
+                    {
+                        _arrayOfItems[i]?.Dispose();
                     }
-                    break;
-                default:
+                    Clear();
                     break;
             }
         }

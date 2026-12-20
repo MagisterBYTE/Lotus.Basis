@@ -795,6 +795,99 @@ namespace Lotus.Maths
         }
         #endregion Point-Circle
 
+        #region Predicates
+        /// <summary>
+        /// Вычисляет знаковую ориентацию тройки точек.
+        /// </summary>
+        /// <param name="ax">Координата X первой точки.</param>
+        /// <param name="ay">Координата Y первой точки.</param>
+        /// <param name="bx">Координата X второй точки.</param>
+        /// <param name="by">Координата Y второй точки.</param>
+        /// <param name="cx">Координата X третьей точки.</param>
+        /// <param name="cy">Координата Y третьей точки.</param>
+        /// <returns>Положительное значение — против часовой стрелки, отрицательное — по часовой, ноль — коллинеарность.</returns>
+        public static double Orient2D(double ax, double ay, double bx, double by, double cx, double cy)
+        {
+            return ((bx - ax) * (cy - ay)) - ((by - ay) * (cx - ax));
+        }
+
+        /// <summary>
+        /// Вычисляет знаковую ориентацию тройки точек.
+        /// </summary>
+        /// <param name="a">Первая точка.</param>
+        /// <param name="b">Вторая точка.</param>
+        /// <param name="c">Третья точка.</param>
+        /// <returns>Положительное значение — против часовой стрелки, отрицательное — по часовой, ноль — коллинеарность.</returns>
+        public static double Orient2D(in Vector2D a, in Vector2D b, in Vector2D c)
+        {
+            return Orient2D(a.X, a.Y, b.X, b.Y, c.X, c.Y);
+        }
+
+        /// <summary>
+        /// Вычисляет знаковую ориентацию тройки точек.
+        /// </summary>
+        /// <param name="a">Первая точка.</param>
+        /// <param name="b">Вторая точка.</param>
+        /// <param name="c">Третья точка.</param>
+        /// <returns>Положительное значение — против часовой стрелки, отрицательное — по часовой, ноль — коллинеарность.</returns>
+        public static float Orient2D(in Vector2Df a, in Vector2Df b, in Vector2Df c)
+        {
+            return ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
+        }
+
+        /// <summary>
+        /// Проверяет, лежит ли точка строго внутри описанной окружности треугольника.
+        /// </summary>
+        /// <remarks>
+        /// Вершины треугольника должны быть заданы против часовой стрелки.
+        /// </remarks>
+        /// <param name="ax">Координата X первой вершины.</param>
+        /// <param name="ay">Координата Y первой вершины.</param>
+        /// <param name="bx">Координата X второй вершины.</param>
+        /// <param name="by">Координата Y второй вершины.</param>
+        /// <param name="cx">Координата X третьей вершины.</param>
+        /// <param name="cy">Координата Y третьей вершины.</param>
+        /// <param name="px">Координата X проверяемой точки.</param>
+        /// <param name="py">Координата Y проверяемой точки.</param>
+        /// <returns>Статус попадания внутрь окружности.</returns>
+        public static bool InCircle(double ax, double ay, double bx, double by, double cx, double cy, double px, double py)
+        {
+            var dx = ax - px;
+            var dy = ay - py;
+            var ex = bx - px;
+            var ey = by - py;
+            var fx = cx - px;
+            var fy = cy - py;
+
+            var ap = (dx * dx) + (dy * dy);
+            var bp = (ex * ex) + (ey * ey);
+            var cp = (fx * fx) + (fy * fy);
+
+            var det = (dx * ((ey * cp) - (bp * fy)))
+                - (dy * ((ex * cp) - (bp * fx)))
+                + (ap * ((ex * fy) - (ey * fx)));
+
+            // For a counter-clockwise triangle, a positive determinant means the point is inside.
+            return det > 0.0;
+        }
+
+        /// <summary>
+        /// Проверяет, лежит ли точка строго внутри описанной окружности треугольника.
+        /// </summary>
+        /// <remarks>
+        /// Вершины треугольника должны быть заданы против часовой стрелки.
+        /// </remarks>
+        /// <param name="a">Первая вершина треугольника.</param>
+        /// <param name="b">Вторая вершина треугольника.</param>
+        /// <param name="c">Третья вершина треугольника.</param>
+        /// <param name="point">Проверяемая точка.</param>
+        /// <returns>Статус попадания внутрь окружности.</returns>
+        public static bool InCircle(in Vector2D a, in Vector2D b, in Vector2D c, in Vector2D point)
+        {
+            return InCircle(a.X, a.Y, b.X, b.Y, c.X, c.Y, point.X, point.Y);
+        }
+        #endregion
+
         #region Line - Line 
         /// <summary>
         /// Проверка пересечения двух линий.

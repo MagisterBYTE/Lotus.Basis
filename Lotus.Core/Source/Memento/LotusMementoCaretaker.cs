@@ -1,3 +1,5 @@
+using System;
+
 namespace Lotus.Core
 {
     /** \addtogroup CoreMemento
@@ -12,12 +14,12 @@ namespace Lotus.Core
     {
         #region Properties
         /// <summary>
-        /// Объект состояние которого сохраняется и восстанавливается.
+        /// Объект, состояние которого сохраняется и восстанавливается.
         /// </summary>
-        ILotusMementoOriginator MementoOriginator { get; set; }
+        ILotusMementoOriginator? MementoOriginator { get; set; }
         #endregion
 
-        #region Methods 
+        #region Methods
         /// <summary>
         /// Сохранить состояние объекта.
         /// </summary>
@@ -33,163 +35,348 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Класс реализующий смотрителя за объектом.
+    /// Класс, реализующий смотрителя за объектом (не-generic версия).
     /// </summary>
-    public class CMementoCaretaker : ILotusMementoCaretaker
+    public class MementoCaretaker : ILotusMementoCaretaker
     {
         #region Fields
-        // Общие данные
-        protected internal ILotusMementoOriginator _originator;
-        protected internal object _state;
+        protected ILotusMementoOriginator? _originator;
+        protected object? _state;
         #endregion
 
         #region Properties
-        /// <summary>
-        /// Объект состояние которого сохраняется и восстанавливается.
-        /// </summary>
-        public ILotusMementoOriginator MementoOriginator
+        /// <inheritdoc/>
+        public ILotusMementoOriginator? MementoOriginator
         {
-            get { return _originator; }
-            set { _originator = value; }
+            get => _originator;
+            set => _originator = value;
         }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// Конструктор по умолчанию.
         /// </summary>
-        public CMementoCaretaker()
+        public MementoCaretaker()
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект класса указанными параметрами и сразу сохраняет состояние.
         /// </summary>
-        /// <param name="originator">Объект.</param>
+        /// <param name="originator">Объект-источник состояния.</param>
         /// <param name="stateName">Наименование состояния объекта.</param>
-        public CMementoCaretaker(ILotusMementoOriginator originator, string stateName)
+        public MementoCaretaker(ILotusMementoOriginator originator, string stateName)
         {
-            _originator = originator;
+            _originator = originator ?? throw new ArgumentNullException(nameof(originator));
             _state = originator.GetMemento(stateName);
         }
         #endregion
 
-        #region Main methods 
-        /// <summary>
-        /// Сохранить состояние объекта.
-        /// </summary>
-        /// <param name="stateName">Наименование состояния объекта.</param>
+        #region Main methods
+        /// <inheritdoc/>
         public virtual void SaveState(string stateName)
         {
-            _state = _originator.GetMemento(stateName);
+            if (_originator != null)
+            {
+                _state = _originator.GetMemento(stateName);
+            }
         }
 
-        /// <summary>
-        /// Восстановить состояние объекта.
-        /// </summary>
-        /// <param name="stateName">Наименование состояния объекта.</param>
+        /// <inheritdoc/>
         public virtual void RestoreState(string stateName)
         {
-            _originator.SetMemento(_state, stateName);
+            _originator?.SetMemento(_state, stateName);
         }
         #endregion
     }
 
     /// <summary>
-    /// Класс реализующий смотрителя за объектом с поддержкой отмены/повторения действий.
+    /// Типизированный класс смотрителя за объектом.
     /// </summary>
-    public class CMementoCaretakerChanged : ILotusMementoCaretaker, ILotusMementoState
+    /// <typeparam name="TState">Тип объекта-снимка состояния.</typeparam>
+    public class MementoCaretaker<TState> : ILotusMementoCaretaker
     {
         #region Fields
-        // Общие данные
-        protected internal ILotusMementoOriginator _originator;
-        protected internal object _beforeState;
-        protected internal object _afterState;
-        protected internal string _stateName;
+        protected ILotusMementoOriginator<TState>? _originator;
+        protected TState? _state;
         #endregion
 
         #region Properties
         /// <summary>
-        /// Объект состояние которого сохраняется и восстанавливается.
+        /// Типизированный объект, состояние которого сохраняется и восстанавливается.
         /// </summary>
-        public ILotusMementoOriginator MementoOriginator
+        public ILotusMementoOriginator<TState>? Originator
         {
-            get { return _originator; }
-            set { _originator = value; }
+            get => _originator;
+            set => _originator = value;
+        }
+
+        /// <inheritdoc/>
+        ILotusMementoOriginator? ILotusMementoCaretaker.MementoOriginator
+        {
+            get => _originator;
+            set => _originator = value as ILotusMementoOriginator<TState>;
         }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// Конструктор по умолчанию.
         /// </summary>
-        /// <remarks>
-        /// Конструктор без параметров запрещен.
-        /// </remarks>
-        private CMementoCaretakerChanged()
+        public MementoCaretaker()
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект класса указанными параметрами и сразу сохраняет состояние.
         /// </summary>
-        /// <param name="originator">Объект.</param>
+        /// <param name="originator">Объект-источник состояния.</param>
         /// <param name="stateName">Наименование состояния объекта.</param>
-        public CMementoCaretakerChanged(ILotusMementoOriginator originator, string stateName)
+        public MementoCaretaker(ILotusMementoOriginator<TState> originator, string stateName)
         {
-            _originator = originator;
-            _beforeState = originator.GetMemento(stateName);
-            _stateName = stateName;
+            _originator = originator ?? throw new ArgumentNullException(nameof(originator));
+            _state = originator.GetMemento(stateName);
         }
         #endregion
 
-        #region Main methods 
-        /// <summary>
-        /// Сохранить состояние объекта.
-        /// </summary>
-        /// <param name="stateName">Наименование состояния объекта.</param>
+        #region Main methods
+        /// <inheritdoc/>
         public virtual void SaveState(string stateName)
         {
-            _beforeState = _originator.GetMemento(stateName);
+            if (_originator != null)
+            {
+                _state = _originator.GetMemento(stateName);
+            }
         }
 
-        /// <summary>
-        /// Восстановить состояние объекта.
-        /// </summary>
-        /// <param name="stateName">Наименование состояния объекта.</param>
+        /// <inheritdoc/>
         public virtual void RestoreState(string stateName)
         {
-            _originator.SetMemento(_beforeState, stateName);
+            if (_originator != null && _state is not null)
+            {
+                _originator.SetMemento(_state, stateName);
+            }
+        }
+        #endregion
+    }
+
+    /// <summary>
+    /// Класс, реализующий смотрителя за объектом с поддержкой отмены/повторения действий.
+    /// </summary>
+    public class MementoCaretakerChanged : ILotusMementoCaretaker, ILotusMementoState
+    {
+        #region Fields
+        protected ILotusMementoOriginator? _originator;
+        protected object? _beforeState;
+        protected object? _afterState;
+        protected string _stateName;
+        protected bool _hasAfterState;
+        #endregion
+
+        #region Properties
+        /// <inheritdoc/>
+        public ILotusMementoOriginator? MementoOriginator
+        {
+            get => _originator;
+            set => _originator = value;
+        }
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами и захватывает исходное состояние (до изменения).
+        /// </summary>
+        /// <param name="originator">Объект-источник состояния.</param>
+        /// <param name="stateName">Наименование состояния объекта.</param>
+        public MementoCaretakerChanged(ILotusMementoOriginator originator, string stateName)
+        {
+            _originator = originator ?? throw new ArgumentNullException(nameof(originator));
+            _stateName = stateName ?? string.Empty;
+            _beforeState = originator.GetMemento(_stateName);
+            _hasAfterState = false;
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Зафиксировать состояние объекта после выполнения действия.
+        /// </summary>
+        public virtual void CommitAfterState()
+        {
+            if (_originator != null)
+            {
+                _afterState = _originator.GetMemento(_stateName);
+                _hasAfterState = true;
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void SaveState(string stateName)
+        {
+            if (_originator != null)
+            {
+                _stateName = stateName ?? string.Empty;
+                _beforeState = _originator.GetMemento(_stateName);
+                _hasAfterState = false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void RestoreState(string stateName)
+        {
+            if (_originator != null)
+            {
+                _stateName = stateName ?? string.Empty;
+                _originator.SetMemento(_beforeState, _stateName);
+            }
         }
         #endregion
 
         #region ILotusMementoState methods
-        /// <summary>
-        /// Отмена последнего действия.
-        /// </summary>
+        /// <inheritdoc/>
         public virtual void Undo()
+        {
+            if (_originator == null)
+            {
+                return;
+            }
+
+            if (!_hasAfterState)
+            {
+                _afterState = _originator.GetMemento(_stateName);
+                _hasAfterState = true;
+            }
+
+            _originator.SetMemento(_beforeState, _stateName);
+        }
+
+        /// <inheritdoc/>
+        public virtual void Redo()
+        {
+            if (_originator == null || !_hasAfterState)
+            {
+                return;
+            }
+
+            _originator.SetMemento(_afterState, _stateName);
+        }
+        #endregion
+    }
+
+    /// <summary>
+    /// Типизированный класс смотрителя за объектом с поддержкой отмены/повторения действий.
+    /// </summary>
+    /// <typeparam name="TState">Тип объекта-снимка состояния.</typeparam>
+    public class MementoCaretakerChanged<TState> : ILotusMementoCaretaker, ILotusMementoState
+    {
+        #region Fields
+        protected ILotusMementoOriginator<TState>? _originator;
+        protected TState? _beforeState;
+        protected TState? _afterState;
+        protected string _stateName;
+        protected bool _hasAfterState;
+        #endregion
+
+        #region Properties
+        /// <summary>
+        /// Типизированный объект, состояние которого сохраняется и восстанавливается.
+        /// </summary>
+        public ILotusMementoOriginator<TState>? Originator
+        {
+            get => _originator;
+            set => _originator = value;
+        }
+
+        /// <inheritdoc/>
+        ILotusMementoOriginator? ILotusMementoCaretaker.MementoOriginator
+        {
+            get => _originator;
+            set => _originator = value as ILotusMementoOriginator<TState>;
+        }
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами и захватывает исходное состояние (до изменения).
+        /// </summary>
+        /// <param name="originator">Объект-источник состояния.</param>
+        /// <param name="stateName">Наименование состояния объекта.</param>
+        public MementoCaretakerChanged(ILotusMementoOriginator<TState> originator, string stateName)
+        {
+            _originator = originator ?? throw new ArgumentNullException(nameof(originator));
+            _stateName = stateName ?? string.Empty;
+            _beforeState = originator.GetMemento(_stateName);
+            _hasAfterState = false;
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Зафиксировать состояние объекта после выполнения действия.
+        /// </summary>
+        public virtual void CommitAfterState()
         {
             if (_originator != null)
             {
-                // Сначала сохраняем актуальное значение
                 _afterState = _originator.GetMemento(_stateName);
+                _hasAfterState = true;
+            }
+        }
 
-                // Теперь ставим предыдущие
+        /// <inheritdoc/>
+        public virtual void SaveState(string stateName)
+        {
+            if (_originator != null)
+            {
+                _stateName = stateName ?? string.Empty;
+                _beforeState = _originator.GetMemento(_stateName);
+                _hasAfterState = false;
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void RestoreState(string stateName)
+        {
+            if (_originator != null && _beforeState is not null)
+            {
+                _stateName = stateName ?? string.Empty;
+                _originator.SetMemento(_beforeState, _stateName);
+            }
+        }
+        #endregion
+
+        #region ILotusMementoState methods
+        /// <inheritdoc/>
+        public virtual void Undo()
+        {
+            if (_originator == null)
+            {
+                return;
+            }
+
+            if (!_hasAfterState)
+            {
+                _afterState = _originator.GetMemento(_stateName);
+                _hasAfterState = true;
+            }
+
+            if (_beforeState is not null)
+            {
                 _originator.SetMemento(_beforeState, _stateName);
             }
         }
 
-        /// <summary>
-        /// Повторение последнего действия.
-        /// </summary>
+        /// <inheritdoc/>
         public virtual void Redo()
         {
-            if (_originator != null)
+            if (_originator == null || !_hasAfterState)
             {
-                // Сначала сохраняем актуальное значение
-                _beforeState = _originator.GetMemento(_stateName);
+                return;
+            }
 
-                // Теперь ставим предыдущие
+            if (_afterState is not null)
+            {
                 _originator.SetMemento(_afterState, _stateName);
             }
         }

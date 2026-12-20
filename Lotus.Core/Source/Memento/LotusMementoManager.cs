@@ -1,9 +1,27 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreMemento
 	*@{*/
+    /// <summary>
+    /// Интерфейс транзакционной области записи состояний.
+    /// </summary>
+    public interface ILotusMementoTransaction : IDisposable
+    {
+        /// <summary>
+        /// Зафиксировать все накопленные в транзакции состояния в историю как единое действие.
+        /// </summary>
+        void Commit();
+
+        /// <summary>
+        /// Откатить все накопленные в транзакции действия и закрыть транзакцию без добавления в историю.
+        /// </summary>
+        void Rollback();
+    }
+
     /// <summary>
     /// Интерфейс менеджера для отмены/повторения действия.
     /// </summary>
@@ -24,9 +42,19 @@ namespace Lotus.Core
         /// Доступность менеджера.
         /// </summary>
         bool IsEnabled { get; set; }
+
+        /// <summary>
+        /// Максимальное количество хранимых состояний в истории (0 или меньше — без ограничений).
+        /// </summary>
+        int MaxHistoryCount { get; set; }
+
+        /// <summary>
+        /// Признак активной транзакции объединения действий.
+        /// </summary>
+        bool IsInTransaction { get; }
         #endregion
 
-        #region Methods 
+        #region Methods
         /// <summary>
         /// Отмена последнего действия.
         /// </summary>
@@ -40,141 +68,229 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление нового состояния элемента в историю действий.
         /// </summary>
-        /// <remarks>
-        /// Вызывается клиентом после выполнения некоторых действий.
-        /// </remarks>
         /// <param name="state">Состояние объекта.</param>
         void AddStateToHistory(ILotusMementoState state);
+
+        /// <summary>
+        /// Очистка списка истории действий.
+        /// </summary>
+        void ClearHistory();
+
+        /// <summary>
+        /// Начать транзакционное объединение действий (поддерживаются вложенные транзакции).
+        /// </summary>
+        /// <param name="description">Описание группы действий.</param>
+        /// <returns>Объект транзакции; при вызове Dispose без Rollback автоматически выполняет Commit.</returns>
+        ILotusMementoTransaction BeginTransaction(string? description = null);
         #endregion
     }
 
     /// <summary>
-    /// Менеджер для отмены/повторения действия.
+    /// Менеджер для отмены/повторения действия с поддержкой транзакций и лимита истории.
     /// </summary>
-    public class CMementoManager : PropertyChangedBase, ILotusMementoManager
+    public class MementoManager : PropertyChangedBase, ILotusMementoManager
     {
+        #region Nested types
+        private sealed class MementoTransactionScope : ILotusMementoTransaction
+        {
+            private readonly MementoManager _manager;
+            private readonly List<ILotusMementoState> _buffer = new();
+            private readonly string? _description;
+            private bool _completed;
+
+            public MementoTransactionScope(MementoManager manager, string? description)
+            {
+                _manager = manager;
+                _description = description;
+            }
+
+            public void Add(ILotusMementoState state)
+            {
+                _buffer.Add(state);
+            }
+
+            public void Commit()
+            {
+                if (_completed)
+                {
+                    return;
+                }
+
+                _completed = true;
+                _manager.CompleteTransaction(this, _buffer, _description, commit: true);
+            }
+
+            public void Rollback()
+            {
+                if (_completed)
+                {
+                    return;
+                }
+
+                _completed = true;
+                for (var i = _buffer.Count - 1; i >= 0; i--)
+                {
+                    _buffer[i].Undo();
+                }
+
+                _buffer.Clear();
+                _manager.CompleteTransaction(this, _buffer, _description, commit: false);
+            }
+
+            public void Dispose()
+            {
+                if (!_completed)
+                {
+                    Commit();
+                }
+            }
+        }
+        #endregion
+
         #region Static fields
         protected static readonly PropertyChangedEventArgs PropertyArgsCanUndo = new(nameof(CanUndo));
         protected static readonly PropertyChangedEventArgs PropertyArgsCanRedo = new(nameof(CanRedo));
         protected static readonly PropertyChangedEventArgs PropertyArgsIsEnabled = new(nameof(IsEnabled));
+        protected static readonly PropertyChangedEventArgs PropertyArgsMaxHistoryCount = new(nameof(MaxHistoryCount));
+        protected static readonly PropertyChangedEventArgs PropertyArgsIsInTransaction = new(nameof(IsInTransaction));
         #endregion
 
         #region Fields
-        protected internal ListArray<ILotusMementoState> _historyStates;
-        protected internal int _nextUndo;
-        protected internal bool _isEnabled;
+        protected readonly ListArray<ILotusMementoState> _historyStates;
+        private readonly Stack<MementoTransactionScope> _transactionStack = new();
+        protected int _nextUndo;
+        protected bool _isEnabled;
+        protected int _maxHistoryCount;
         #endregion
 
         #region Properties
         /// <summary>
         /// История состояния объектов.
         /// </summary>
-        public ListArray<ILotusMementoState> HistoryStates
-        {
-            get { return _historyStates; }
-        }
+        public ListArray<ILotusMementoState> HistoryStates => _historyStates;
 
-        /// <summary>
-        /// Возможность отмены действия.
-        /// </summary>
-        public bool CanUndo
-        {
-            get
-            {
-                // If the NextUndo pointer is -1, no commands to undo
-                if (_nextUndo < 0 || _nextUndo > _historyStates.Count - 1) // precaution
-                {
-                    return false;
-                }
+        /// <inheritdoc/>
+        public bool CanUndo => _isEnabled && !IsInTransaction && _nextUndo >= 0 && _nextUndo < _historyStates.Count;
 
-                return true;
-            }
-        }
+        /// <inheritdoc/>
+        public bool CanRedo => _isEnabled && !IsInTransaction && _nextUndo < _historyStates.Count - 1;
 
-        /// <summary>
-        /// Возможность повтора действия.
-        /// </summary>
-        public bool CanRedo
-        {
-            get
-            {
-                // If the NextUndo pointer points to the last item, no commands to redo
-                if (_nextUndo == _historyStates.Count - 1)
-                {
-                    return false;
-                }
+        /// <inheritdoc/>
+        public bool IsInTransaction => _transactionStack.Count > 0;
 
-                return true;
-            }
-        }
-
-        /// <summary>
-        /// Статус работы менеджера.
-        /// </summary>
+        /// <inheritdoc/>
         public bool IsEnabled
         {
-            get
-            {
-                return _isEnabled;
-            }
+            get => _isEnabled;
             set
             {
-                _isEnabled = value;
-                OnPropertyChanged(PropertyArgsIsEnabled);
+                if (_isEnabled != value)
+                {
+                    _isEnabled = value;
+                    OnPropertyChanged(PropertyArgsIsEnabled);
+                    NotifyStateChanged();
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public int MaxHistoryCount
+        {
+            get => _maxHistoryCount;
+            set
+            {
+                if (_maxHistoryCount != value)
+                {
+                    _maxHistoryCount = value;
+                    EnforceHistoryLimit();
+                    OnPropertyChanged(PropertyArgsMaxHistoryCount);
+                    NotifyStateChanged();
+                }
             }
         }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// Конструктор по умолчанию инициализирует менеджер с лимитом истории в 100 записей.
         /// </summary>
-        public CMementoManager()
+        public MementoManager() : this(100)
         {
-            _historyStates = new ListArray<ILotusMementoState>()
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует менеджер с заданным лимитом глубины истории.
+        /// </summary>
+        /// <param name="maxHistoryCount">Максимальное количество состояний в истории (0 или меньше — без ограничений).</param>
+        public MementoManager(int maxHistoryCount)
+        {
+            _historyStates = new ListArray<ILotusMementoState>
             {
                 IsNotify = true
             };
             _nextUndo = -1;
+            _isEnabled = true;
+            _maxHistoryCount = maxHistoryCount;
         }
         #endregion
 
         #region Main methods
-        /// <summary>
-        /// Очистка списка истории действий.
-        /// </summary>
+        /// <inheritdoc/>
         public void ClearHistory()
         {
+            _transactionStack.Clear();
+
+            if (_historyStates.Count == 0 && _nextUndo == -1)
+            {
+                NotifyStateChanged();
+                return;
+            }
+
             _historyStates.Clear();
             _nextUndo = -1;
-            OnPropertyChanged(PropertyArgsCanUndo);
-            OnPropertyChanged(PropertyArgsCanRedo);
+            OnPropertyChanged(PropertyArgsIsInTransaction);
+            NotifyStateChanged();
         }
 
-        /// <summary>
-        /// Добавление нового состояния элемента в историю действий.
-        /// </summary>
-        /// <remarks>
-        /// Вызывается клиентом после выполнения некоторых действий.
-        /// </remarks>
-        /// <param name="state">Состояние объекта.</param>
+        /// <inheritdoc/>
         public void AddStateToHistory(ILotusMementoState state)
         {
-            // Purge history list
-            TrimHistoryList();
+            if (state == null)
+            {
+                throw new ArgumentNullException(nameof(state));
+            }
 
-            // Add command and increment undo counter
-            _historyStates.Add(state);
+            if (!_isEnabled)
+            {
+                return;
+            }
 
-            _nextUndo++;
+            if (_transactionStack.Count > 0)
+            {
+                _transactionStack.Peek().Add(state);
+                return;
+            }
 
-            OnPropertyChanged(PropertyArgsCanUndo);
-            OnPropertyChanged(PropertyArgsCanRedo);
+            CommitSingleState(state);
         }
 
-        /// <summary>
-        /// Отмена последнего действия.
-        /// </summary>
+        /// <inheritdoc/>
+        public ILotusMementoTransaction BeginTransaction(string? description = null)
+        {
+            var wasInTransaction = IsInTransaction;
+            var scope = new MementoTransactionScope(this, description);
+            _transactionStack.Push(scope);
+
+            if (!wasInTransaction)
+            {
+                OnPropertyChanged(PropertyArgsIsInTransaction);
+                NotifyStateChanged();
+            }
+
+            return scope;
+        }
+
+        /// <inheritdoc/>
         public void Undo()
         {
             if (!CanUndo)
@@ -182,23 +298,14 @@ namespace Lotus.Core
                 return;
             }
 
-            // Get the Command object to be undone
             var state = _historyStates[_nextUndo];
-
-            // Execute the Command object's undo method
             state.Undo();
-
-            // Move the pointer up one item
             _nextUndo--;
 
-            // Обновляем свойства
-            OnPropertyChanged(PropertyArgsCanUndo);
-            OnPropertyChanged(PropertyArgsCanRedo);
+            NotifyStateChanged();
         }
 
-        /// <summary>
-        /// Повторение последнего действия.
-        /// </summary>
+        /// <inheritdoc/>
         public void Redo()
         {
             if (!CanRedo)
@@ -206,48 +313,98 @@ namespace Lotus.Core
                 return;
             }
 
-            // Get the Command object to redo
             var itemToRedo = _nextUndo + 1;
             var state = _historyStates[itemToRedo];
-
-            // Execute the Command object
             state.Redo();
+            _nextUndo = itemToRedo;
 
-            // Move the undo pointer down one item
-            _nextUndo++;
+            NotifyStateChanged();
+        }
 
-            // Обновляем свойства
-            OnPropertyChanged(PropertyArgsCanUndo);
-            OnPropertyChanged(PropertyArgsCanRedo);
+        private void CompleteTransaction(
+            MementoTransactionScope scope,
+            List<ILotusMementoState> buffer,
+            string? description,
+            bool commit)
+        {
+            if (_transactionStack.Count == 0 || !ReferenceEquals(_transactionStack.Peek(), scope))
+            {
+                throw new InvalidOperationException("Нарушен порядок закрытия вложенных транзакций MementoManager.");
+            }
+
+            _transactionStack.Pop();
+
+            if (commit && _isEnabled && buffer.Count > 0)
+            {
+                ILotusMementoState aggregated = buffer.Count == 1
+                    ? buffer[0]
+                    : new CompositeMementoState(buffer, description);
+
+                if (_transactionStack.Count > 0)
+                {
+                    _transactionStack.Peek().Add(aggregated);
+                }
+                else
+                {
+                    CommitSingleState(aggregated);
+                }
+            }
+
+            if (_transactionStack.Count == 0)
+            {
+                OnPropertyChanged(PropertyArgsIsInTransaction);
+                NotifyStateChanged();
+            }
+        }
+
+        private void CommitSingleState(ILotusMementoState state)
+        {
+            TrimRedoBranch();
+
+            _historyStates.Add(state);
+            _nextUndo = _historyStates.Count - 1;
+
+            EnforceHistoryLimit();
+            NotifyStateChanged();
         }
 
         /// <summary>
-        /// Очистка служебного списка.
+        /// Удаление всех состояний, находящихся после текущего указателя отмены.
         /// </summary>
-        private void TrimHistoryList()
+        private void TrimRedoBranch()
         {
-            // We can redo any undone command until we execute a new 
-            // command. The new command takes us off in a new direction,
-            // which means we can no longer redo previously undone actions. 
-            // So, we purge all undone commands from the history list.*/
-
-            // Exit if no items in History list
-            if (_historyStates.Count == 0)
+            if (_historyStates.Count == 0 || _nextUndo >= _historyStates.Count - 1)
             {
                 return;
             }
 
-            // Exit if NextUndo points to last item on the list
-            if (_nextUndo == _historyStates.Count - 1)
+            var removeStartIndex = _nextUndo + 1;
+            var removeCount = _historyStates.Count - removeStartIndex;
+            _historyStates.RemoveRange(removeStartIndex, removeCount);
+        }
+
+        /// <summary>
+        /// Удаление старейших записей при превышении лимита истории.
+        /// </summary>
+        private void EnforceHistoryLimit()
+        {
+            if (_maxHistoryCount <= 0 || _historyStates.Count <= _maxHistoryCount)
             {
                 return;
             }
 
-            // Purge all items below the NextUndo pointer
-            for (var i = _historyStates.Count - 1; i > _nextUndo; i--)
-            {
-                _historyStates.RemoveAt(i);
-            }
+            var overflow = _historyStates.Count - _maxHistoryCount;
+            _historyStates.RemoveRange(0, overflow);
+            _nextUndo = Math.Max(-1, _nextUndo - overflow);
+        }
+
+        /// <summary>
+        /// Уведомление об изменении доступности команд Undo/Redo.
+        /// </summary>
+        private void NotifyStateChanged()
+        {
+            OnPropertyChanged(PropertyArgsCanUndo);
+            OnPropertyChanged(PropertyArgsCanRedo);
         }
         #endregion
     }

@@ -1876,31 +1876,84 @@ namespace Lotus.Core
         /// <summary>
         /// Обмен местами элементов списка.
         /// </summary>
+        /// <remarks>
+        /// Для соседних индексов шлётся <see cref="NotifyCollectionChangedAction.Move"/>
+        /// (эквивалентно <see cref="Move"/>). Иначе — <c>Reset</c>: событие Move
+        /// означало бы сдвиг промежуточных элементов, чего при обмене нет.
+        /// </remarks>
         /// <param name="oldIndex">Старая позиция.</param>
         /// <param name="newIndex">Новая позиция.</param>
         public void Swap(int oldIndex, int newIndex)
         {
-            var temp = _arrayOfItems[oldIndex];
-            _arrayOfItems[oldIndex] = _arrayOfItems[newIndex];
-            _arrayOfItems[newIndex] = temp;
+            if (oldIndex < 0 || oldIndex > LastIndex)
+            {
+                throw new ArgumentOutOfRangeException(nameof(oldIndex), oldIndex,
+                    $"Index {oldIndex} is outside the range of elements {_count}.");
+            }
+
+            if (newIndex < 0 || newIndex > LastIndex)
+            {
+                throw new ArgumentOutOfRangeException(nameof(newIndex), newIndex,
+                    $"Index {newIndex} is outside the range of elements {_count}.");
+            }
+
+            if (oldIndex == newIndex)
+                return;
+
+            var first = _arrayOfItems[oldIndex];
+            var second = _arrayOfItems[newIndex];
+            _arrayOfItems[oldIndex] = second;
+            _arrayOfItems[newIndex] = first;
 
             if (_isNotify)
             {
                 PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                NotifyCollectionChanged(NotifyCollectionChangedAction.Move, temp, newIndex, oldIndex);
+                if (Math.Abs(oldIndex - newIndex) == 1)
+                    NotifyCollectionChanged(NotifyCollectionChangedAction.Move, first, newIndex, oldIndex);
+                else
+                    NotifyCollectionReset();
             }
         }
 
         /// <summary>
         /// Перемещение элемента в новую позицию.
         /// </summary>
+        /// <remarks>
+        /// Как у <see cref="System.Collections.ObjectModel.ObservableCollection{T}.Move"/>:
+        /// перестановка без событий Remove/Add, одно уведомление <see cref="NotifyCollectionChangedAction.Move"/>.
+        /// <paramref name="newIndex"/> — индекс вставки после удаления элемента с <paramref name="oldIndex"/>.
+        /// </remarks>
         /// <param name="oldIndex">Старая позиция.</param>
-        /// <param name="newIndex">Новая позиция.</param>
+        /// <param name="newIndex">Новая позиция (в коллекции без перемещаемого элемента).</param>
         public void Move(int oldIndex, int newIndex)
         {
+            if (oldIndex < 0 || oldIndex > LastIndex)
+            {
+                throw new ArgumentOutOfRangeException(nameof(oldIndex), oldIndex,
+                    $"Index {oldIndex} is outside the range of elements {_count}.");
+            }
+
+            if (newIndex < 0 || newIndex >= _count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(newIndex), newIndex,
+                    $"Index {newIndex} is outside the range of elements {_count}.");
+            }
+
+            if (oldIndex == newIndex)
+                return;
+
             var temp = _arrayOfItems[oldIndex];
-            RemoveAt(oldIndex);
-            Insert(newIndex, temp);
+
+            if (oldIndex < newIndex)
+            {
+                Array.Copy(_arrayOfItems, oldIndex + 1, _arrayOfItems, oldIndex, newIndex - oldIndex);
+                _arrayOfItems[newIndex] = temp;
+            }
+            else
+            {
+                Array.Copy(_arrayOfItems, newIndex, _arrayOfItems, newIndex + 1, oldIndex - newIndex);
+                _arrayOfItems[newIndex] = temp;
+            }
 
             if (_isNotify)
             {
@@ -1910,30 +1963,34 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Перемещение элемента списка вниз.
+        /// Перемещение элемента списка вниз (обмен с следующим; последний ↔ первый).
         /// </summary>
-        /// <remarks>
-        /// При перемещении вниз индекс элемент увеличивается.
-        /// </remarks>
         /// <param name="elementIndex">Индекс перемещаемого элемента.</param>
         public void MoveDown(int elementIndex)
         {
+            if (_count < 2)
+                return;
+
             var next = (elementIndex + 1) % _count;
-            Swap(elementIndex, next);
+            if (next == 0)
+                Swap(elementIndex, 0);
+            else
+                Move(elementIndex, next);
         }
 
         /// <summary>
-        /// Перемещение элемента списка вверх.
+        /// Перемещение элемента списка вверх (обмен с предыдущим; первый ↔ последний).
         /// </summary>
-        /// <remarks>
-        /// При перемещении вниз индекс элемент уменьшается.
-        /// </remarks>
         /// <param name="elementIndex">Индекс перемещаемого элемента.</param>
         public void MoveUp(int elementIndex)
         {
-            var previous = elementIndex - 1;
-            if (previous < 0) previous = LastIndex;
-            Swap(elementIndex, previous);
+            if (_count < 2)
+                return;
+
+            if (elementIndex == 0)
+                Swap(0, LastIndex);
+            else
+                Move(elementIndex, elementIndex - 1);
         }
 
         /// <summary>

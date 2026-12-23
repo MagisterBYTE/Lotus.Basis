@@ -1,30 +1,155 @@
 using System;
 using System.Globalization;
-using System.Linq;
-using System.Text;
 
 namespace Lotus.Core
 {
     /**
-	 * \defgroup CoreConverters Подсистема конвертации данных
-	 * \ingroup Core
-	 * \brief Подсистема конвертации и преобразования данных обеспечивает единый механизм и точку входа для 
-		преобразования объекта в нужный тип. 
-	 * \details Преобразование происходит на основе детальной информации об объекте который надо преобразовать в нужный тип, 
-		поддерживается конвертация в том числе из строки или путём преобразования из объектов смежного типа.
-	 * @{
-	 */
+     * \defgroup CoreConverters Подсистема конвертации данных
+     * \ingroup Core
+     * \brief Подсистема конвертации и преобразования данных обеспечивает единый механизм и точку входа для 
+        преобразования объекта в нужный тип. 
+     * \details Преобразование происходит на основе детальной информации об объекте который надо преобразовать в нужный тип, 
+        поддерживается конвертация в том числе из строки или путём преобразования из объектов смежного типа.
+     * @{
+     */
     /// <summary>
     /// Статический класс реализующий конвертацию в числовые типы.
     /// </summary>
     public static class XNumberConverter
     {
         #region Const
-        const NumberStyles RealNumberStyles = NumberStyles.AllowExponent
-                                              | NumberStyles.AllowDecimalPoint
-                                              | NumberStyles.AllowLeadingSign
-                                              | NumberStyles.Float
-                                              | NumberStyles.AllowThousands;
+        private const NumberStyles RealNumberStyles = NumberStyles.AllowExponent
+                                                      | NumberStyles.AllowDecimalPoint
+                                                      | NumberStyles.AllowLeadingSign
+                                                      | NumberStyles.Float
+                                                      | NumberStyles.AllowThousands;
+        #endregion
+
+        #region Span Helpers
+        private static int ExtractIntegerChars(ReadOnlySpan<char> text, Span<char> destination)
+        {
+            if (text.IsEmpty || destination.IsEmpty)
+            {
+                return 0;
+            }
+
+            var hasDot = false;
+            var commaCount = 0;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '.') hasDot = true;
+                else if (text[i] == ',') commaCount++;
+            }
+
+            var enFormat = hasDot;
+            var ruFormat = !hasDot && commaCount == 1;
+
+            var written = 0;
+            var hasMinus = false;
+            var hasDigit = false;
+
+            for (var i = 0; i < text.Length && written < destination.Length; i++)
+            {
+                var c = text[i];
+
+                if (c == '-' && !hasDigit && !hasMinus && i < text.Length - 1)
+                {
+                    destination[written++] = c;
+                    hasMinus = true;
+                    continue;
+                }
+
+                if (c is >= '0' and <= '9')
+                {
+                    destination[written++] = c;
+                    hasDigit = true;
+                    continue;
+                }
+
+                if (c == '.' && hasDigit && enFormat)
+                {
+                    break;
+                }
+
+                if (c == ',' && hasDigit && ruFormat)
+                {
+                    break;
+                }
+            }
+
+            return written;
+        }
+
+        private static int ExtractRealChars(ReadOnlySpan<char> text, Span<char> destination)
+        {
+            if (text.IsEmpty || destination.IsEmpty)
+            {
+                return 0;
+            }
+
+            var hasDot = false;
+            var commaCount = 0;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '.') hasDot = true;
+                else if (text[i] == ',') commaCount++;
+            }
+
+            var enFormat = hasDot;
+            var ruFormat = !hasDot && commaCount == 1;
+
+            var written = 0;
+            var hasSign = false;
+            var hasDigit = false;
+            var hasDecimalSeparator = false;
+            var exponentIndex = -1;
+            var hasExponentSign = false;
+
+            for (var i = 0; i < text.Length && written < destination.Length; i++)
+            {
+                var c = text[i];
+
+                if ((c == '-' || c == '+') && i < text.Length - 1)
+                {
+                    if (exponentIndex >= 0 && i == exponentIndex + 1 && !hasExponentSign)
+                    {
+                        destination[written++] = c;
+                        hasExponentSign = true;
+                        continue;
+                    }
+
+                    if (!hasDigit && !hasSign && exponentIndex < 0)
+                    {
+                        destination[written++] = c;
+                        hasSign = true;
+                        continue;
+                    }
+                }
+
+                if (((c == ',' && ruFormat) || (c == '.' && enFormat)) &&
+                    !hasDecimalSeparator && exponentIndex < 0 && i < text.Length - 1)
+                {
+                    destination[written++] = '.';
+                    hasDecimalSeparator = true;
+                    continue;
+                }
+
+                if (c is >= '0' and <= '9')
+                {
+                    destination[written++] = c;
+                    hasDigit = true;
+                    continue;
+                }
+
+                if ((c == 'E' || c == 'e') && hasDigit && exponentIndex < 0 && i < text.Length - 1)
+                {
+                    destination[written++] = c;
+                    exponentIndex = i;
+                }
+            }
+
+            return written;
+        }
         #endregion
 
         #region Int32
@@ -34,50 +159,16 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="max">Максимальное кол-во символов для анализа.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextInteger(string text, int max)
+        public static string ParsableTextInteger(string? text, int max)
         {
-            var number = new StringBuilder(text.Length);
-
-            var addMinus = false;
-            var hasNumber = false;
-            var enFormat = ((text.Contains(',') && text.Contains('.')) || text.Contains('.'));
-            var ruFormat = (text.Contains(',') && text.Contains('.') == false && text.Count(x => x == ',') == 1);
-            for (var i = 0; i < text.Length; i++)
+            if (string.IsNullOrEmpty(text) || max <= 0)
             {
-                var c = text[i];
-
-                if (c == '-' && (i != text.Length - 1) && addMinus == false)
-                {
-                    number.Append(c);
-                    addMinus = true;
-                    continue;
-                }
-
-                if (c is >= '0' and <= '9')
-                {
-                    hasNumber = true;
-                    number.Append(c);
-                }
-
-                // Не анализируем после точки
-                if (c == '.' && hasNumber && enFormat)
-                {
-                    break;
-                }
-
-                // Не анализируем после запятой
-                if (c == ',' && hasNumber && ruFormat)
-                {
-                    break;
-                }
-
-                if (number.Length > max)
-                {
-                    break;
-                }
+                return string.Empty;
             }
 
-            return number.ToString();
+            var buffer = max <= 64 ? stackalloc char[max] : new char[max];
+            var written = ExtractIntegerChars(text.AsSpan(), buffer);
+            return new string(buffer[..written]);
         }
 
         /// <summary>
@@ -86,13 +177,21 @@ namespace Lotus.Core
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Целочисленное значение.</returns>
-        public static int ToInt(object value, int defaultValue = 0)
+        public static int ToInt(object? value, int defaultValue = 0)
         {
             if (value == null) return defaultValue;
             if (value is int intValue) return intValue;
-            if (value is long longValue) return (int)longValue;
-            if (value is float floatValue) return (int)floatValue;
-            if (value is double doubleValue) return (int)doubleValue;
+            if (value is byte byteValue) return byteValue;
+            if (value is sbyte sbyteValue) return sbyteValue;
+            if (value is short shortValue) return shortValue;
+            if (value is ushort ushortValue) return ushortValue;
+            if (value is uint uintValue) return uintValue <= int.MaxValue ? (int)uintValue : defaultValue;
+            if (value is long longValue) return longValue is >= int.MinValue and <= int.MaxValue ? (int)longValue : defaultValue;
+            if (value is ulong ulongValue) return ulongValue <= int.MaxValue ? (int)ulongValue : defaultValue;
+            if (value is float floatValue) return floatValue is >= int.MinValue and <= int.MaxValue ? (int)floatValue : defaultValue;
+            if (value is double doubleValue) return doubleValue is >= int.MinValue and <= int.MaxValue ? (int)doubleValue : defaultValue;
+            if (value is decimal decimalValue) return decimalValue is >= int.MinValue and <= int.MaxValue ? (int)decimalValue : defaultValue;
+            if (value is bool boolValue) return boolValue ? 1 : 0;
             if (value is string stringValue) return ParseInt(stringValue, defaultValue);
             return defaultValue;
         }
@@ -102,7 +201,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextInt(string text)
+        public static string ParsableTextInt(string? text)
         {
             return ParsableTextInteger(text, 11);
         }
@@ -113,17 +212,9 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Целочисленное значение.</returns>
-        public static int ParseInt(string text, int defaultValue = 0)
+        public static int ParseInt(string? text, int defaultValue = 0)
         {
-            text = ParsableTextInt(text);
-
-            if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var resultValue))
-            {
-                return resultValue;
-
-            }
-
-            return defaultValue;
+            return TryParseInt(text, out var resultValue) ? resultValue : defaultValue;
         }
 
         /// <summary>
@@ -132,33 +223,42 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="result">Значение.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryParseInt(string text, out int result)
+        public static bool TryParseInt(string? text, out int result)
         {
-            text = ParsableTextInt(text);
-
-            if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out result))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return true;
+                result = 0;
+                return false;
             }
 
-            return false;
+            Span<char> buffer = stackalloc char[11];
+            var written = ExtractIntegerChars(text.AsSpan(), buffer);
+            return int.TryParse(buffer[..written], NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
         }
         #endregion
 
-        #region Int64 
+        #region Int64
         /// <summary>
         /// Преобразование объекта в целочисленное значение.
         /// </summary>
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Целочисленное значение.</returns>
-        public static long ToLong(object value, long defaultValue = 0)
+        public static long ToLong(object? value, long defaultValue = 0)
         {
             if (value == null) return defaultValue;
-            if (value is int intValue) return intValue;
             if (value is long longValue) return longValue;
-            if (value is float floatValue) return (long)floatValue;
-            if (value is double doubleValue) return (long)doubleValue;
+            if (value is int intValue) return intValue;
+            if (value is byte byteValue) return byteValue;
+            if (value is sbyte sbyteValue) return sbyteValue;
+            if (value is short shortValue) return shortValue;
+            if (value is ushort ushortValue) return ushortValue;
+            if (value is uint uintValue) return uintValue;
+            if (value is ulong ulongValue) return ulongValue <= long.MaxValue ? (long)ulongValue : defaultValue;
+            if (value is float floatValue) return floatValue is >= long.MinValue and <= long.MaxValue ? (long)floatValue : defaultValue;
+            if (value is double doubleValue) return doubleValue is >= long.MinValue and <= long.MaxValue ? (long)doubleValue : defaultValue;
+            if (value is decimal decimalValue) return decimalValue is >= long.MinValue and <= long.MaxValue ? (long)decimalValue : defaultValue;
+            if (value is bool boolValue) return boolValue ? 1L : 0L;
             if (value is string stringValue) return ParseLong(stringValue, defaultValue);
             return defaultValue;
         }
@@ -168,9 +268,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextLong(string text)
+        public static string ParsableTextLong(string? text)
         {
-            return ParsableTextInteger(text, 19);
+            return ParsableTextInteger(text, 20);
         }
 
         /// <summary>
@@ -179,34 +279,29 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Целочисленное значение.</returns>
-        public static long ParseLong(string text, long defaultValue = 0)
+        public static long ParseLong(string? text, long defaultValue = 0)
         {
-            text = ParsableTextLong(text);
-
-            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var resultValue))
-            {
-                return resultValue;
-            }
-
-            return defaultValue;
+            return TryParseLong(text, out var resultValue) ? resultValue : defaultValue;
         }
 
         /// <summary>
-        /// Преобразование текста в число.
+        /// Преобразование текста в беззнаковое целочисленное значение.
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
-        /// <returns>Целочисленное значение.</returns>
-        public static ulong ParseUlong(string text, ulong defaultValue = 0)
+        /// <returns>Беззнаковое целочисленное значение.</returns>
+        public static ulong ParseUlong(string? text, ulong defaultValue = 0)
         {
-            text = ParsableTextLong(text);
-
-            if (ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var resultValue))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return resultValue;
+                return defaultValue;
             }
 
-            return defaultValue;
+            Span<char> buffer = stackalloc char[20];
+            var written = ExtractIntegerChars(text.AsSpan(), buffer);
+            return ulong.TryParse(buffer[..written], NumberStyles.Integer, CultureInfo.InvariantCulture, out var resultValue)
+                ? resultValue
+                : defaultValue;
         }
 
         /// <summary>
@@ -215,74 +310,36 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="result">Значение.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryParseLong(string text, out long result)
+        public static bool TryParseLong(string? text, out long result)
         {
-            text = ParsableTextLong(text);
-
-            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out result))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return true;
+                result = 0;
+                return false;
             }
 
-            return false;
+            Span<char> buffer = stackalloc char[20];
+            var written = ExtractIntegerChars(text.AsSpan(), buffer);
+            return long.TryParse(buffer[..written], NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
         }
         #endregion
 
         #region Single
-        public static string ParseableTextReal(string text)
+        /// <summary>
+        /// Преобразование в текст который можно сконвертировать в вещественный тип.
+        /// </summary>
+        /// <param name="text">Текст.</param>
+        /// <returns>Текст.</returns>
+        public static string ParsableTextReal(string? text)
         {
-            var number = new StringBuilder(text.Length);
-
-            var addMinus = false;
-            var addDot = false;
-            var addE = -1;
-            var enFormat = ((text.Contains(',') && text.Contains('.')) || text.Contains('.'));
-            var ruFormat = (text.Contains(',') && text.Contains('.') == false && text.Count(x => x == ',') == 1);
-            for (var i = 0; i < text.Length; i++)
+            if (string.IsNullOrEmpty(text))
             {
-                var c = text[i];
-
-                if (c == '-' && (i != text.Length - 1))
-                {
-                    // Добавляем перед E
-                    if (i == addE + 1)
-                    {
-                        number.Append(c);
-                        continue;
-                    }
-                    else
-                    {
-                        if (addMinus == false)
-                        {
-                            number.Append(c);
-                            addMinus = true;
-                            continue;
-                        }
-                    }
-                }
-
-                if (((c == ',' && ruFormat) && (i != text.Length - 1) && addDot == false) ||
-                    ((c == '.' && enFormat) && (i != text.Length - 1) && addDot == false))
-                {
-                    number.Append('.');
-                    addDot = true;
-                    continue;
-                }
-
-                if ((c is >= '0' and <= '9'))
-                {
-                    number.Append(c);
-                    continue;
-                }
-
-                if ((c == 'E' || c == 'e'))
-                {
-                    number.Append(c);
-                    addE = i;
-                }
+                return string.Empty;
             }
 
-            return number.ToString();
+            var buffer = text.Length <= 64 ? stackalloc char[text.Length] : new char[text.Length];
+            var written = ExtractRealChars(text.AsSpan(), buffer);
+            return new string(buffer[..written]);
         }
 
         /// <summary>
@@ -291,13 +348,21 @@ namespace Lotus.Core
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение одинарной точности.</returns>
-        public static float ToSingle(object value, float defaultValue = 0)
+        public static float ToSingle(object? value, float defaultValue = 0)
         {
             if (value == null) return defaultValue;
-            if (value is int intValue) return (float)intValue;
-            if (value is long longValue) return (float)longValue;
             if (value is float floatValue) return floatValue;
+            if (value is int intValue) return intValue;
+            if (value is long longValue) return longValue;
             if (value is double doubleValue) return (float)doubleValue;
+            if (value is decimal decimalValue) return (float)decimalValue;
+            if (value is byte byteValue) return byteValue;
+            if (value is sbyte sbyteValue) return sbyteValue;
+            if (value is short shortValue) return shortValue;
+            if (value is ushort ushortValue) return ushortValue;
+            if (value is uint uintValue) return uintValue;
+            if (value is ulong ulongValue) return ulongValue;
+            if (value is bool boolValue) return boolValue ? 1f : 0f;
             if (value is string stringValue) return ParseSingle(stringValue, defaultValue);
             return defaultValue;
         }
@@ -307,9 +372,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextSingle(string text)
+        public static string ParsableTextSingle(string? text)
         {
-            return ParseableTextReal(text);
+            return ParsableTextReal(text);
         }
 
         /// <summary>
@@ -318,16 +383,9 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение одинарной точности.</returns>
-        public static float ParseSingle(string text, float defaultValue = 0)
+        public static float ParseSingle(string? text, float defaultValue = 0)
         {
-            text = ParsableTextSingle(text);
-
-            if (float.TryParse(text, RealNumberStyles, CultureInfo.InvariantCulture, out var resultValue))
-            {
-                return resultValue;
-            }
-
-            return defaultValue;
+            return TryParseSingle(text, out var resultValue) ? resultValue : defaultValue;
         }
 
         /// <summary>
@@ -336,33 +394,42 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="result">Значение.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryParseSingle(string text, out float result)
+        public static bool TryParseSingle(string? text, out float result)
         {
-            text = ParsableTextSingle(text);
-
-            if (float.TryParse(text, RealNumberStyles, CultureInfo.InvariantCulture, out result))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return true;
+                result = 0;
+                return false;
             }
 
-            return false;
+            var buffer = text.Length <= 64 ? stackalloc char[text.Length] : new char[text.Length];
+            var written = ExtractRealChars(text.AsSpan(), buffer);
+            return float.TryParse(buffer[..written], RealNumberStyles, CultureInfo.InvariantCulture, out result);
         }
         #endregion
 
-        #region Double 
+        #region Double
         /// <summary>
         /// Преобразование объекта в вещественное значение двойной точности.
         /// </summary>
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение двойной точности.</returns>
-        public static double ToDouble(object value, double defaultValue = 0)
+        public static double ToDouble(object? value, double defaultValue = 0)
         {
             if (value == null) return defaultValue;
             if (value is double doubleValue) return doubleValue;
-            if (value is int intValue) return (double)intValue;
-            if (value is long longValue) return (double)longValue;
-            if (value is float floatValue) return (double)floatValue;
+            if (value is int intValue) return intValue;
+            if (value is long longValue) return longValue;
+            if (value is float floatValue) return floatValue;
+            if (value is decimal decimalValue) return (double)decimalValue;
+            if (value is byte byteValue) return byteValue;
+            if (value is sbyte sbyteValue) return sbyteValue;
+            if (value is short shortValue) return shortValue;
+            if (value is ushort ushortValue) return ushortValue;
+            if (value is uint uintValue) return uintValue;
+            if (value is ulong ulongValue) return ulongValue;
+            if (value is bool boolValue) return boolValue ? 1d : 0d;
             if (value is string stringValue) return ParseDouble(stringValue, defaultValue);
             return defaultValue;
         }
@@ -372,9 +439,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextDouble(string text)
+        public static string ParsableTextDouble(string? text)
         {
-            return ParseableTextReal(text);
+            return ParsableTextReal(text);
         }
 
         /// <summary>
@@ -383,16 +450,9 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение двойной точности.</returns>
-        public static double ParseDouble(string text, double defaultValue = 0)
+        public static double ParseDouble(string? text, double defaultValue = 0)
         {
-            text = ParsableTextDouble(text);
-
-            if (double.TryParse(text, RealNumberStyles, CultureInfo.InvariantCulture, out var resultValue))
-            {
-                return resultValue;
-            }
-
-            return defaultValue;
+            return TryParseDouble(text, out var resultValue) ? resultValue : defaultValue;
         }
 
         /// <summary>
@@ -401,34 +461,50 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="result">Значение.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryParseDouble(string text, out double result)
+        public static bool TryParseDouble(string? text, out double result)
         {
-            text = ParsableTextDouble(text);
-
-            if (double.TryParse(text, RealNumberStyles, CultureInfo.InvariantCulture, out result))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                return true;
+                result = 0;
+                return false;
             }
 
-            return false;
+            var buffer = text.Length <= 64 ? stackalloc char[text.Length] : new char[text.Length];
+            var written = ExtractRealChars(text.AsSpan(), buffer);
+            return double.TryParse(buffer[..written], RealNumberStyles, CultureInfo.InvariantCulture, out result);
         }
         #endregion
 
-        #region Decimal 
+        #region Decimal
         /// <summary>
         /// Преобразование объекта в вещественное значение.
         /// </summary>
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение.</returns>
-        public static decimal ToDecimal(object value, decimal defaultValue = 0)
+        public static decimal ToDecimal(object? value, decimal defaultValue = 0)
         {
             if (value == null) return defaultValue;
             if (value is decimal decimalValue) return decimalValue;
-            if (value is int intValue) return Convert.ToDecimal(intValue);
-            if (value is long longValue) return Convert.ToDecimal(longValue);
-            if (value is float floatValue) return Convert.ToDecimal(floatValue);
-            if (value is double doubleValue) return Convert.ToDecimal(doubleValue);
+            if (value is int intValue) return intValue;
+            if (value is long longValue) return longValue;
+            if (value is byte byteValue) return byteValue;
+            if (value is sbyte sbyteValue) return sbyteValue;
+            if (value is short shortValue) return shortValue;
+            if (value is ushort ushortValue) return ushortValue;
+            if (value is uint uintValue) return uintValue;
+            if (value is ulong ulongValue) return ulongValue;
+            if (value is float floatValue)
+            {
+                try { return Convert.ToDecimal(floatValue); }
+                catch { return defaultValue; }
+            }
+            if (value is double doubleValue)
+            {
+                try { return Convert.ToDecimal(doubleValue); }
+                catch { return defaultValue; }
+            }
+            if (value is bool boolValue) return boolValue ? 1m : 0m;
             if (value is string stringValue) return ParseDecimal(stringValue, defaultValue);
             return defaultValue;
         }
@@ -438,9 +514,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Текст.</returns>
-        public static string ParsableTextDecimal(string text)
+        public static string ParsableTextDecimal(string? text)
         {
-            return ParseableTextReal(text);
+            return ParsableTextReal(text);
         }
 
         /// <summary>
@@ -449,11 +525,16 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение.</returns>
-        public static decimal ParseDecimal(string text, decimal defaultValue = 0)
+        public static decimal ParseDecimal(string? text, decimal defaultValue = 0)
         {
-            text = ParsableTextDecimal(text);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return defaultValue;
+            }
 
-            if (decimal.TryParse(text, RealNumberStyles, CultureInfo.InvariantCulture, out var resultValue))
+            var buffer = text.Length <= 64 ? stackalloc char[text.Length] : new char[text.Length];
+            var written = ExtractRealChars(text.AsSpan(), buffer);
+            if (decimal.TryParse(buffer[..written], RealNumberStyles, CultureInfo.InvariantCulture, out var resultValue))
             {
                 return resultValue;
             }
@@ -467,11 +548,16 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Вещественное значение.</returns>
-        public static decimal ParseCurrency(string text, decimal defaultValue = 0)
+        public static decimal ParseCurrency(string? text, decimal defaultValue = 0)
         {
-            text = ParsableTextDecimal(text);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return defaultValue;
+            }
 
-            if (decimal.TryParse(text, NumberStyles.Currency, CultureInfo.InvariantCulture, out var resultValue))
+            var buffer = text.Length <= 64 ? stackalloc char[text.Length] : new char[text.Length];
+            var written = ExtractRealChars(text.AsSpan(), buffer);
+            if (decimal.TryParse(buffer[..written], NumberStyles.Currency, CultureInfo.InvariantCulture, out var resultValue))
             {
                 return resultValue;
             }
@@ -480,7 +566,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region ToNumber 
+        #region ToNumber
         /// <summary>
         /// Преобразование вещественного значения двойной точности в числовой тип указанного типа.
         /// </summary>
@@ -489,56 +575,29 @@ namespace Lotus.Core
         /// <returns>Числовое значение.</returns>
         public static object ToNumber(Type targetType, double value)
         {
-            var typeName = targetType.Name;
-            switch (typeName)
+            try
             {
-                case nameof(Byte):
-                    {
-                        return Convert.ToByte(value);
-                    }
-                case nameof(SByte):
-                    {
-                        return Convert.ToSByte(value);
-                    }
-                case nameof(Char):
-                    {
-                        return Convert.ToChar(value);
-                    }
-                case nameof(Int16):
-                    {
-                        return Convert.ToInt16(value);
-                    }
-                case nameof(UInt16):
-                    {
-                        return Convert.ToUInt16(value);
-                    }
-                case nameof(Int32):
-                    {
-                        return Convert.ToInt32(value);
-                    }
-                case nameof(UInt32):
-                    {
-                        return Convert.ToUInt32(value);
-                    }
-                case nameof(Int64):
-                    {
-                        return Convert.ToInt64(value);
-                    }
-                case nameof(UInt64):
-                    {
-                        return Convert.ToUInt64(value);
-                    }
-                case nameof(Single):
-                    {
-                        return Convert.ToSingle(value);
-                    }
-                case nameof(Decimal):
-                    {
-                        return Convert.ToDecimal(value);
-                    }
+                return Type.GetTypeCode(targetType) switch
+                {
+                    TypeCode.Byte => Convert.ToByte(Math.Clamp(value, byte.MinValue, byte.MaxValue)),
+                    TypeCode.SByte => Convert.ToSByte(Math.Clamp(value, sbyte.MinValue, sbyte.MaxValue)),
+                    TypeCode.Char => Convert.ToChar(Math.Clamp((int)value, char.MinValue, char.MaxValue)),
+                    TypeCode.Int16 => Convert.ToInt16(Math.Clamp(value, short.MinValue, short.MaxValue)),
+                    TypeCode.UInt16 => Convert.ToUInt16(Math.Clamp(value, ushort.MinValue, ushort.MaxValue)),
+                    TypeCode.Int32 => Convert.ToInt32(Math.Clamp(value, int.MinValue, int.MaxValue)),
+                    TypeCode.UInt32 => Convert.ToUInt32(Math.Clamp(value, uint.MinValue, uint.MaxValue)),
+                    TypeCode.Int64 => Convert.ToInt64(Math.Clamp(value, long.MinValue, long.MaxValue)),
+                    TypeCode.UInt64 => Convert.ToUInt64(Math.Clamp(value, ulong.MinValue, ulong.MaxValue)),
+                    TypeCode.Single => Convert.ToSingle(value),
+                    TypeCode.Double => value,
+                    TypeCode.Decimal => Convert.ToDecimal(value),
+                    _ => value
+                };
             }
-
-            return value;
+            catch
+            {
+                return value;
+            }
         }
 
         /// <summary>
@@ -549,56 +608,29 @@ namespace Lotus.Core
         /// <returns>Числовое значение.</returns>
         public static object ToNumber(Type targetType, decimal value)
         {
-            var typeName = targetType.Name;
-            switch (typeName)
+            try
             {
-                case nameof(Byte):
-                    {
-                        return Convert.ToByte(value);
-                    }
-                case nameof(SByte):
-                    {
-                        return Convert.ToSByte(value);
-                    }
-                case nameof(Char):
-                    {
-                        return Convert.ToChar(value);
-                    }
-                case nameof(Int16):
-                    {
-                        return Convert.ToInt16(value);
-                    }
-                case nameof(UInt16):
-                    {
-                        return Convert.ToUInt16(value);
-                    }
-                case nameof(Int32):
-                    {
-                        return Convert.ToInt32(value);
-                    }
-                case nameof(UInt32):
-                    {
-                        return Convert.ToUInt32(value);
-                    }
-                case nameof(Int64):
-                    {
-                        return Convert.ToInt64(value);
-                    }
-                case nameof(UInt64):
-                    {
-                        return Convert.ToUInt64(value);
-                    }
-                case nameof(Single):
-                    {
-                        return Convert.ToSingle(value);
-                    }
-                case nameof(Double):
-                    {
-                        return Convert.ToDouble(value);
-                    }
+                return Type.GetTypeCode(targetType) switch
+                {
+                    TypeCode.Byte => Convert.ToByte(Math.Clamp(value, byte.MinValue, byte.MaxValue)),
+                    TypeCode.SByte => Convert.ToSByte(Math.Clamp(value, sbyte.MinValue, sbyte.MaxValue)),
+                    TypeCode.Char => Convert.ToChar(Math.Clamp((int)value, char.MinValue, char.MaxValue)),
+                    TypeCode.Int16 => Convert.ToInt16(Math.Clamp(value, short.MinValue, short.MaxValue)),
+                    TypeCode.UInt16 => Convert.ToUInt16(Math.Clamp(value, ushort.MinValue, ushort.MaxValue)),
+                    TypeCode.Int32 => Convert.ToInt32(Math.Clamp(value, int.MinValue, int.MaxValue)),
+                    TypeCode.UInt32 => Convert.ToUInt32(Math.Clamp(value, uint.MinValue, uint.MaxValue)),
+                    TypeCode.Int64 => Convert.ToInt64(Math.Clamp(value, long.MinValue, long.MaxValue)),
+                    TypeCode.UInt64 => Convert.ToUInt64(Math.Clamp(value, ulong.MinValue, ulong.MaxValue)),
+                    TypeCode.Single => Convert.ToSingle(value),
+                    TypeCode.Double => Convert.ToDouble(value),
+                    TypeCode.Decimal => value,
+                    _ => value
+                };
             }
-
-            return value;
+            catch
+            {
+                return value;
+            }
         }
         #endregion
     }

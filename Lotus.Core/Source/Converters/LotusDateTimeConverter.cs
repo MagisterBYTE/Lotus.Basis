@@ -16,10 +16,11 @@ namespace Lotus.Core
         /// <param name="value">Объект.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Значение.</returns>
-        public static DateTime ToDateTime(object value, DateTime defaultValue)
+        public static DateTime ToDateTime(object? value, DateTime defaultValue = default)
         {
             if (value == null) return defaultValue;
             if (value is DateTime dateTimeValue) return dateTimeValue;
+            if (value is DateTimeOffset dtoValue) return dtoValue.DateTime;
             if (value is int intValue) return FromTimestamp(intValue);
             if (value is long longValue) return FromTimestamp(longValue);
             if (value is float floatValue) return FromTimestamp(floatValue);
@@ -34,89 +35,84 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="formatDate">Формат даты-времени.</param>
         /// <returns>Текст или null если сконвертировать невозможно.</returns>
-        public static string? ParsableText(string text, string formatDate)
+        public static string? ParsableText(string? text, string? formatDate)
         {
-            string? result = null;
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrWhiteSpace(text))
             {
                 return null;
             }
 
-            if (DateTime.TryParse(text, CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var di))
+            if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var di))
             {
                 return di.ToString(CultureInfo.CurrentCulture);
             }
-            else
-            {
-                if (DateTime.TryParse(text, CultureInfo.CurrentCulture,
-                    DateTimeStyles.None, out var dc))
-                {
-                    return dc.ToString(CultureInfo.CurrentCulture);
-                }
-                else
-                {
-                    if (string.IsNullOrEmpty(formatDate))
-                    {
-                        return null;
-                    }
 
-                    switch (formatDate)
-                    {
-                        case "%s":
-                            {
-                                result = new DateTime(
-                                    DateTime.Now.Year,
-                                    DateTime.Now.Month,
-                                    DateTime.Now.Day,
-                                    DateTime.Now.Hour,
-                                    DateTime.Now.Minute,
-                                    ParseSecond(text),
-                                    DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
-                            }
-                            break;
-                        case "%m":
-                            {
-                                result = new DateTime(
-                                    DateTime.Now.Year,
-                                    DateTime.Now.Month,
-                                    DateTime.Now.Day,
-                                    DateTime.Now.Hour,
-                                    ParseMinute(text),
-                                    0,
-                                    DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
-                            }
-                            break;
-                        case "%H":
-                            {
-                                result = new DateTime(
-                                    DateTime.Now.Year,
-                                    DateTime.Now.Month,
-                                    DateTime.Now.Day,
-                                    ParseHour(text),
-                                    0,
-                                    0,
-                                    DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
-                            }
-                            break;
-                        case "H:m:s":
-                            {
-                                result = new DateTime(
-                                    DateTime.Now.Year,
-                                    DateTime.Now.Month,
-                                    DateTime.Now.Day,
-                                    ParseHour(text),
-                                    0,
-                                    0,
-                                    DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
-                            }
-                            break;
-                        default:
-                            break;
-                    }
-                }
+            if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var dc))
+            {
+                return dc.ToString(CultureInfo.CurrentCulture);
             }
-            return result;
+
+            if (string.IsNullOrEmpty(formatDate))
+            {
+                return null;
+            }
+
+            var now = DateTime.Now;
+
+            switch (formatDate)
+            {
+                case "%s":
+                    {
+                        return new DateTime(
+                            now.Year,
+                            now.Month,
+                            now.Day,
+                            now.Hour,
+                            now.Minute,
+                            ParseSecond(text),
+                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                    }
+                case "%m":
+                    {
+                        return new DateTime(
+                            now.Year,
+                            now.Month,
+                            now.Day,
+                            now.Hour,
+                            ParseMinute(text),
+                            0,
+                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                    }
+                case "%H":
+                    {
+                        return new DateTime(
+                            now.Year,
+                            now.Month,
+                            now.Day,
+                            ParseHour(text),
+                            0,
+                            0,
+                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                    }
+                case "H:m:s":
+                    {
+                        var parts = text.Split(':', StringSplitOptions.RemoveEmptyEntries);
+                        var hour = parts.Length > 0 ? ParseHour(parts[0]) : 0;
+                        var minute = parts.Length > 1 ? ParseMinute(parts[1]) : 0;
+                        var second = parts.Length > 2 ? ParseSecond(parts[2]) : 0;
+
+                        return new DateTime(
+                            now.Year,
+                            now.Month,
+                            now.Day,
+                            hour,
+                            minute,
+                            second,
+                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                    }
+                default:
+                    return null;
+            }
         }
 
         /// <summary>
@@ -125,28 +121,24 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="defaultValue">Значение по умолчанию если преобразовать не удалось.</param>
         /// <returns>Значение.</returns>
-        public static DateTime Parse(string text, DateTime defaultValue = default)
+        public static DateTime Parse(string? text, DateTime defaultValue = default)
         {
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrWhiteSpace(text))
             {
                 return defaultValue;
             }
 
-            if (DateTime.TryParse(text, CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out defaultValue))
+            if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result))
             {
-                return defaultValue;
+                return result;
             }
-            else
-            {
-                if (DateTime.TryParse(text, CultureInfo.CurrentCulture,
-                    DateTimeStyles.None, out defaultValue))
-                {
-                    return defaultValue;
-                }
 
-                return defaultValue;
+            if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out result))
+            {
+                return result;
             }
+
+            return defaultValue;
         }
 
         /// <summary>
@@ -155,41 +147,36 @@ namespace Lotus.Core
         /// <param name="text">Текст.</param>
         /// <param name="result">Значение.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryParse(string text, out DateTime result)
+        public static bool TryParse(string? text, out DateTime result)
         {
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrWhiteSpace(text))
             {
-                result = default(DateTime);
+                result = default;
                 return false;
             }
 
-            if (DateTime.TryParse(text, CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out result))
+            if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
             {
                 return true;
             }
-            else
-            {
-                if (DateTime.TryParse(text, CultureInfo.CurrentCulture,
-                    DateTimeStyles.None, out result))
-                {
-                    return true;
-                }
 
-                return false;
+            if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out result))
+            {
+                return true;
             }
+
+            return false;
         }
 
         /// <summary>
         /// Преобразование текста в час.
         /// </summary>
         /// <param name="text">Текст.</param>
-        /// <returns>Значение часа в пределах от 0 до 24.</returns>
-        public static int ParseHour(string text)
+        /// <returns>Значение часа в пределах от 0 до 23.</returns>
+        public static int ParseHour(string? text)
         {
             var value = XNumberConverter.ParseInt(text);
-            value = Math.Min(23, value);
-            return value;
+            return Math.Clamp(value, 0, 23);
         }
 
         /// <summary>
@@ -197,11 +184,10 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Значение минуты в пределах от 0 до 59.</returns>
-        public static int ParseMinute(string text)
+        public static int ParseMinute(string? text)
         {
             var value = XNumberConverter.ParseInt(text);
-            value = Math.Min(59, value);
-            return value;
+            return Math.Clamp(value, 0, 59);
         }
 
         /// <summary>
@@ -209,11 +195,10 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст.</param>
         /// <returns>Значение секунды в пределах от 0 до 59.</returns>
-        public static int ParseSecond(string text)
+        public static int ParseSecond(string? text)
         {
             var value = XNumberConverter.ParseInt(text);
-            value = Math.Min(59, value);
-            return value;
+            return Math.Clamp(value, 0, 59);
         }
 
         /// <summary>
@@ -224,27 +209,43 @@ namespace Lotus.Core
         /// </remarks>
         /// <param name="value">Временная метка.</param>
         /// <returns>Значение даты-времени.</returns>
-        public static DateTime FromTimestamp(string value)
+        public static DateTime FromTimestamp(string? value)
         {
-            double.TryParse(value, out var unixTimeStamp);
-            var dtDateTime = DateTime.UnixEpoch;
-            dtDateTime = dtDateTime.AddSeconds(unixTimeStamp);
-            return dtDateTime;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return DateTime.UnixEpoch;
+            }
+
+            if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var unixTimeStamp))
+            {
+                double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out unixTimeStamp);
+            }
+
+            return FromTimestamp(unixTimeStamp);
         }
 
         /// <summary>
         /// Получить значение даты-времени через временную метку.
         /// </summary>
         /// <remarks>
-        /// Временная метка в формате unix time (количество секунд прошедших с 1 января 1970 года в UTC).
+        /// Временная метка в формате unix time (количество секунд или миллисекунд прошедших с 1 января 1970 года в UTC).
         /// </remarks>
         /// <param name="value">Временная метка.</param>
         /// <returns>Значение даты-времени.</returns>
         public static DateTime FromTimestamp(double value)
         {
-            var dtDateTime = DateTime.UnixEpoch;
-            dtDateTime = dtDateTime.AddSeconds(value);
-            return dtDateTime;
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                return DateTime.UnixEpoch;
+            }
+
+            // Автоматическое определение миллисекунд (13+ знаков, > 1e11)
+            if (Math.Abs(value) >= 100_000_000_000d)
+            {
+                return DateTime.UnixEpoch.AddMilliseconds(value);
+            }
+
+            return DateTime.UnixEpoch.AddSeconds(value);
         }
 
         /// <summary>
@@ -253,12 +254,11 @@ namespace Lotus.Core
         /// <remarks>
         /// Временная метка в формате unix time (количество секунд прошедших с 1 января 1970 года в UTC).
         /// </remarks>
-        /// <param name="value">Значение даты-времени</param>
+        /// <param name="value">Значение даты-времени.</param>
         /// <returns>Временная метка.</returns>
         public static double ToTimestamp(DateTime value)
         {
-            var result = (value.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
-            return result;
+            return (value.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
         }
     }
     /**@}*/

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Lotus.Core
 {
@@ -17,22 +18,19 @@ namespace Lotus.Core
         /// <param name="value">Значение.</param>
         /// <param name="defaultValue">Значение по умолчанию.</param>
         /// <returns>Объект перечисления.</returns>
-        public static TEnum ToEnum<TEnum>(string value, TEnum defaultValue = default!) where TEnum : Enum
+        public static TEnum ToEnum<TEnum>(string? value, TEnum defaultValue = default) where TEnum : struct, Enum
         {
-            if (!typeof(TEnum).IsEnum)
-            {
-                throw new ArgumentException(string.Format("Type <{0}> must be an enumerated type", typeof(TEnum).Name));
-            }
-
-            try
-            {
-                var result = (TEnum)Enum.Parse(typeof(TEnum), value, true);
-                return result;
-            }
-            catch
+            if (string.IsNullOrWhiteSpace(value))
             {
                 return defaultValue;
             }
+
+            if (Enum.TryParse<TEnum>(value.AsSpan().Trim(), true, out var result))
+            {
+                return result;
+            }
+
+            return defaultValue;
         }
 
         /// <summary>
@@ -42,20 +40,15 @@ namespace Lotus.Core
         /// <param name="value">Значение.</param>
         /// <param name="defaultValue">Значение по умолчанию.</param>
         /// <returns>Объект перечисления.</returns>
-        public static TEnum ToEnum<TEnum>(int value, TEnum defaultValue = default!) where TEnum : Enum
+        public static TEnum ToEnum<TEnum>(int value, TEnum defaultValue = default) where TEnum : struct, Enum
         {
-            if (!typeof(TEnum).IsEnum)
-            {
-                throw new ArgumentException(string.Format("Type <{0}> must be an enumerated type", typeof(TEnum).Name));
-            }
-
             try
             {
-                return (TEnum)System.Enum.ToObject(typeof(TEnum), value);
+                return (TEnum)Enum.ToObject(typeof(TEnum), value);
             }
             catch
             {
-                return defaultValue!;
+                return defaultValue;
             }
         }
 
@@ -66,31 +59,30 @@ namespace Lotus.Core
         /// <param name="value">Значение.</param>
         /// <param name="defaultValue">Значение по умолчанию.</param>
         /// <returns>Объект перечисления.</returns>
-        public static TEnum ToEnum<TEnum>(object value, TEnum defaultValue) where TEnum : Enum
+        public static TEnum ToEnum<TEnum>(object? value, TEnum defaultValue = default) where TEnum : struct, Enum
         {
-            if (!typeof(TEnum).IsEnum)
+            if (value == null)
             {
-                throw new ArgumentException(string.Format("Type <{0}> must be an enumerated type", typeof(TEnum).Name));
+                return defaultValue;
+            }
+
+            if (value is TEnum enumValue)
+            {
+                return enumValue;
+            }
+
+            if (value is string stringValue)
+            {
+                return ToEnum(stringValue, defaultValue);
             }
 
             try
             {
-                if(value is string stringValue)
-                {
-                    var result = (TEnum)Enum.Parse(typeof(TEnum), stringValue, true);
-                    return result;
-                }
-                if (value is int intValue)
-                {
-                    var result = (TEnum)System.Enum.ToObject(typeof(TEnum), intValue);
-                    return result;
-                }
-
-                return (TEnum)System.Enum.ToObject(typeof(TEnum), value);
+                return (TEnum)Enum.ToObject(typeof(TEnum), value);
             }
             catch
             {
-                return defaultValue!;
+                return defaultValue;
             }
         }
 
@@ -100,24 +92,41 @@ namespace Lotus.Core
         /// <param name="enumType">Тип перечисления.</param>
         /// <param name="value">Значение.</param>
         /// <returns>Объект перечисления.</returns>
-        public static Enum? ToEnumOfType(Type enumType, object value)
+        public static Enum? ToEnumOfType(
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] Type enumType,
+            object? value)
         {
+            if (enumType == null || !enumType.IsEnum)
+            {
+                return null;
+            }
+
             if (value == null)
             {
                 return Enum.ToObject(enumType, 0) as Enum;
             }
-            else
-            {
-                if (value is string stringValue)
-                {
-                    return Enum.Parse(enumType, stringValue, true) as Enum;
-                }
-                if (value is int intValue)
-                {
-                    return Enum.ToObject(enumType, intValue) as Enum;
-                }
 
+            if (value is Enum enumVal && enumVal.GetType() == enumType)
+            {
+                return enumVal;
+            }
+
+            if (value is string stringValue)
+            {
+                if (Enum.TryParse(enumType, stringValue.Trim(), true, out var parsed))
+                {
+                    return parsed as Enum;
+                }
+                return Enum.ToObject(enumType, 0) as Enum;
+            }
+
+            try
+            {
                 return Enum.ToObject(enumType, value) as Enum;
+            }
+            catch
+            {
+                return Enum.ToObject(enumType, 0) as Enum;
             }
         }
 
@@ -128,42 +137,33 @@ namespace Lotus.Core
         /// <param name="value">Значение.</param>
         /// <param name="result">Объект перечисления.</param>
         /// <returns>Статус успешности преобразования.</returns>
-        public static bool TryToEnum<TEnum>(object value, out TEnum result) where TEnum : Enum
+        public static bool TryToEnum<TEnum>(object? value, out TEnum result) where TEnum : struct, Enum
         {
-            if (!typeof(TEnum).IsEnum)
+            if (value == null)
             {
-                throw new ArgumentException(string.Format("Type <{0}> must be an enumerated type", typeof(TEnum).Name));
+                result = default;
+                return false;
+            }
+
+            if (value is TEnum enumValue)
+            {
+                result = enumValue;
+                return true;
+            }
+
+            if (value is string stringValue)
+            {
+                return Enum.TryParse(stringValue.AsSpan().Trim(), true, out result);
             }
 
             try
             {
-                if (value == null)
-                {
-                    result = (TEnum)Enum.ToObject(typeof(TEnum), 0);
-                }
-                else
-                {
-                    if (value is string stringValue)
-                    {
-                        result = (TEnum)Enum.Parse(typeof(TEnum), stringValue, true);
-                    }
-                    else
-                    {
-                        if (value is int intValue)
-                        {
-                            result = (TEnum)Enum.ToObject(typeof(TEnum), intValue);
-                        }
-                        else
-                        {
-                            result = (TEnum)Enum.ToObject(typeof(TEnum), value);
-                        }
-                    }
-                }
+                result = (TEnum)Enum.ToObject(typeof(TEnum), value);
                 return true;
             }
             catch
             {
-                result = default(TEnum)!;
+                result = default;
                 return false;
             }
         }
@@ -175,26 +175,26 @@ namespace Lotus.Core
         /// <param name="valueEnum">Строка со значениями перечисления, разделёнными указанным сепаратором.</param>
         /// <param name="separator">Сепаратор для разделения значений.</param>
         /// <returns>Массив значений перечисления или пустой массив в случае ошибки.</returns>
-        public static TEnum[] ToSplitEnums<TEnum>(string valueEnum, string separator = ",") where TEnum : Enum
+        public static TEnum[] ToSplitEnums<TEnum>(string? valueEnum, string separator = ",") where TEnum : struct, Enum
         {
-            var enumType = typeof(TEnum);
-            var enums = new List<TEnum>();
-
-            if (string.IsNullOrEmpty(valueEnum))
+            if (string.IsNullOrWhiteSpace(valueEnum))
             {
-                return [.. enums];
+                return [];
             }
 
-            var valueEnums = valueEnum.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+            var valueEnums = valueEnum.Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (valueEnums.Length == 0)
             {
-                return [.. enums];
+                return [];
             }
 
+            var enums = new List<TEnum>(valueEnums.Length);
             foreach (var item in valueEnums)
             {
-                var enumVal = (TEnum)Enum.Parse(enumType, item, true);
-                enums.Add(enumVal);
+                if (Enum.TryParse<TEnum>(item, true, out var enumVal))
+                {
+                    enums.Add(enumVal);
+                }
             }
 
             return [.. enums];

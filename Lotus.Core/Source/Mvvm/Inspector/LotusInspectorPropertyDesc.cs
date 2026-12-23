@@ -168,6 +168,29 @@ namespace Lotus.Core.Inspector
 
             return propertyDesc;
         }
+
+        /// <summary>
+        /// Создание/переопределение режима показа вложенного свойства.
+        /// </summary>
+        /// <typeparam name="TType">Тип.</typeparam>
+        /// <param name="propertyName">Имя свойства.</param>
+        /// <param name="nestedMode">Режим показа вложенного свойства.</param>
+        /// <returns>Описатель свойств.</returns>
+        public static CPropertyDesc OverrideNestedMode<TType>(string propertyName, TInspectorNestedMode nestedMode)
+        {
+            var propertyDesc = new CPropertyDesc();
+
+            // Проверяем
+            if (typeof(TType).GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public) == null)
+            {
+                XLogger.LogErrorFormat("Не найдено свойство <{0}> в типе <{1}>", propertyName, typeof(TType).Name);
+            }
+
+            propertyDesc.PropertyName = propertyName;
+            propertyDesc.NestedMode = nestedMode;
+
+            return propertyDesc;
+        }
         #endregion
 
         #region Static get methods
@@ -316,6 +339,7 @@ namespace Lotus.Core.Inspector
         protected internal bool _isReadOnly;
         protected internal object _defaultValue;
         protected internal object _listValues;
+        protected internal TInspectorNestedMode _nestedMode;
         #endregion
 
         #region Properties
@@ -451,6 +475,18 @@ namespace Lotus.Core.Inspector
             set
             {
                 _listValues = value;
+            }
+        }
+
+        /// <summary>
+        /// Режим показа вложенного свойства.
+        /// </summary>
+        public TInspectorNestedMode NestedMode
+        {
+            get { return _nestedMode; }
+            set
+            {
+                _nestedMode = value;
             }
         }
         #endregion

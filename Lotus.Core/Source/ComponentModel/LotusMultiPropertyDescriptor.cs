@@ -8,122 +8,188 @@ namespace Lotus.Core
     /** \addtogroup CoreComponentModel
 	*@{*/
     /// <summary>
-    /// Дескриптор свойства, предназначенный для одновременного управления значением одного и того же свойства в группе объектов.
+    /// Дескриптор свойства для одновременного чтения, изменения и сброса значения одного и того же свойства у группы объектов.
+    /// Поддерживает разнородные типы объектов за счет привязки индивидуального <see cref="PropertyDescriptor"/> к каждому объекту.
     /// </summary>
     public class MultiPropertyDescriptor : PropertyDescriptor
     {
-        #region Fields
+        #region Inner types
         /// <summary>
-        /// Базовый дескриптор свойства первого объекта.
+        /// Связка целевого объекта и его дескриптора свойства.
         /// </summary>
-        private readonly PropertyDescriptor _baseProp;
+        public readonly record struct TargetProperty(object Target, PropertyDescriptor Descriptor);
+        #endregion
+
+        #region Fields
+        private readonly PropertyDescriptor _primaryDescriptor;
+        private readonly IReadOnlyList<TargetProperty> _targets;
+        private readonly bool _isReadOnly;
+        #endregion
+
+        #region Properties
+        /// <summary>
+        /// Возвращает <see langword="true"/>, если у целевых объектов значения данного свойства различаются.
+        /// </summary>
+        public bool HasDifferentValues
+        {
+            get
+            {
+                if (_targets.Count <= 1) return false;
+
+                var firstValue = _targets[0].Descriptor.GetValue(_targets[0].Target);
+                for (var i = 1; i < _targets.Count; i++)
+                {
+                    var currentValue = _targets[i].Descriptor.GetValue(_targets[i].Target);
+                    if (!MultiValueComparer.Equals(firstValue, currentValue))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
 
         /// <summary>
-        /// Список целевых объектов, к которым применяется данное свойство.
+        /// Список целевых объектов и их дескрипторов свойств.
         /// </summary>
-        private readonly List<object> _targets;
+        public IReadOnlyList<TargetProperty> Targets => _targets;
         #endregion
 
         #region Override properties
-        /// <summary>
-        /// Возвращает тип компонента, которому принадлежит это свойство. 
-        /// Используется <see cref="MultiObject"/> для корректной работы с PropertyGrid.
-        /// </summary>
+        /// <inheritdoc />
         public override Type ComponentType => typeof(MultiObject);
 
-        /// <summary>
-        /// Указывает, является ли свойство доступным только для чтения.
-        /// </summary>
-        public override bool IsReadOnly => _baseProp.IsReadOnly;
+        /// <inheritdoc />
+        public override bool IsReadOnly => _isReadOnly;
 
-        /// <summary>
-        /// Возвращает тип данных свойства.
-        /// </summary>
-        public override Type PropertyType => _baseProp.PropertyType;
+        /// <inheritdoc />
+        public override bool SupportsChangeEvents => true;
+
+        /// <inheritdoc />
+        public override Type PropertyType => _primaryDescriptor.PropertyType;
+
+        /// <inheritdoc />
+        public override string Category => _primaryDescriptor.Category;
+
+        /// <inheritdoc />
+        public override string DisplayName => _primaryDescriptor.DisplayName;
+
+        /// <inheritdoc />
+        public override string Description => _primaryDescriptor.Description;
+
+        /// <inheritdoc />
+        public override TypeConverter Converter => _primaryDescriptor.Converter;
         #endregion
 
         #region Constructor
         /// <summary>
         /// Инициализирует новый экземпляр <see cref="MultiPropertyDescriptor"/>.
         /// </summary>
-        /// <param name="baseProp">Базовый дескриптор свойства для копирования атрибутов и метаданных.</param>
-        /// <param name="targets">Список объектов, значения которых будут синхронизироваться.</param>
-        public MultiPropertyDescriptor(PropertyDescriptor baseProp, List<object> targets)
-            : base(baseProp.Name, baseProp.Attributes.Cast<Attribute>().ToArray())
+        /// <param name="primaryDescriptor">Основной дескриптор свойства (для метаданных и атрибутов).</param>
+        /// <param name="targets">Список пар (целевой объект, его дескриптор свойства).</param>
+        public MultiPropertyDescriptor(
+            PropertyDescriptor primaryDescriptor,
+            IReadOnlyList<TargetProperty> targets)
+            : base(
+                primaryDescriptor?.Name ?? throw new ArgumentNullException(nameof(primaryDescriptor)),
+                primaryDescriptor.Attributes.Cast<Attribute>().ToArray())
         {
-            _baseProp = baseProp;
-            _targets = targets;
+            _primaryDescriptor = primaryDescriptor;
+            _targets = targets ?? throw new ArgumentNullException(nameof(targets));
+            _isReadOnly = _targets.Count == 0 || _targets.Any(t => t.Descriptor.IsReadOnly);
         }
         #endregion
 
         #region Override methods
         /// <summary>
-        /// Возвращает значение свойства. Если у всех объектов значения одинаковы — возвращает это значение, иначе возвращает null.
+        /// Возвращает общее значение свойства. Если значения у объектов различаются, возвращает <see langword="null"/>.
         /// </summary>
-        /// <param name="component">Игнорируется, так как используются внутренние цели <see cref="_targets"/>.</param>
-        /// <returns>Общее значение или null.</returns>
+        /// <param name="component">Компонент-владелец (игнорируется, используются внутренние целевые объекты).</param>
+        /// <returns>Общее значение свойства или <see langword="null"/> при расхождении значений.</returns>
         public override object? GetValue(object? component)
         {
-            var firstValue = _baseProp.GetValue(_targets[0]);
-            foreach (var target in _targets.Skip(1))
-            {
-                var properties = TypeDescriptor.GetProperties(target)!;
-                var currentVal = properties[_baseProp.Name]?.GetValue(target);
+            if (_targets.Count == 0) return null;
 
-                if (!Equals(firstValue, currentVal))
+            var firstValue = _targets[0].Descriptor.GetValue(_targets[0].Target);
+            for (var i = 1; i < _targets.Count; i++)
+            {
+                var currentValue = _targets[i].Descriptor.GetValue(_targets[i].Target);
+                if (!MultiValueComparer.Equals(firstValue, currentValue))
                 {
                     return null;
                 }
             }
+
             return firstValue;
         }
 
         /// <summary>
         /// Устанавливает новое значение свойства для всех целевых объектов.
         /// </summary>
-        /// <param name="component">Компонент, инициирующий изменение.</param>
-        /// <param name="value">Новое значение для установки.</param>
+        /// <param name="component">Компонент-владелец.</param>
+        /// <param name="value">Новое значение свойства.</param>
         public override void SetValue(object? component, object? value)
         {
-            foreach (var target in _targets)
+            if (_isReadOnly) return;
+
+            for (var i = 0; i < _targets.Count; i++)
             {
-                var properties = TypeDescriptor.GetProperties(target)!;
-                var property = properties[_baseProp.Name];
-                if (property is not null && !property.IsReadOnly)
+                var (target, descriptor) = _targets[i];
+                if (!descriptor.IsReadOnly)
                 {
-                    property.SetValue(target, value);
+                    descriptor.SetValue(target, value);
                 }
             }
+
             OnValueChanged(component, EventArgs.Empty);
         }
 
         /// <summary>
-        /// Определяет, можно ли сбросить значение свойства к состоянию по умолчанию.
+        /// Определяет, можно ли сбросить значение свойства для всех целевых объектов.
         /// </summary>
-        /// <param name="component">Объект для проверки.</param>
+        /// <param name="component">Компонент-владелец.</param>
         public override bool CanResetValue(object component)
         {
-            return _targets.Any() && _baseProp.CanResetValue(_targets[0]);
+            if (_isReadOnly || _targets.Count == 0) return false;
+
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                var (target, descriptor) = _targets[i];
+                if (!descriptor.IsReadOnly && descriptor.CanResetValue(target))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
-        /// Сбрасывает значение свойства ко всем целевым объектам.
+        /// Сбрасывает значение свойства к состоянию по умолчанию для всех целевых объектов.
         /// </summary>
-        /// <param name="component">Объект, на котором производится сброс.</param>
+        /// <param name="component">Компонент-владелец.</param>
         public override void ResetValue(object component)
         {
-            _targets.ForEach(t => _baseProp.ResetValue(t));
+            if (_isReadOnly) return;
+
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                var (target, descriptor) = _targets[i];
+                if (descriptor.CanResetValue(target))
+                {
+                    descriptor.ResetValue(target);
+                }
+            }
+
+            OnValueChanged(component, EventArgs.Empty);
         }
 
         /// <summary>
         /// Определяет, должно ли значение свойства сериализоваться.
         /// </summary>
         /// <param name="component">Проверяемый объект.</param>
-        /// <returns>Всегда false для исключения дублирования данных.</returns>
-        public override bool ShouldSerializeValue(object component)
-        {
-            return false;
-        }
+        /// <returns>Всегда <see langword="false"/> для исключения дублирования данных.</returns>
+        public override bool ShouldSerializeValue(object component) => false;
         #endregion
     }
     /**@}*/

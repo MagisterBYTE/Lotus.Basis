@@ -20,9 +20,9 @@ namespace Lotus.Core.Inspector
     public interface ILotusPropertyInspector
     {
         /// <summary>
-        /// Выбранный объект.
+        /// Выбранный объект или <c>null</c>, если объект не выбран.
         /// </summary>
-        object SelectedObject { get; set; }
+        object? SelectedObject { get; set; }
     }
     /**@}*/
 }

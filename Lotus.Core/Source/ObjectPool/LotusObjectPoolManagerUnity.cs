@@ -1,463 +1,290 @@
 #if UNITY_2017_1_OR_NEWER
 using System;
-
 using UnityEngine;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreObjectPool
-    *@{*/
+     * @{ */
     /// <summary>
-    /// Базовый менеджер для управления пулом игровых объектов Unity
+    /// Базовый менеджер для управления пулом игровых объектов Unity (<see cref="MonoBehaviour"/>).
     /// </summary>
     /// <remarks>
-    /// Это простой базовый диспетчер для управления пулом игровых объектов Unity когда игровому объекту не требуется
-    /// никакой дополнительной логики при взятие из пулу и возвращение его назад. 
-    /// При взятие из пула игровой объект активируется, при возвращении в пул - деактивируется
+    /// При взятии из пула игровой объект автоматически активируется (<c>SetActive(true)</c>),
+    /// при возврате в пул — деактивируется (<c>SetActive(false)</c>) и перемещается в родительский контейнер <see cref="Parent"/>.
     /// </remarks>
-    /// <typeparam name="TPoolObject">Тип объекта пула</typeparam>
-    public class PoolManagerUnityBase<TPoolObject> : PoolManagerBase<TPoolObject> where TPoolObject : MonoBehaviour
+    /// <typeparam name="TPoolObject">Тип компонента Unity.</typeparam>
+    public class PoolManagerUnityBase<TPoolObject> : PoolManagerBase<TPoolObject>
+        where TPoolObject : MonoBehaviour
     {
         #region Fields
-        protected TPoolObject _prefab;
-#if UNITY_EDITOR
-        protected UnityEngine.Transform _parent;
-#endif
+        /// <summary>
+        /// Префаб для инстанцирования объектов пула.
+        /// </summary>
+        protected TPoolObject? _prefab;
+
+        /// <summary>
+        /// Родительский трансформ-контейнер для неактивных объектов пула.
+        /// </summary>
+        protected Transform? _parent;
         #endregion
 
         #region Properties
         /// <summary>
-        /// Префаб для заполнения пула
+        /// Префаб для инстанцирования объектов пула.
         /// </summary>
-        public TPoolObject Prefab
+        public TPoolObject? Prefab
         {
-            get { return _prefab; }
-            set { _prefab = value; }
+            get => _prefab;
+            set => _prefab = value;
         }
 
-#if UNITY_EDITOR
         /// <summary>
-        /// Родительский компонент трансформации
+        /// Родительский трансформ-контейнер для неактивных объектов пула.
         /// </summary>
-        /// <remarks>
-        /// Применяется в режиме редактора для наведения порядка в инспекторе сцены
-        /// </remarks>
-        public Transform Parent
+        public Transform? Parent
         {
-            get { return _parent; }
-            set { _parent = value; }
+            get => _parent;
+            set => _parent = value;
         }
-#endif
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями
+        /// Конструктор по умолчанию.
         /// </summary>
         public PoolManagerUnityBase()
-            : base()
+            : base(DefaultCapacity, false)
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        public PoolManagerUnityBase(int maxInstance)
-            : base(maxInstance)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        public PoolManagerUnityBase(int initialCapacity)
+            : base(initialCapacity, false)
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости и фабрики.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="constructor">Конструктор для создания начального количества объектов пула</param>
-        public PoolManagerUnityBase(int maxInstance, Func<TPoolObject> constructor)
-            : base(maxInstance, constructor)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="constructor">Пользовательская фабрика создания объектов.</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        public PoolManagerUnityBase(int initialCapacity, Func<TPoolObject>? constructor, int maxCapacity = 0)
+            : base(initialCapacity, constructor, maxCapacity, false)
         {
-
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости, префаба и родительского контейнера.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="prefab">Префаб для заполнения пула</param>
-        public PoolManagerUnityBase(int maxInstance, TPoolObject prefab)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="prefab">Префаб объекта.</param>
+        /// <param name="parent">Родительский трансформ-контейнер (необязательно).</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        public PoolManagerUnityBase(
+            int initialCapacity,
+            TPoolObject prefab,
+            Transform? parent = null,
+            int maxCapacity = 0)
+            : base(0, null, maxCapacity, false)
         {
-            _maxInstances = maxInstance;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
             _prefab = prefab;
-
-            for (var i = 0; i < _maxInstances; i++)
-            {
-                TPoolObject poolObject = UnityEngine.Object.Instantiate(prefab);
-                poolObject.gameObject.SetActive(false);
-                _poolObjects.Push(poolObject);
-            }
-        }
-
-
-        /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
-        /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="prefab">Префаб для заполнения пула</param>
-        /// <param name="parent">Родительский компонент трансформации</param>
-        public PoolManagerUnityBase(int maxInstance, TPoolObject prefab, UnityEngine.Transform parent)
-        {
-            _maxInstances = maxInstance;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
-            _prefab = prefab;
-
-#if UNITY_EDITOR
             _parent = parent;
-#endif
+            _capacity = Math.Max(0, initialCapacity);
 
-            for (var i = 0; i < _maxInstances; i++)
+            if (_capacity > 0)
             {
-                TPoolObject poolObject = UnityEngine.Object.Instantiate(prefab);
-                poolObject.gameObject.SetActive(false);
-                _poolObjects.Push(poolObject);
-#if UNITY_EDITOR
-                poolObject.transform.SetParent(parent, false);
-#endif
+                Prewarm(_capacity);
             }
         }
         #endregion
 
-        #region Main methods
-
-        /// <summary>
-        /// Увеличение размера пула
-        /// </summary>
-
-        protected void ResizePoolUnity()
+        #region Protected methods
+        /// <inheritdoc/>
+        /// <exception cref="InvalidOperationException">Выбрасывается, если не заданы ни префаб, ни фабрика.</exception>
+        protected override TPoolObject CreateInstance()
         {
-            // Отдаем предпочтение префабу
+            TPoolObject instance;
+
             if (_prefab != null)
             {
-                _maxInstances = _maxInstances * 2;
-                for (var i = 0; i < _maxInstances; i++)
+                instance = _parent != null
+                    ? UnityEngine.Object.Instantiate(_prefab, _parent, false)
+                    : UnityEngine.Object.Instantiate(_prefab);
+            }
+            else if (_constructor != null)
+            {
+                instance = _constructor();
+                if (_parent != null)
                 {
-                    TPoolObject poolObj = UnityEngine.Object.Instantiate(_prefab);
-                    poolObj.gameObject.SetActive(false);
-                    _poolObjects.Push(poolObj);
-#if UNITY_EDITOR
-                    if (_parent != null)
-                    {
-                        poolObj.transform.SetParent(_parent, false);
-                    }
-#endif
+                    instance.transform.SetParent(_parent, false);
                 }
             }
             else
             {
-                if (_constructor != null)
-                {
-                    _maxInstances = _maxInstances * 2;
-                    for (var i = 0; i < _maxInstances; i++)
-                    {
-                        TPoolObject poolObj = _constructor();
-                        poolObj.gameObject.SetActive(false);
-                        _poolObjects.Push(poolObj);
+                throw new InvalidOperationException(
+                    $"Unity pool <{_name}> ({typeof(TPoolObject).Name}) is empty: neither Prefab nor Constructor is set. Code: PoolManagerUnityBase.CreateInstance.MissingSource.");
+            }
+
+            instance.gameObject.SetActive(false);
+            return instance;
+        }
+
+        /// <inheritdoc/>
+        protected override void DestroyInstance(TPoolObject poolObject)
+        {
+            base.DestroyInstance(poolObject);
+
+            if (poolObject != null && poolObject.gameObject != null)
+            {
 #if UNITY_EDITOR
-                        if (_parent != null)
-                        {
-                            poolObj.transform.SetParent(_parent, false);
-                        }
+                if (!Application.isPlaying)
+                {
+                    UnityEngine.Object.DestroyImmediate(poolObject.gameObject);
+                    return;
+                }
 #endif
-                    }
+                UnityEngine.Object.Destroy(poolObject.gameObject);
+            }
+        }
+
+        /// <inheritdoc/>
+        protected override void OnBeforeTake(TPoolObject poolObject)
+        {
+            if (poolObject != null && !poolObject.gameObject.activeSelf)
+            {
+                poolObject.gameObject.SetActive(true);
+            }
+        }
+
+        /// <inheritdoc/>
+        protected override void OnBeforeRelease(TPoolObject poolObject)
+        {
+            if (poolObject != null)
+            {
+                if (poolObject.gameObject.activeSelf)
+                {
+                    poolObject.gameObject.SetActive(false);
+                }
+
+                if (_parent != null && poolObject.transform.parent != _parent)
+                {
+                    poolObject.transform.SetParent(_parent, false);
                 }
             }
         }
+        #endregion
 
-
+        #region Unity specific methods
         /// <summary>
-        /// Взять готовый объект из пула
+        /// Взять готовый объект из пула и задать ему родителя, позицию и вращение.
         /// </summary>
-        /// <returns>Объект</returns>
-        public override TPoolObject Take()
+        /// <param name="parent">Новый родительский трансформ.</param>
+        /// <param name="position">Мировая позиция.</param>
+        /// <param name="rotation">Мировое вращение.</param>
+        /// <param name="worldPositionStays">Сохранять ли мировые координаты при смене родителя.</param>
+        /// <returns>Активированный объект из пула.</returns>
+        public TPoolObject Take(
+            Transform? parent,
+            Vector3 position,
+            Quaternion rotation,
+            bool worldPositionStays = false)
         {
-            if (_poolObjects.Count == 0)
-            {
-                ResizePoolUnity();
-            }
-
-            TPoolObject poolObject = _poolObjects.Pop();
-            poolObject.gameObject.SetActive(true);
-
+            var poolObject = Take();
+            var tr = poolObject.transform;
+            tr.SetParent(parent, worldPositionStays);
+            tr.SetPositionAndRotation(position, rotation);
             return poolObject;
         }
 
         /// <summary>
-        /// Взять готовый объект из пула и присвоить указанные параметры
+        /// Взять готовый объект из пула и задать ему позицию и вращение без смены родителя.
         /// </summary>
-        /// <param name="parent">Родительский компонент трансформации</param>
-        /// <param name="position">Позиция объекта</param>
-        /// <param name="rotation">Вращение объекта</param>
-        /// <returns>Объект</returns>
-        public TPoolObject Take(Transform parent, Vector3 position, Quaternion rotation)
+        /// <param name="position">Мировая позиция.</param>
+        /// <param name="rotation">Мировое вращение.</param>
+        /// <returns>Активированный объект из пула.</returns>
+        public TPoolObject Take(Vector3 position, Quaternion rotation)
         {
-            TPoolObject poolObject = Take();
-            poolObject.transform.SetParent(parent, false);
-            poolObject.transform.position = position;
-            poolObject.transform.rotation = rotation;
+            var poolObject = Take();
+            poolObject.transform.SetPositionAndRotation(position, rotation);
             return poolObject;
-        }
-
-
-        /// <summary>
-        /// Освободить объект и положить его назад в пул
-        /// </summary>
-        /// <remarks>
-        /// Применяется когда объект не нужен
-        /// </remarks>
-        /// <param name="poolObject">Объект</param>
-
-        public override void Release(TPoolObject poolObject)
-        {
-            poolObject.gameObject.SetActive(false);
-            _poolObjects.Push(poolObject);
-
-#if UNITY_EDITOR
-            if (_parent != null)
-            {
-                poolObject.transform.SetParent(_parent, false);
-            }
-#endif
         }
         #endregion
     }
 
-
     /// <summary>
-    /// Базовый менеджер для управления пулом игровых объектов Unity
+    /// Менеджер для управления пулом игровых объектов Unity, поддерживающих интерфейс <see cref="ILotusPoolObject"/>.
     /// </summary>
-    /// <remarks>
-    /// Это простой базовый диспетчер для управления пулом игровых объектов Unity когда игровому объекту не требуется
-    /// никакой дополнительной логики при взятие из пулу и возвращение его назад. 
-    /// При взятие из пула игровой объект активируется, при возвращении в пул - деактивируется
-    /// </remarks>
-    /// <typeparam name="TPoolObject">Тип объекта пула</typeparam>
-
-    public class PoolManagerUnity<TPoolObject> : PoolManager<TPoolObject>
-        where TPoolObject : UnityEngine.MonoBehaviour, ILotusPoolObject
+    /// <typeparam name="TPoolObject">Тип компонента Unity, реализующего <see cref="ILotusPoolObject"/>.</typeparam>
+    public class PoolManagerUnity<TPoolObject> : PoolManagerUnityBase<TPoolObject>
+        where TPoolObject : MonoBehaviour, ILotusPoolObject
     {
-        #region Fields
-        protected TPoolObject _prefab;
-#if UNITY_EDITOR
-        protected Transform _parent;
-#endif
-        #endregion
-
-        #region Properties
-        /// <summary>
-        /// Префаб для заполнения пула
-        /// </summary>
-        public TPoolObject Prefab
-        {
-            get { return _prefab; }
-            set { _prefab = value; }
-        }
-
-#if UNITY_EDITOR
-        /// <summary>
-        /// Родительский компонент трансформации
-        /// </summary>
-        /// <remarks>
-        /// Применяется в режиме редактора для наведения порядка в инспекторе сцены
-        /// </remarks>
-        public Transform Parent
-        {
-            get { return _parent; }
-            set { _parent = value; }
-        }
-#endif
-        #endregion
-
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями
+        /// Конструктор по умолчанию.
         /// </summary>
         public PoolManagerUnity()
             : base()
         {
         }
 
-
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        public PoolManagerUnity(int maxInstance)
-            : base(maxInstance)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        public PoolManagerUnity(int initialCapacity)
+            : base(initialCapacity)
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости и фабрики.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="constructor">Конструктор для создания начального количества объектов пула</param>
-        public PoolManagerUnity(int maxInstance, Func<TPoolObject> constructor)
-            : base(maxInstance, constructor)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="constructor">Пользовательская фабрика создания объектов.</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        public PoolManagerUnity(int initialCapacity, Func<TPoolObject>? constructor, int maxCapacity = 0)
+            : base(initialCapacity, constructor, maxCapacity)
         {
-
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
+        /// Конструктор с указанием вместимости, префаба и родительского контейнера.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="prefab">Префаб для заполнения пула</param>
-        public PoolManagerUnity(int maxInstance, TPoolObject prefab)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="prefab">Префаб объекта.</param>
+        /// <param name="parent">Родительский трансформ-контейнер (необязательно).</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        public PoolManagerUnity(
+            int initialCapacity,
+            TPoolObject prefab,
+            Transform? parent = null,
+            int maxCapacity = 0)
+            : base(initialCapacity, prefab, parent, maxCapacity)
         {
-            _maxInstances = maxInstance;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
-            _prefab = prefab;
-
-            for (var i = 0; i < _maxInstances; i++)
-            {
-                TPoolObject poolObject = UnityEngine.Object.Instantiate(prefab);
-                poolObject.OnPoolRelease();
-                _poolObjects.Push(poolObject);
-            }
-        }
-
-        /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами
-        /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула</param>
-        /// <param name="prefab">Префаб для заполнения пула</param>
-        /// <param name="parent">Родительский компонент трансформации</param>
-        public PoolManagerUnity(int maxInstance, TPoolObject prefab, Transform parent)
-        {
-            _maxInstances = maxInstance;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
-            _prefab = prefab;
-
-#if UNITY_EDITOR
-            _parent = parent;
-#endif
-
-            for (var i = 0; i < _maxInstances; i++)
-            {
-                TPoolObject poolObject = UnityEngine.Object.Instantiate(prefab);
-                poolObject.OnPoolRelease();
-                _poolObjects.Push(poolObject);
-#if UNITY_EDITOR
-                poolObject.transform.SetParent(parent, false);
-#endif
-            }
         }
         #endregion
 
-        #region Main methods
-
-        /// <summary>
-        /// Увеличение размера пула
-        /// </summary>
-        protected void ResizePoolUnity()
+        #region Protected methods
+        /// <inheritdoc/>
+        protected override void OnBeforeTake(TPoolObject poolObject)
         {
-            // Отдаем предпочтение префабу
-            if (_prefab != null)
-            {
-                _maxInstances = _maxInstances * 2;
-                for (var i = 0; i < _maxInstances; i++)
-                {
-                    TPoolObject poolObj = UnityEngine.Object.Instantiate(_prefab);
-                    poolObj.OnPoolRelease();
-                    _poolObjects.Push(poolObj);
-#if UNITY_EDITOR
-                    if (_parent != null)
-                    {
-                        poolObj.transform.SetParent(_parent, false);
-                    }
-#endif
-                }
-            }
-            else
-            {
-                if (_constructor != null)
-                {
-                    _maxInstances = _maxInstances * 2;
-                    for (var i = 0; i < _maxInstances; i++)
-                    {
-                        TPoolObject poolObj = _constructor();
-                        poolObj.OnPoolRelease();
-                        _poolObjects.Push(poolObj);
-#if UNITY_EDITOR
-                        if (_parent != null)
-                        {
-                            poolObj.transform.SetParent(_parent, false);
-                        }
-#endif
-                    }
-                }
-            }
-        }
-
-
-        /// <summary>
-        /// Взять готовый объект из пула
-        /// </summary>
-        /// <returns>Объект</returns>
-        public override TPoolObject Take()
-        {
-            if (_poolObjects.Count == 0)
-            {
-                ResizePoolUnity();
-            }
-
-            TPoolObject poolObject = _poolObjects.Pop();
+            base.OnBeforeTake(poolObject);
             poolObject.OnPoolTake();
-
-            return poolObject;
         }
 
-
-        /// <summary>
-        /// Взять готовый объект из пула и присвоить указанные параметры
-        /// </summary>
-        /// <param name="parent">Родительский компонент трансформации</param>
-        /// <param name="position">Позиция объекта</param>
-        /// <param name="rotation">Вращение объекта</param>
-        /// <returns>Объект</returns>
-        public TPoolObject Take(Transform parent, Vector3 position, Quaternion rotation)
-        {
-            TPoolObject poolObject = Take();
-            poolObject.OnPoolTake();
-            poolObject.transform.SetParent(parent, false);
-            poolObject.transform.position = position;
-            poolObject.transform.rotation = rotation;
-            return poolObject;
-        }
-
-
-        /// <summary>
-        /// Освободить объект и положить его назад в пул
-        /// </summary>
-        /// <remarks>
-        /// Применяется когда объект не нужен
-        /// </remarks>
-        /// <param name="poolObject">Объект</param>
-        public override void Release(TPoolObject poolObject)
+        /// <inheritdoc/>
+        protected override void OnBeforeRelease(TPoolObject poolObject)
         {
             poolObject.OnPoolRelease();
-            _poolObjects.Push(poolObject);
-
-#if UNITY_EDITOR
-            if (_parent != null)
-            {
-                poolObject.transform.SetParent(_parent, false);
-            }
-#endif
+            base.OnBeforeRelease(poolObject);
         }
         #endregion
     }
-
     /**@}*/
 }
 #endif

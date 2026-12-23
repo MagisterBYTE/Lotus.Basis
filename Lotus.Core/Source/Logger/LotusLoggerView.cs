@@ -3,18 +3,18 @@ namespace Lotus.Core
     /** \addtogroup CoreLogger
 	*@{*/
     /// <summary>
-    /// Интерфейс регистратора(логгера) для визуального отображения оповещений.
+    /// Интерфейс регистратора (логгера) для визуального отображения оповещений.
     /// </summary>
     /// <remarks>
-    /// Основная задача интерфейса представить механизм для визуального отображения оповещений.
+    /// Основная задача интерфейса — представить механизм для визуального отображения оповещений.
     /// </remarks>
     public interface ILotusLoggerView
     {
-        #region Main methods 
+        #region Main methods
         /// <summary>
         /// Общее оповещение.
         /// </summary>
-        /// <param name="text">Имя сообщения.</param>
+        /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
         void Log(string text, TLogType type);
 
@@ -28,7 +28,7 @@ namespace Lotus.Core
         /// Оповещение определённого модуля/подсистемы.
         /// </summary>
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
-        /// <param name="text">Имя сообщения.</param>
+        /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
         void LogModule(string moduleName, string text, TLogType type);
         #endregion
@@ -39,13 +39,14 @@ namespace Lotus.Core
     /// </summary>
     public static class XLoggerViewExtensions
     {
+        #region Static methods
         /// <summary>
         /// Отправить текстовое сообщение через структурированный объект <see cref="LogMessage"/>.
         /// </summary>
         /// <param name="view">Экземпляр логгера.</param>
         /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
-        public static void LogText(this ILotusLoggerView view, string text, TLogType type = TLogType.Info)
+        public static void LogText(this ILotusLoggerView? view, string text, TLogType type = TLogType.Info)
         {
             if (view != null)
             {
@@ -60,13 +61,14 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля.</param>
         /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
-        public static void LogModuleText(this ILotusLoggerView view, string moduleName, string text, TLogType type = TLogType.Info)
+        public static void LogModuleText(this ILotusLoggerView? view, string moduleName, string text, TLogType type = TLogType.Info)
         {
             if (view != null)
             {
                 view.Log(new LogMessage(moduleName, text, type));
             }
         }
+        #endregion
     }
     /**@}*/
 }

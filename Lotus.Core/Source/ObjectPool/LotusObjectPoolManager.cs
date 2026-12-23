@@ -1,84 +1,73 @@
 using System;
+using System.Collections.Generic;
 
 namespace Lotus.Core
 {
-    /**
-     * \defgroup CoreObjectPool Подсистема объектного пула
-     * \ingroup Core
-     * \brief Объектный пул - порождающий шаблон проектирования, набор инициализированных и готовых к использованию объектов.
-	 * \details
-		Когда системе требуется объект, он не создается, а берется из пула. Когда объект больше не нужен, он не
-		уничтожается, а возвращается в пул. Представлена отдельно общая реализация и реализация в контексте использования игровых объектов Unity
-		
-		## Возможности/особенности
-		1. Простая работа с пулом готовых объектов
-		2. Общая и специальная реализация для Unity объектов
-		
-		## Описание
-		Подсистема пула предназначена для более эффективной работы с объектами путем их повторного использования вместо 
-		создания/уничтожения объектов при необходимости. Подсистема в первую очередь направлена на эффектность и скорость
-		работы, а не удобство работы. Объекты, готовые к использованию хранятся в стеке, работа ведется через основной 
-		менеджер \ref Lotus.Core.PoolManager. Основные операции являются: взять объект из пула для его использования
-		(метод \ref Lotus.Core.PoolManager.Take) и положить объект который больше не нужен в пул (метод \ref Lotus.Core.PoolManager.Release)
-		В реализации для Unity объектов, дополнительно, в методах Take - игровой объект активируется, в 
-		методе Release - игровой объект деактивируется.
-
-		## Использование
-		1. Для обычных объектов реализовать интерфейс \ref Lotus.Core.ILotusPoolObject
-     * @{
-     */
+    /** \addtogroup CoreObjectPool
+     * @{ */
     /// <summary>
-    /// Интерфейс менеджера для управления пулом объектов.
-    /// </summary>
-    public interface ILotusPoolManager : ILotusNameable
-    {
-        #region Properties
-        /// <summary>
-        /// Максимальное количество объектов для пула.
-        /// </summary>
-        /// <remarks>
-        /// В случае, если по запросу объектов в пуле не будет, то это значение увеличится вдвое и создаться указанное количество объектов.
-        /// </remarks>
-        int MaxInstances { get; }
-
-        /// <summary>
-        /// Количество объектов в пуле.
-        /// </summary>
-        int InstanceCount { get; }
-        #endregion
-
-        #region Methods 
-        /// <summary>
-        /// Взять готовый объект из пула.
-        /// </summary>
-        /// <remarks>
-        /// Это максимально общая и универсальная реализация.
-        /// </remarks>
-        /// <returns>Объект.</returns>
-        object TakeObjectFromPool();
-
-        /// <summary>
-        /// Освободить объект и положить его назад в пул.
-        /// </summary>
-        /// <remarks>
-        /// Это максимально общая и универсальная реализация.
-        /// </remarks>
-        /// <param name="poolObject">Объект.</param>
-        void ReleaseObjectToPool(object poolObject);
-        #endregion
-    }
-
-    /// <summary>
-    /// Базовый менеджер для управления пулом объектов.
+    /// Базовый потокобезопасный (опционально) менеджер для управления пулом объектов.
     /// </summary>
     /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
-    public class PoolManagerBase<TPoolObject> : ILotusPoolManager
+    public class PoolManagerBase<TPoolObject> : ILotusPoolManager<TPoolObject> where TPoolObject : class
     {
+        #region Const
+        /// <summary>
+        /// Начальная вместимость пула по умолчанию.
+        /// </summary>
+        public const int DefaultCapacity = 20;
+        #endregion
+
         #region Fields
-        protected internal string _name = "";
-        protected internal int _maxInstances = 20;
-        protected internal StackArray<TPoolObject> _poolObjects;
-        protected internal Func<TPoolObject> _constructor;
+        /// <summary>
+        /// Наименование менеджера.
+        /// </summary>
+        protected string _name = string.Empty;
+
+        /// <summary>
+        /// Текущая расчётная вместимость пула.
+        /// </summary>
+        protected int _capacity;
+
+        /// <summary>
+        /// Максимально допустимое количество объектов (0 — без ограничения).
+        /// </summary>
+        protected int _maxCapacity;
+
+        /// <summary>
+        /// Признак включения синхронизации потоков.
+        /// </summary>
+        protected readonly bool _isThreadSafe;
+
+        /// <summary>
+        /// Объект синхронизации для потокобезопасного режима.
+        /// </summary>
+        protected readonly object _syncRoot = new();
+
+        /// <summary>
+        /// Стек свободных объектов пула.
+        /// </summary>
+        protected StackArray<TPoolObject> _poolObjects;
+
+        /// <summary>
+        /// Набор объектов, выданных из пула.
+        /// </summary>
+        protected readonly HashSet<TPoolObject> _activeObjects;
+
+        /// <summary>
+        /// Фабрика создания объектов пула.
+        /// </summary>
+        protected Func<TPoolObject>? _constructor;
+
+        /// <summary>
+        /// Необязательное действие при окончательном удалении объекта из пула.
+        /// </summary>
+        protected Action<TPoolObject>? _onDestroyAction;
+
+        /// <summary>
+        /// Признак освобождения менеджера.
+        /// </summary>
+        protected bool _isDisposed;
         #endregion
 
         #region Properties
@@ -87,161 +76,486 @@ namespace Lotus.Core
         /// </summary>
         public string Name
         {
-            get { return _name; }
-            set { _name = value; }
+            get => _name;
+            set => _name = value ?? string.Empty;
         }
 
         /// <summary>
-        /// Максимальное количество объектов для пула.
+        /// Текущая расчётная вместимость пула.
         /// </summary>
-        public int MaxInstances
+        public int Capacity => _capacity;
+
+        /// <summary>
+        /// Максимально допустимое количество объектов (0 — без ограничения).
+        /// </summary>
+        public int MaxCapacity
         {
-            get { return _maxInstances; }
+            get => _maxCapacity;
+            set => _maxCapacity = Math.Max(0, value);
         }
 
         /// <summary>
-        /// Количество объектов в пуле.
+        /// Количество свободных объектов в пуле.
         /// </summary>
-        public int InstanceCount
+        public int AvailableCount
         {
-            get { return _poolObjects.Count; }
+            get
+            {
+                if (_isThreadSafe)
+                {
+                    lock (_syncRoot)
+                    {
+                        return _poolObjects.Count;
+                    }
+                }
+
+                return _poolObjects.Count;
+            }
         }
 
         /// <summary>
-        /// Конструктор для создания объектов пула.
+        /// Количество объектов, выданных из пула и находящихся в работе.
         /// </summary>
-        public Func<TPoolObject> Constructor
+        public int ActiveCount
         {
-            get { return _constructor; }
-            set { _constructor = value; }
+            get
+            {
+                if (_isThreadSafe)
+                {
+                    lock (_syncRoot)
+                    {
+                        return _activeObjects.Count;
+                    }
+                }
+
+                return _activeObjects.Count;
+            }
+        }
+
+        /// <summary>
+        /// Фабричный метод для создания новых экземпляров пула.
+        /// </summary>
+        public Func<TPoolObject>? Constructor
+        {
+            get => _constructor;
+            set => _constructor = value;
+        }
+
+        /// <summary>
+        /// Необязательное действие при окончательном удалении объекта из пула (например, Dispose или Destroy).
+        /// </summary>
+        public Action<TPoolObject>? OnDestroyAction
+        {
+            get => _onDestroyAction;
+            set => _onDestroyAction = value;
         }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// Конструктор по умолчанию.
         /// </summary>
         public PoolManagerBase()
+            : this(DefaultCapacity, null, 0, true)
         {
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор с указанием начальной вместимости.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула.</param>
-        public PoolManagerBase(int maxInstance)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="isThreadSafe">Включить ли синхронизацию потоков.</param>
+        public PoolManagerBase(int initialCapacity, bool isThreadSafe = true)
+            : this(initialCapacity, null, 0, isThreadSafe)
         {
-            _maxInstances = maxInstance;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор с указанием вместимости, фабрики и лимита.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула.</param>
-        /// <param name="constructor">Конструктор для создания начального количества объектов пула .</param>
-        public PoolManagerBase(int maxInstance, Func<TPoolObject> constructor)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="constructor">Фабрика создания объектов.</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        /// <param name="isThreadSafe">Включить ли синхронизацию потоков.</param>
+        public PoolManagerBase(
+            int initialCapacity,
+            Func<TPoolObject>? constructor,
+            int maxCapacity = 0,
+            bool isThreadSafe = true)
         {
-            _maxInstances = maxInstance;
+            _capacity = Math.Max(0, initialCapacity);
+            _maxCapacity = Math.Max(0, maxCapacity);
+            _isThreadSafe = isThreadSafe;
             _constructor = constructor;
-            _poolObjects = new StackArray<TPoolObject>(_maxInstances);
 
-            for (var i = 0; i < _maxInstances; i++)
+            var stackCap = _capacity > 0 ? _capacity : DefaultCapacity;
+            _poolObjects = new StackArray<TPoolObject>(stackCap);
+            _activeObjects = new HashSet<TPoolObject>(stackCap);
+
+            if (_constructor != null && _capacity > 0)
             {
-                _poolObjects.Push(constructor());
+                Prewarm(_capacity);
             }
         }
         #endregion
 
-        #region ILotusPoolManager methods
+        #region IDisposable
         /// <summary>
-        /// Взять готовый объект из пула.
+        /// Освобождает ресурсы пула и уничтожает свободные объекты.
         /// </summary>
-        /// <returns>Объект.</returns>
-        public object TakeObjectFromPool()
+        public void Dispose()
         {
-            return Take()!;
+            Dispose(true);
+            GC.SuppressFinalize(this);
         }
 
         /// <summary>
-        /// Вставка объекта в пул.
+        /// Освобождает управляемые ресурсы пула.
         /// </summary>
-        /// <remarks>
-        /// Применяется когда объект не нужен.
-        /// </remarks>
-        /// <param name="poolObject">Объект.</param>
-        public void ReleaseObjectToPool(object poolObject)
+        /// <param name="disposing">Статус освобождения управляемых ресурсов.</param>
+        protected virtual void Dispose(bool disposing)
         {
-            Release((TPoolObject)poolObject);
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            if (disposing)
+            {
+                Clear();
+            }
+
+            _isDisposed = true;
+        }
+        #endregion
+
+        #region Interface ILotusPoolManager
+        /// <inheritdoc/>
+        public void Prewarm(int count)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+
+            if (_isThreadSafe)
+            {
+                lock (_syncRoot)
+                {
+                    PrewarmInternal(count);
+                }
+            }
+            else
+            {
+                PrewarmInternal(count);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual TPoolObject Take()
+        {
+            if (_isThreadSafe)
+            {
+                lock (_syncRoot)
+                {
+                    return TakeInternal();
+                }
+            }
+
+            return TakeInternal();
+        }
+
+        /// <inheritdoc/>
+        public LotusPooledObject<TPoolObject> Rent(out TPoolObject instance)
+        {
+            instance = Take();
+            return new LotusPooledObject<TPoolObject>(this, instance);
+        }
+
+        /// <inheritdoc/>
+        public virtual bool Release(TPoolObject poolObject)
+        {
+            if (_isThreadSafe)
+            {
+                lock (_syncRoot)
+                {
+                    return ReleaseInternal(poolObject);
+                }
+            }
+
+            return ReleaseInternal(poolObject);
+        }
+
+        /// <inheritdoc/>
+        public object TakeObjectFromPool()
+        {
+            return Take();
+        }
+
+        /// <inheritdoc/>
+        public bool ReleaseObjectToPool(object poolObject)
+        {
+            if (poolObject is TPoolObject typed)
+            {
+                return Release(typed);
+            }
+
+            return false;
+        }
+
+        /// <inheritdoc/>
+        public virtual void Clear()
+        {
+            if (_isThreadSafe)
+            {
+                lock (_syncRoot)
+                {
+                    ClearInternal();
+                }
+            }
+            else
+            {
+                ClearInternal();
+            }
         }
         #endregion
 
         #region Main methods
         /// <summary>
-        /// Увеличение размера пула.
+        /// Сократить количество свободных объектов в стеке до указанного целевого значения.
         /// </summary>
-        protected void ResizePool()
+        /// <param name="targetAvailableCount">Сколько свободных объектов оставить в пуле.</param>
+        public void TrimExcess(int targetAvailableCount)
         {
-            _maxInstances = _maxInstances * 2;
-            for (var i = 0; i < _maxInstances; i++)
+            targetAvailableCount = Math.Max(0, targetAvailableCount);
+            if (_isThreadSafe)
             {
-                _poolObjects.Push(_constructor());
+                lock (_syncRoot)
+                {
+                    TrimExcessInternal(targetAvailableCount);
+                }
+            }
+            else
+            {
+                TrimExcessInternal(targetAvailableCount);
+            }
+        }
+        #endregion
+
+        #region Protected methods
+        /// <summary>
+        /// Создание нового экземпляра объекта.
+        /// </summary>
+        /// <returns>Новый экземпляр.</returns>
+        /// <exception cref="InvalidOperationException">Выбрасывается, если фабрика создания объектов не задана.</exception>
+        protected virtual TPoolObject CreateInstance()
+        {
+            if (_constructor == null)
+            {
+                throw new InvalidOperationException(
+                    $"Pool <{_name}> ({typeof(TPoolObject).Name}) is empty and has no object factory. Code: PoolManagerBase.CreateInstance.MissingConstructor.");
+            }
+
+            return _constructor();
+        }
+
+        /// <summary>
+        /// Вызывается при окончательном удалении объекта (при очистке или сжатии пула).
+        /// </summary>
+        /// <param name="poolObject">Удаляемый объект.</param>
+        protected virtual void DestroyInstance(TPoolObject poolObject)
+        {
+            _onDestroyAction?.Invoke(poolObject);
+            if (poolObject is IDisposable disposable)
+            {
+                disposable.Dispose();
             }
         }
 
         /// <summary>
-        /// Взять готовый объект из пула.
+        /// Вызывается перед выдачей объекта потребителю.
         /// </summary>
-        /// <returns>Объект.</returns>
-        public virtual TPoolObject Take()
+        /// <param name="poolObject">Выдаваемый объект.</param>
+        protected virtual void OnBeforeTake(TPoolObject poolObject)
         {
-            if (_poolObjects.Count == 0 && _constructor != null)
+        }
+
+        /// <summary>
+        /// Вызывается при возврате объекта в пул.
+        /// </summary>
+        /// <param name="poolObject">Возвращаемый объект.</param>
+        protected virtual void OnBeforeRelease(TPoolObject poolObject)
+        {
+        }
+
+        /// <summary>
+        /// Внутреннее расширение пула при нехватке свободных объектов.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается, если пул достиг максимального лимита объектов.</exception>
+        protected virtual void ExpandPoolInternal()
+        {
+            var totalExisting = _poolObjects.Count + _activeObjects.Count;
+            if (_maxCapacity > 0 && totalExisting >= _maxCapacity)
             {
-                ResizePool();
+                throw new InvalidOperationException(
+                    $"Pool <{_name}> reached the maximum object limit <{_maxCapacity}>. Code: PoolManagerBase.ExpandPoolInternal.MaxCapacityReached.");
+            }
+
+            // Удваиваем текущую ёмкость, но не менее 1.
+            var growBy = _capacity > 0 ? _capacity : 4;
+            if (_maxCapacity > 0 && totalExisting + growBy > _maxCapacity)
+            {
+                growBy = _maxCapacity - totalExisting;
+            }
+
+            _capacity = totalExisting + growBy;
+
+            for (var i = 0; i < growBy; i++)
+            {
+                var item = CreateInstance();
+                _poolObjects.Push(item);
+            }
+        }
+
+        /// <summary>
+        /// Выбрасывает исключение, если менеджер уже освобождён.
+        /// </summary>
+        /// <exception cref="ObjectDisposedException">Выбрасывается, если менеджер уже освобождён.</exception>
+        protected void ThrowIfDisposed()
+        {
+            if (_isDisposed)
+            {
+                throw new ObjectDisposedException(
+                    GetType().Name,
+                    $"The pool manager <{_name}> is already disposed. Code: PoolManagerBase.ThrowIfDisposed.AlreadyDisposed.");
+            }
+        }
+        #endregion
+
+        #region Private methods
+        /// <summary>
+        /// Внутреннее предварительное заполнение пула без повторной блокировки.
+        /// </summary>
+        /// <param name="count">Целевое количество объектов.</param>
+        private void PrewarmInternal(int count)
+        {
+            ThrowIfDisposed();
+
+            var totalExisting = _poolObjects.Count + _activeObjects.Count;
+            var targetTotal = Math.Max(totalExisting, count);
+            if (_maxCapacity > 0)
+            {
+                targetTotal = Math.Min(targetTotal, _maxCapacity);
+            }
+
+            var toCreate = targetTotal - totalExisting;
+            for (var i = 0; i < toCreate; i++)
+            {
+                var item = CreateInstance();
+                _poolObjects.Push(item);
+            }
+
+            if (targetTotal > _capacity)
+            {
+                _capacity = targetTotal;
+            }
+        }
+
+        /// <summary>
+        /// Внутреннее взятие объекта без повторной блокировки.
+        /// </summary>
+        /// <returns>Объект пула.</returns>
+        private TPoolObject TakeInternal()
+        {
+            ThrowIfDisposed();
+
+            if (_poolObjects.Count == 0)
+            {
+                ExpandPoolInternal();
             }
 
             var poolObject = _poolObjects.Pop()!;
+            _activeObjects.Add(poolObject);
+            OnBeforeTake(poolObject);
             return poolObject;
         }
 
         /// <summary>
-        /// Освободить объект и положить его назад в пул.
+        /// Внутренний возврат объекта без повторной блокировки.
         /// </summary>
-        /// <remarks>
-        /// Применяется когда объект не нужен.
-        /// </remarks>
-        /// <param name="poolObject">Объект.</param>
-        public virtual void Release(TPoolObject poolObject)
+        /// <param name="poolObject">Возвращаемый объект.</param>
+        /// <returns>true, если объект успешно принят пулом.</returns>
+        private bool ReleaseInternal(TPoolObject poolObject)
         {
+            if (_isDisposed || poolObject == null)
+            {
+                return false;
+            }
+
+            // Защита от повторного возврата и объектов, не принадлежащих этому пулу.
+            if (!_activeObjects.Remove(poolObject))
+            {
+                return false;
+            }
+
+            OnBeforeRelease(poolObject);
+
+            // Если задан MaxCapacity и пул уже переполнен — уничтожаем лишний объект.
+            if (_maxCapacity > 0 && (_poolObjects.Count + _activeObjects.Count) >= _maxCapacity)
+            {
+                DestroyInstance(poolObject);
+                return true;
+            }
+
             _poolObjects.Push(poolObject);
+            return true;
         }
 
         /// <summary>
-        /// Очистка всего пула.
+        /// Внутреннее сжатие стека свободных объектов.
         /// </summary>
-        public void Clear()
+        /// <param name="targetAvailableCount">Сколько свободных объектов оставить в пуле.</param>
+        private void TrimExcessInternal(int targetAvailableCount)
         {
-            _poolObjects.Clear();
+            while (_poolObjects.Count > targetAvailableCount)
+            {
+                var item = _poolObjects.Pop();
+                if (item != null)
+                {
+                    DestroyInstance(item);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Внутренняя очистка пула.
+        /// </summary>
+        private void ClearInternal()
+        {
+            while (_poolObjects.Count > 0)
+            {
+                var item = _poolObjects.Pop();
+                if (item != null)
+                {
+                    DestroyInstance(item);
+                }
+            }
+
+            _activeObjects.Clear();
         }
         #endregion
     }
 
     /// <summary>
-    /// Менеджер для управления пулом объектов с поддержкой пула.
+    /// Менеджер для управления пулом объектов, реализующих интерфейс <see cref="ILotusPoolObject"/>.
     /// </summary>
     /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
-    public class PoolManager<TPoolObject> : PoolManagerBase<TPoolObject> where TPoolObject : ILotusPoolObject
+    public class PoolManager<TPoolObject> : PoolManagerBase<TPoolObject>
+        where TPoolObject : class, ILotusPoolObject
     {
-        #region Fields
-        #endregion
-
-        #region Properties
-        #endregion
-
         #region Constructors
         /// <summary>
-        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// Конструктор по умолчанию.
         /// </summary>
         public PoolManager()
             : base()
@@ -249,53 +563,43 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор с указанием начальной вместимости.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула.</param>
-        public PoolManager(int maxInstance)
-            : base(maxInstance)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="isThreadSafe">Включить ли синхронизацию потоков.</param>
+        public PoolManager(int initialCapacity, bool isThreadSafe = true)
+            : base(initialCapacity, isThreadSafe)
         {
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор с указанием вместимости, фабрики и максимального лимита.
         /// </summary>
-        /// <param name="maxInstance">Максимальное количество объектов для пула.</param>
-        /// <param name="constructor">Конструктор для создания начального количества объектов пула .</param>
-        public PoolManager(int maxInstance, Func<TPoolObject> constructor)
-            : base(maxInstance, constructor)
+        /// <param name="initialCapacity">Начальная вместимость пула.</param>
+        /// <param name="constructor">Фабрика создания объектов.</param>
+        /// <param name="maxCapacity">Максимальный лимит объектов (0 — без лимита).</param>
+        /// <param name="isThreadSafe">Включить ли синхронизацию потоков.</param>
+        public PoolManager(
+            int initialCapacity,
+            Func<TPoolObject>? constructor,
+            int maxCapacity = 0,
+            bool isThreadSafe = true)
+            : base(initialCapacity, constructor, maxCapacity, isThreadSafe)
         {
         }
         #endregion
 
-        #region Main methods
-        /// <summary>
-        /// Взять готовый объект из пула.
-        /// </summary>
-        /// <returns>Объект.</returns>
-        public override TPoolObject Take()
+        #region Protected methods
+        /// <inheritdoc/>
+        protected override void OnBeforeTake(TPoolObject poolObject)
         {
-            if (_poolObjects.Count == 0 && _constructor != null)
-            {
-                ResizePool();
-            }
-
-            var poolObject = _poolObjects.Pop()!;
             poolObject.OnPoolTake();
-            return poolObject;
         }
 
-        /// <summary>
-        /// Освободить объект и положить его назад в пул.
-        /// </summary>
-        /// <remarks>
-        /// Применяется когда объект не нужен.
-        /// </remarks>
-        /// <param name="poolObject">Объект.</param>
-        public override void Release(TPoolObject poolObject)
+        /// <inheritdoc/>
+        protected override void OnBeforeRelease(TPoolObject poolObject)
         {
             poolObject.OnPoolRelease();
-            _poolObjects.Push(poolObject);
         }
         #endregion
     }

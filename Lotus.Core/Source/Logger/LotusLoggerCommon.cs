@@ -35,7 +35,7 @@ namespace Lotus.Core
         Info,
 
         /// <summary>
-        /// Предупреждающие сообщение.
+        /// Предупреждающее сообщение.
         /// </summary>
         Warning,
 
@@ -55,7 +55,7 @@ namespace Lotus.Core
         Succeed,
 
         /// <summary>
-        /// Информация об неудачном выполнении задачи/операции.
+        /// Информация о неудачном выполнении задачи/операции.
         /// </summary>
         Failed
     }
@@ -65,7 +65,7 @@ namespace Lotus.Core
     /// </summary>
     public class LogMessage
     {
-        #region Fields
+        #region Properties
         /// <summary>
         /// Имя модуля/подсистемы.
         /// </summary>
@@ -109,15 +109,13 @@ namespace Lotus.Core
         /// <summary>
         /// Связанное исключение (если применимо).
         /// </summary>
-        public Exception Exception { get; set; }
+        public Exception? Exception { get; set; }
 
         /// <summary>
         /// Стек вызовов (если применимо).
         /// </summary>
-        public string StackTrace { get; set; }
-        #endregion
+        public string? StackTrace { get; set; }
 
-        #region Properties
         /// <summary>
         /// Краткая трассировка сообщения с указанием файла, строки и метода.
         /// </summary>
@@ -174,7 +172,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
-        public LogMessage(string text, TLogType type)
+        public LogMessage(string? text, TLogType type)
         {
             Module = string.Empty;
             Text = text ?? string.Empty;
@@ -192,7 +190,7 @@ namespace Lotus.Core
         /// <param name="module">Имя модуля/подсистемы.</param>
         /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
-        public LogMessage(string module, string text, TLogType type)
+        public LogMessage(string? module, string? text, TLogType type)
         {
             Module = module ?? string.Empty;
             Text = text ?? string.Empty;
@@ -210,7 +208,7 @@ namespace Lotus.Core
         /// Разборка строки трассировки на компоненты.
         /// </summary>
         /// <param name="trace">Строка трассировки.</param>
-        public void ParseTrace(string trace)
+        public void ParseTrace(string? trace)
         {
             if (string.IsNullOrEmpty(trace))
             {
@@ -226,32 +224,32 @@ namespace Lotus.Core
                 {
                     var data = items[1];
 
-                    // Находим имя файла
+                    // Находим имя файла.
                     var indexFile = data.IndexOf("(at", StringComparison.Ordinal);
                     if (indexFile > -1)
                     {
-                        // Формируем имя метода
+                        // Формируем имя метода.
                         var rawMember = data.Substring(0, indexFile).Trim();
 
-                        // Удаляем сигнатуру аргументов, если присутствует
+                        // Удаляем сигнатуру аргументов, если присутствует.
                         var indexParen = rawMember.IndexOf('(');
                         if (indexParen > -1)
                         {
                             rawMember = rawMember.Substring(0, indexParen).Trim();
                         }
 
-                        // Находим последнюю точку
+                        // Находим последнюю точку.
                         var indexDot = rawMember.LastIndexOf('.');
                         MemberName = indexDot > -1 ? rawMember.Substring(indexDot + 1).Trim() : rawMember;
 
-                        // Формируем имя файла (пропускаем префикс "(at")
+                        // Формируем имя файла (пропускаем префикс "(at").
                         var filePart = data.Substring(indexFile + 3).Trim();
                         if (filePart.EndsWith(")", StringComparison.Ordinal))
                         {
                             filePart = filePart.Substring(0, filePart.Length - 1).Trim();
                         }
 
-                        // Находим двоеточие и извлекаем номер строки
+                        // Находим двоеточие и извлекаем номер строки.
                         var indexColon = filePart.LastIndexOf(':');
                         if (indexColon > -1)
                         {
@@ -274,7 +272,7 @@ namespace Lotus.Core
         /// Разборка полной трассировки стека на компоненты.
         /// </summary>
         /// <param name="trace">Строка трассировки.</param>
-        public void ParseStackTrace(string trace)
+        public void ParseStackTrace(string? trace)
         {
             if (string.IsNullOrEmpty(trace))
             {
@@ -283,11 +281,11 @@ namespace Lotus.Core
 
             StackTrace = trace;
 
-            // Получаем список строк трассировки
+            // Получаем список строк трассировки.
             var items = trace.Split(XCharHelper.SeparatorNewCarriageLine, StringSplitOptions.RemoveEmptyEntries);
             if (items.Length > 0)
             {
-                // Делаем обратный порядок, чтобы получить последовательность от корня к месту вызова
+                // Делаем обратный порядок, чтобы получить последовательность от корня к месту вызова.
                 Array.Reverse(items);
 
                 var memberBuilder = new StringBuilder();
@@ -325,25 +323,25 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="lineTrace">Строка трассировки.</param>
         /// <returns>Имя метода.</returns>
-        public string ExtractMemberName(string lineTrace)
+        public string ExtractMemberName(string? lineTrace)
         {
             if (string.IsNullOrEmpty(lineTrace))
             {
                 return string.Empty;
             }
 
-            // Находим начало аргументов метода
+            // Находим начало аргументов метода.
             var indexParen = lineTrace.IndexOf('(');
             var memberName = indexParen > -1 ? lineTrace.Substring(0, indexParen) : lineTrace;
 
-            // Убираем возможный префикс "at " или "в "
+            // Убираем возможный префикс "at " или "в ".
             memberName = memberName.Trim();
             if (memberName.StartsWith("at ", StringComparison.Ordinal))
             {
                 memberName = memberName.Substring(3).Trim();
             }
 
-            // Находим последнюю точку перед именем метода
+            // Находим последнюю точку перед именем метода.
             var indexDot = memberName.LastIndexOf('.');
             if (indexDot > -1)
             {
@@ -358,14 +356,14 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="lineTrace">Строка трассировки.</param>
         /// <returns>Имя файла.</returns>
-        public string ExtractFileName(string lineTrace)
+        public string ExtractFileName(string? lineTrace)
         {
             if (string.IsNullOrEmpty(lineTrace))
             {
                 return string.Empty;
             }
 
-            // Находим начало блока файла "(at ...)" или " in ..."
+            // Находим начало блока файла "(at ...)" или " in ...".
             var indexFile = lineTrace.LastIndexOf("(at", StringComparison.Ordinal);
             string filePath;
 
@@ -383,7 +381,7 @@ namespace Lotus.Core
                 filePath = lineTrace.Substring(indexIn + 4);
             }
 
-            // Находим двоеточие перед номером строки и удаляем до него
+            // Находим двоеточие перед номером строки и удаляем до него.
             var indexColon = filePath.LastIndexOf(':');
             if (indexColon > -1)
             {

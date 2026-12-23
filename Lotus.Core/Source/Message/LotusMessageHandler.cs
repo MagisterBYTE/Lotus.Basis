@@ -12,6 +12,7 @@ namespace Lotus.Core
     /// </remarks>
     public static class XMessageHandlerResultCode
     {
+        #region Const
         /// <summary>
         /// Сообщение выполнено с отрицательным результатом.
         /// </summary>
@@ -31,6 +32,7 @@ namespace Lotus.Core
         /// Сообщение обработано и дальнейшая рассылка другим подписчикам должна быть остановлена.
         /// </summary>
         public const int CONSUMED = 2;
+        #endregion
     }
 
     /// <summary>
@@ -67,25 +69,22 @@ namespace Lotus.Core
     /// <typeparam name="TData">Тип данных сообщения.</typeparam>
     internal sealed class TypedMessageHandlerAdapter<TData> : ILotusMessageHandler, IEquatable<TypedMessageHandlerAdapter<TData>>
     {
+        #region Fields
         private readonly ILotusMessageHandler<TData> _handler;
+        #endregion
 
+        #region Properties
         public ILotusMessageHandler<TData> InnerHandler => _handler;
+        #endregion
 
+        #region Constructors
         public TypedMessageHandlerAdapter(ILotusMessageHandler<TData> handler)
         {
             _handler = handler ?? throw new ArgumentNullException(nameof(handler));
         }
+        #endregion
 
-        public int OnMessageHandler(MessageArgs args)
-        {
-            if (args is MessageArgs<TData> typedArgs)
-            {
-                return _handler.OnMessageHandler(typedArgs);
-            }
-
-            return XMessageHandlerResultCode.NOT_PROCESSED;
-        }
-
+        #region System methods
         public bool Equals(TypedMessageHandlerAdapter<TData>? other)
         {
             if (other is null) return false;
@@ -99,8 +98,21 @@ namespace Lotus.Core
 
         public override int GetHashCode()
         {
-            return _handler.GetHashCode();
+            return HashCode.Combine(_handler);
         }
+        #endregion
+
+        #region Interface ILotusMessageHandler
+        public int OnMessageHandler(MessageArgs args)
+        {
+            if (args is MessageArgs<TData> typedArgs)
+            {
+                return _handler.OnMessageHandler(typedArgs);
+            }
+
+            return XMessageHandlerResultCode.NOT_PROCESSED;
+        }
+        #endregion
     }
     /**@}*/
 }

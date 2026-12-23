@@ -3,7 +3,7 @@ using System;
 namespace Lotus.Core.ObjectPool
 {
     /// <summary>
-    /// Тесты для критических участков ObjectPool (исправление имени переменной poolObject).
+    /// Тесты для критических участков ObjectPool.
     /// </summary>
     public class ObjectPoolCriticalTests
     {
@@ -12,40 +12,44 @@ namespace Lotus.Core.ObjectPool
         /// </summary>
         private class TestPoolObject : ILotusPoolObject
         {
+            private bool _isPoolObject;
+
             public int Value { get; set; }
+
             public bool OnPoolTakeCalled { get; private set; }
+
             public bool OnPoolReleaseCalled { get; private set; }
 
-            public bool IsPoolObject => throw new NotImplementedException();
+            public bool IsPoolObject => _isPoolObject;
 
             public void OnPoolTake()
             {
+                _isPoolObject = true;
                 OnPoolTakeCalled = true;
             }
 
             public void OnPoolRelease()
             {
+                _isPoolObject = false;
                 OnPoolReleaseCalled = true;
             }
         }
 
         /// <summary>
-        /// Тест Take - корректная работа с исправленным именем переменной (poolObject вместо poolObject).
+        /// Тест Take - корректная выдача объекта из предварительно заполненного пула.
         /// </summary>
         [Fact]
         public void Take_WithPoolObjects_ReturnsCorrectObject()
         {
-            // Arrange
             var manager = new PoolManager<TestPoolObject>(5, () => new TestPoolObject { Value = 100 });
 
-            // Act - используем метод с исправленным именем переменной
             var poolObject = manager.Take();
 
-            // Assert - проверяем что объект корректно взят из пула
             Assert.NotNull(poolObject);
             Assert.Equal(100, poolObject.Value);
-            Assert.True(poolObject.OnPoolTakeCalled, "OnPoolTake should be called");
-            Assert.Equal(4, manager.InstanceCount);
+            Assert.True(poolObject.OnPoolTakeCalled);
+            Assert.True(poolObject.IsPoolObject);
+            Assert.Equal(4, manager.AvailableCount);
         }
 
         /// <summary>
@@ -54,37 +58,35 @@ namespace Lotus.Core.ObjectPool
         [Fact]
         public void Take_WithEmptyPool_ResizesPool()
         {
-            // Arrange
-            var initialMaxInstances = 2;
-            var manager = new PoolManager<TestPoolObject>(initialMaxInstances, () => new TestPoolObject());
+            var initialCapacity = 2;
+            var manager = new PoolManager<TestPoolObject>(initialCapacity, () => new TestPoolObject());
 
-            // Act - берем все объекты из пула и еще один (должно произойти расширение)
             var obj1 = manager.Take();
             var obj2 = manager.Take();
-            var obj3 = manager.Take(); // Должно вызвать ResizePool
+            var obj3 = manager.Take();
 
-            // Assert
+            Assert.NotNull(obj1);
+            Assert.NotNull(obj2);
             Assert.NotNull(obj3);
-            Assert.True(manager.MaxInstances > initialMaxInstances, "Pool should be resized");
+            Assert.True(manager.Capacity > initialCapacity);
         }
 
         /// <summary>
-        /// Тест Release - корректная работа с исправленным именем переменной.
+        /// Тест Release - возврат объекта в пул.
         /// </summary>
         [Fact]
         public void Release_WithPoolObject_ReturnsToPool()
         {
-            // Arrange
             var manager = new PoolManager<TestPoolObject>(5, () => new TestPoolObject { Value = 100 });
             var poolObject = manager.Take();
-            var initialCount = manager.InstanceCount;
+            var initialCount = manager.AvailableCount;
 
-            // Act - используем метод с исправленным именем переменной
-            manager.Release(poolObject);
+            var released = manager.Release(poolObject);
 
-            // Assert
-            Assert.True(poolObject.OnPoolReleaseCalled, "OnPoolRelease should be called");
-            Assert.Equal(initialCount + 1, manager.InstanceCount);
+            Assert.True(released);
+            Assert.True(poolObject.OnPoolReleaseCalled);
+            Assert.False(poolObject.IsPoolObject);
+            Assert.Equal(initialCount + 1, manager.AvailableCount);
         }
 
         /// <summary>
@@ -93,10 +95,8 @@ namespace Lotus.Core.ObjectPool
         [Fact]
         public void TakeAndRelease_CyclicUsage_WorksCorrectly()
         {
-            // Arrange
             var manager = new PoolManager<TestPoolObject>(3, () => new TestPoolObject { Value = 50 });
 
-            // Act - берем и возвращаем объекты несколько раз
             var obj1 = manager.Take();
             obj1.Value = 200;
             manager.Release(obj1);
@@ -107,8 +107,8 @@ namespace Lotus.Core.ObjectPool
 
             var obj3 = manager.Take();
 
-            // Assert - проверяем что объекты корректно переиспользуются
-            Assert.Equal(2, manager.InstanceCount);
+            Assert.NotNull(obj3);
+            Assert.Equal(2, manager.AvailableCount);
         }
 
         /// <summary>
@@ -117,15 +117,31 @@ namespace Lotus.Core.ObjectPool
         [Fact]
         public void PoolManagerBase_Take_WorksWithoutPoolObjectInterface()
         {
-            // Arrange
             var manager = new PoolManagerBase<TestPoolObject>(3, () => new TestPoolObject { Value = 100 });
 
-            // Act
             var poolObject = manager.Take();
 
-            // Assert
             Assert.NotNull(poolObject);
-            Assert.False(poolObject.OnPoolTakeCalled, "OnPoolTake should not be called in base class");
+            Assert.False(poolObject.OnPoolTakeCalled);
+        }
+
+        /// <summary>
+        /// Тест Rent - автоматический возврат объекта при выходе из блока using.
+        /// </summary>
+        [Fact]
+        public void Rent_WithUsing_ReturnsObjectToPool()
+        {
+            var manager = new PoolManager<TestPoolObject>(2, () => new TestPoolObject { Value = 7 });
+
+            TestPoolObject rented;
+            using (manager.Rent(out rented))
+            {
+                Assert.NotNull(rented);
+                Assert.Equal(1, manager.AvailableCount);
+            }
+
+            Assert.Equal(2, manager.AvailableCount);
+            Assert.True(rented.OnPoolReleaseCalled);
         }
     }
 }

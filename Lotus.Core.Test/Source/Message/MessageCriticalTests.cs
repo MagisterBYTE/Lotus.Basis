@@ -3,61 +3,57 @@ using System;
 namespace Lotus.Core.Message
 {
     /// <summary>
-    /// Тесты для критических участков Message (исправление отсутствующего присваивания _id).
+    /// Тесты для критических участков Message (исправление отсутствующего присваивания идентификатора).
     /// </summary>
     public class MessageCriticalTests
     {
         /// <summary>
-        /// Тест CMessageArgs конструктор - исправленное присваивание _id = id.
+        /// Тест конструктора MessageArgs с именем, идентификатором и источником.
         /// </summary>
         [Fact]
-        public void CMessageArgs_Constructor_WithNameIdSender_SetsIdCorrectly()
+        public void MessageArgs_Constructor_WithNameIdSender_SetsIdCorrectly()
         {
             // Arrange
             var testId = 12345;
             var testName = "TestMessage";
             var testSender = new object();
 
-            // Act - используем конструктор где был исправлен баг (добавлено _id = id)
-            var messageArgs = new CMessageArgs(testName, testId, testSender, false);
+            // Act
+            var messageArgs = new MessageArgs(testName, testId, testSender, false);
 
-            // Assert - проверяем что _id был корректно присвоен
+            // Assert
             Assert.Equal(testId, messageArgs.Id);
             Assert.Equal(testName, messageArgs.Name);
             Assert.Equal(testSender, messageArgs.Sender);
         }
 
         /// <summary>
-        /// Тест CMessageArgs конструктор - все конструкторы корректно устанавливают Id.
+        /// Тест конструкторов MessageArgs: все конструкторы корректно устанавливают Id.
         /// </summary>
         [Fact]
-        public void CMessageArgs_Constructors_SetIdCorrectly()
+        public void MessageArgs_Constructors_SetIdCorrectly()
         {
-            // Test constructor with id only
-            var message1 = new CMessageArgs(100, false);
+            var message1 = new MessageArgs(100, false);
             Assert.Equal(100, message1.Id);
 
-            // Test constructor with name and id
-            var message2 = new CMessageArgs("Test", 200, false);
+            var message2 = new MessageArgs("Test", 200, false);
             Assert.Equal(200, message2.Id);
 
-            // Test constructor with name, id, and sender (критический - был исправлен)
-            var message3 = new CMessageArgs("Test", 300, new object(), false);
+            var message3 = new MessageArgs("Test", 300, new object(), false);
             Assert.Equal(300, message3.Id);
 
-            // Test constructor with id and sender
-            var message4 = new CMessageArgs(400, new object(), false);
+            var message4 = new MessageArgs(400, new object(), false);
             Assert.Equal(400, message4.Id);
         }
 
         /// <summary>
-        /// Тест CMessageArgs - корректная работа с пулом объектов.
+        /// Тест MessageArgs: корректная работа с пулом объектов.
         /// </summary>
         [Fact]
-        public void CMessageArgs_WithPoolObject_ResetsCorrectly()
+        public void MessageArgs_WithPoolObject_ResetsCorrectly()
         {
             // Arrange
-            var message = new CMessageArgs("Test", 123, new object(), true);
+            var message = new MessageArgs("Test", 123, new object(), true);
             Assert.Equal(123, message.Id);
             Assert.Equal("Test", message.Name);
             Assert.NotNull(message.Sender);
@@ -65,28 +61,28 @@ namespace Lotus.Core.Message
             // Act
             message.OnPoolRelease();
 
-            // Assert - проверяем что поля сброшены
+            // Assert
             Assert.Equal(0, message.Id);
             Assert.Equal("", message.Name);
             Assert.Null(message.Sender);
         }
 
         /// <summary>
-        /// Тест CMessageArgs - корректное преобразование в строку.
+        /// Тест MessageArgs: корректное преобразование в строку.
         /// </summary>
         [Fact]
-        public void CMessageArgs_ToString_ReturnsCorrectFormat()
+        public void MessageArgs_ToString_ReturnsCorrectFormat()
         {
             // Arrange
-            var message = new CMessageArgs("TestMessage", 123, new object(), false);
+            var message = new MessageArgs("TestMessage", 123, new object(), false);
             message.Data = "TestData";
 
             // Act
             var result = message.ToString();
 
             // Assert
-            Assert.True(result.Contains("TestMessage"), "ToString should contain message name");
-            Assert.True(result.Contains("TestData"), "ToString should contain message data");
+            Assert.Contains("TestMessage", result);
+            Assert.Contains("TestData", result);
         }
     }
 }

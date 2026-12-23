@@ -19,8 +19,8 @@ namespace Lotus.Core
     {
         #region Fields
         private static readonly object _syncLock = new object();
-        internal static ILotusLoggerView _logger;
-        internal static ListArray<LogMessage> _messages;
+        internal static ILotusLoggerView? _logger;
+        internal static ListArray<LogMessage>? _messages;
         private static int _maxMessageCount = 10000;
         private static bool _isEnabled = true;
         #endregion
@@ -29,7 +29,7 @@ namespace Lotus.Core
         /// <summary>
         /// Текущий логгер для визуального отображения.
         /// </summary>
-        public static ILotusLoggerView Logger
+        public static ILotusLoggerView? Logger
         {
             get
             {
@@ -123,14 +123,14 @@ namespace Lotus.Core
         /// Оповещение.
         /// </summary>
         /// <param name="message">Сообщение.</param>
-        public static void Log(LogMessage message)
+        public static void Log(LogMessage? message)
         {
             if (message == null)
             {
                 return;
             }
 
-            ILotusLoggerView currentLogger;
+            ILotusLoggerView? currentLogger;
             lock (_syncLock)
             {
                 if (!_isEnabled)
@@ -161,7 +161,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         /// <param name="includeMetadata">Включать ли дату, тип, модуль и трассировку в файл.</param>
-        public static void SaveToText(string fileName, bool includeMetadata = true)
+        public static void SaveToText(string? fileName, bool includeMetadata = true)
         {
             if (string.IsNullOrWhiteSpace(fileName))
             {
@@ -212,7 +212,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogInfo(object info,
+        public static void LogInfo(object? info,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -231,7 +231,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogInfoModule(string moduleName, object info,
+        public static void LogInfoModule(string moduleName, object? info,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -247,7 +247,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogInfoFormat(string format, params object[] args)
+        public static void LogInfoFormat(string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -262,7 +262,7 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogInfoFormatModule(string moduleName, string format, params object[] args)
+        public static void LogInfoFormatModule(string moduleName, string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -280,7 +280,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogWarning(object warning,
+        public static void LogWarning(object? warning,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -299,7 +299,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogWarningModule(string moduleName, object warning,
+        public static void LogWarningModule(string moduleName, object? warning,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -315,7 +315,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogWarningFormat(string format, params object[] args)
+        public static void LogWarningFormat(string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -330,7 +330,7 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogWarningFormatModule(string moduleName, string format, params object[] args)
+        public static void LogWarningFormatModule(string moduleName, string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -348,7 +348,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogError(object error,
+        public static void LogError(object? error,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -367,7 +367,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogErrorModule(string moduleName, object error,
+        public static void LogErrorModule(string moduleName, object? error,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -383,7 +383,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogErrorFormat(string format, params object[] args)
+        public static void LogErrorFormat(string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -398,7 +398,7 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="format">Строка с форматом данных.</param>
         /// <param name="args">Список аргументов.</param>
-        public static void LogErrorFormatModule(string moduleName, string format, params object[] args)
+        public static void LogErrorFormatModule(string moduleName, string? format, params object[]? args)
         {
             if (format != null)
             {
@@ -416,7 +416,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogException(Exception exc,
+        public static void LogException(Exception? exc,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -435,7 +435,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogExceptionModule(string moduleName, Exception exc,
+        public static void LogExceptionModule(string moduleName, Exception? exc,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -455,7 +455,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogResult(Result result,
+        public static void LogResult(Result? result,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -475,7 +475,7 @@ namespace Lotus.Core
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
         /// <param name="filePath">Полный путь к файлу (заполняется автоматически).</param>
         /// <param name="lineNumber">Номер строки в файле (заполняется автоматически).</param>
-        public static void LogResultModule(string moduleName, Result result,
+        public static void LogResultModule(string moduleName, Result? result,
             [CallerMemberName] string memberName = "",
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
@@ -492,7 +492,7 @@ namespace Lotus.Core
         private static void LogInternal(string moduleName, string text, TLogType type,
             string memberName, string filePath, int lineNumber)
         {
-            ILotusLoggerView currentLogger;
+            ILotusLoggerView? currentLogger;
             LogMessage message;
 
             lock (_syncLock)
@@ -518,7 +518,7 @@ namespace Lotus.Core
 
         private static void LogFormatInternal(string moduleName, string text, TLogType type)
         {
-            ILotusLoggerView currentLogger;
+            ILotusLoggerView? currentLogger;
 
             lock (_syncLock)
             {
@@ -548,7 +548,7 @@ namespace Lotus.Core
         private static void LogExceptionInternal(string moduleName, Exception exc,
             string memberName, string filePath, int lineNumber)
         {
-            ILotusLoggerView currentLogger;
+            ILotusLoggerView? currentLogger;
             LogMessage message;
 
             lock (_syncLock)
@@ -583,7 +583,7 @@ namespace Lotus.Core
             }
 
             var sb = new StringBuilder();
-            var current = exc;
+            Exception? current = exc;
             while (current != null)
             {
                 if (sb.Length > 0)

@@ -94,7 +94,7 @@ namespace Lotus.Core
                 return;
             }
 
-            Application.logMessageReceivedThreaded += OnUnityLogMessageReceived;
+            Application.logMessageReceivedThreaded += OnUnityLogMessageReceivedHandler;
             _isCapturingUnityLogs = true;
         }
 
@@ -108,7 +108,7 @@ namespace Lotus.Core
                 return;
             }
 
-            Application.logMessageReceivedThreaded -= OnUnityLogMessageReceived;
+            Application.logMessageReceivedThreaded -= OnUnityLogMessageReceivedHandler;
             _isCapturingUnityLogs = false;
         }
         #endregion
@@ -164,9 +164,9 @@ namespace Lotus.Core
         #endregion
 
         #region Private methods
-        private void OnUnityLogMessageReceived(string condition, string stackTrace, LogType unityLogType)
+        private void OnUnityLogMessageReceivedHandler(string condition, string stackTrace, LogType unityLogType)
         {
-            // Игнорируем сообщения, которые мы сами только что отправили в Debug.Log*
+            // Игнорируем сообщения, которые мы сами только что отправили в Debug.Log*.
             if (_isDispatchingToUnity)
             {
                 return;
@@ -199,7 +199,7 @@ namespace Lotus.Core
             }
         }
 
-        private void WriteToUnityDebug(string formattedText, TLogType type, Exception exception)
+        private void WriteToUnityDebug(string formattedText, TLogType type, Exception? exception)
         {
             _isDispatchingToUnity = true;
             try

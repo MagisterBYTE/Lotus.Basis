@@ -105,7 +105,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="name">Имя издателя.</param>
         /// <returns>Экземпляр издателя.</returns>
-        public static Publisher GetOrCreatePublisher(string name)
+        public static Publisher GetOrCreatePublisher(string? name)
         {
             if (string.IsNullOrEmpty(name))
             {
@@ -134,7 +134,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="name">Имя издателя.</param>
         /// <returns><c>true</c>, если издатель был найден и удален.</returns>
-        public static bool RemovePublisher(string name)
+        public static bool RemovePublisher(string? name)
         {
             if (string.IsNullOrEmpty(name) || string.Equals(name, DefaultName, StringComparison.Ordinal))
             {
@@ -292,7 +292,7 @@ namespace Lotus.Core
         /// Послать сообщение.
         /// </summary>
         /// <param name="message">Аргументы сообщения.</param>
-        public static void SendMessage(MessageArgs message)
+        public static void SendMessage(MessageArgs? message)
         {
             Default.SendMessage(message);
         }

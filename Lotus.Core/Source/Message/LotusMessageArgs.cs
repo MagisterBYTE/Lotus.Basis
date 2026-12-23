@@ -18,7 +18,7 @@ namespace Lotus.Core
         через издателя (\ref Lotus.Core.Publisher), а также через статический метод центрального диспетчера сообщений
         \ref Lotus.Core.XMessageDispatcher.
         Для обработки сообщения нужно реализовать интерфейс \ref Lotus.Core.ILotusMessageHandler или
-        \ref Lotus.Core.ILotusMessageHandler<TData> и зарегистрировать компонент в диспетчере или издателе.
+        \ref Lotus.Core.ILotusMessageHandler{TData} и зарегистрировать компонент в диспетчере или издателе.
      * @{
      */
     /// <summary>
@@ -127,7 +127,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="name">Имя сообщения.</param>
         /// <param name="isPool">Статус размещения объекта в пуле.</param>
-        public MessageArgs(string name, bool isPool = false)
+        public MessageArgs(string? name, bool isPool = false)
         {
             _name = name ?? string.Empty;
             _isPoolObject = isPool;
@@ -150,7 +150,7 @@ namespace Lotus.Core
         /// <param name="name">Имя сообщения.</param>
         /// <param name="id">Уникальный идентификатор сообщения.</param>
         /// <param name="isPool">Статус размещения объекта в пуле.</param>
-        public MessageArgs(string name, int id, bool isPool = false)
+        public MessageArgs(string? name, int id, bool isPool = false)
         {
             _name = name ?? string.Empty;
             _id = id;
@@ -163,7 +163,7 @@ namespace Lotus.Core
         /// <param name="name">Имя сообщения.</param>
         /// <param name="sender">Компонент - источник события.</param>
         /// <param name="isPool">Статус размещения объекта в пуле.</param>
-        public MessageArgs(string name, object? sender, bool isPool = false)
+        public MessageArgs(string? name, object? sender, bool isPool = false)
         {
             _name = name ?? string.Empty;
             _sender = sender;
@@ -190,7 +190,7 @@ namespace Lotus.Core
         /// <param name="id">Уникальный идентификатор сообщения.</param>
         /// <param name="sender">Компонент - источник события.</param>
         /// <param name="isPool">Статус размещения объекта в пуле.</param>
-        public MessageArgs(string name, int id, object? sender, bool isPool = false)
+        public MessageArgs(string? name, int id, object? sender, bool isPool = false)
         {
             _name = name ?? string.Empty;
             _id = id;
@@ -314,7 +314,7 @@ namespace Lotus.Core
         /// <param name="data">Данные сообщения.</param>
         /// <param name="sender">Источник события.</param>
         /// <param name="isPool">Статус размещения объекта в пуле.</param>
-        public MessageArgs(string name, TData? data, object? sender = null, bool isPool = false)
+        public MessageArgs(string? name, TData? data, object? sender = null, bool isPool = false)
             : base(name, sender, isPool)
         {
             _typedData = data;

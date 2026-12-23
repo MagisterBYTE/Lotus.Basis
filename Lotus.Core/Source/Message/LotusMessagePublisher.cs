@@ -122,37 +122,6 @@ namespace Lotus.Core
                 Handler = handler;
             }
         }
-
-        private interface ITypedPoolHolder
-        {
-            void Clear();
-        }
-
-        private sealed class TypedPoolHolder<TData> : ITypedPoolHolder
-        {
-            public readonly PoolManager<MessageArgs<TData>> Pool;
-
-            public TypedPoolHolder(int initialCapacity)
-            {
-                Pool = new PoolManager<MessageArgs<TData>>(initialCapacity, () =>
-                {
-                    var item = new MessageArgs<TData>(true);
-                    return item;
-                });
-            }
-
-            public MessageArgs<TData> Take()
-            {
-                var item = Pool.Take();
-                item.OwnerPool = Pool;
-                return item;
-            }
-
-            public void Clear()
-            {
-                Pool.Clear();
-            }
-        }
         #endregion
 
         #region Static methods
@@ -164,12 +133,22 @@ namespace Lotus.Core
         {
             return new MessageArgs(true);
         }
+
+        /// <summary>
+        /// Конструирование типизированного объекта аргумента сообщения.
+        /// </summary>
+        /// <typeparam name="TData">Тип полезных данных сообщения.</typeparam>
+        /// <returns>Типизированный объект аргумента сообщения.</returns>
+        public static MessageArgs<TData> ConstructorMessageArgs<TData>()
+        {
+            return new MessageArgs<TData>(true);
+        }
         #endregion
 
         #region Fields
         protected internal string _name;
         protected internal readonly PoolManager<MessageArgs> _messageArgsPools;
-        protected internal readonly Dictionary<Type, object> _typedPools;
+        protected internal readonly Dictionary<Type, ILotusPoolManager> _typedPools;
         protected internal readonly ListArray<ILotusMessageHandler> _globalHandlers;
         protected internal readonly Dictionary<string, ListArray<ILotusMessageHandler>> _namedHandlers;
         protected internal readonly Dictionary<int, ListArray<ILotusMessageHandler>> _idHandlers;
@@ -228,7 +207,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="name">Имя издателя.</param>
-        public Publisher(string name)
+        public Publisher(string? name)
         {
             _name = name ?? string.Empty;
             _messageArgsPools = new PoolManager<MessageArgs>(100, () =>
@@ -236,7 +215,7 @@ namespace Lotus.Core
                 var args = new MessageArgs(true);
                 return args;
             });
-            _typedPools = new Dictionary<Type, object>();
+            _typedPools = new Dictionary<Type, ILotusPoolManager>();
             _globalHandlers = new ListArray<ILotusMessageHandler>(16);
             _namedHandlers = new Dictionary<string, ListArray<ILotusMessageHandler>>(StringComparer.Ordinal);
             _idHandlers = new Dictionary<int, ListArray<ILotusMessageHandler>>();
@@ -433,7 +412,7 @@ namespace Lotus.Core
 
                     DispatchSingleMessage(message);
 
-                    // Возвращаем объект в пул-владелец даже если не было ни одного подписчика
+                    // Возвращаем объект в пул-владелец даже если не было ни одного подписчика.
                     lock (_syncRoot)
                     {
                         message.ReleaseToOwnerPool();
@@ -469,12 +448,9 @@ namespace Lotus.Core
                 _idHandlers.Clear();
                 _messageArgsPools.Clear();
 
-                foreach (var holder in _typedPools.Values)
+                foreach (var typedPool in _typedPools.Values)
                 {
-                    if (holder is ITypedPoolHolder poolHolder)
-                    {
-                        poolHolder.Clear();
-                    }
+                    typedPool.Clear();
                 }
                 _typedPools.Clear();
             }
@@ -486,7 +462,7 @@ namespace Lotus.Core
         /// Послать готовый объект аргументов сообщения.
         /// </summary>
         /// <param name="message">Аргументы сообщения.</param>
-        public void SendMessage(MessageArgs message)
+        public void SendMessage(MessageArgs? message)
         {
             if (message == null) return;
 
@@ -582,18 +558,21 @@ namespace Lotus.Core
         private MessageArgs<TData> TakeTypedMessageArgs<TData>()
         {
             var type = typeof(TData);
-            if (!_typedPools.TryGetValue(type, out var holderObj) || holderObj is not TypedPoolHolder<TData> holder)
+            if (!_typedPools.TryGetValue(type, out var poolManager) ||
+                poolManager is not PoolManager<MessageArgs<TData>> typedPool)
             {
-                holder = new TypedPoolHolder<TData>(32);
-                _typedPools[type] = holder;
+                typedPool = new PoolManager<MessageArgs<TData>>(32, ConstructorMessageArgs<TData>);
+                _typedPools[type] = typedPool;
             }
 
-            return holder.Take();
+            var item = typedPool.Take();
+            item.OwnerPool = typedPool;
+            return item;
         }
 
         private void DispatchSingleMessage(MessageArgs message)
         {
-            // 1. Обработчики по имени
+            // 1. Обработчики по имени.
             if (!string.IsNullOrEmpty(message.Name) &&
                 _namedHandlers.TryGetValue(message.Name, out var namedList) &&
                 namedList.Count > 0)
@@ -604,7 +583,7 @@ namespace Lotus.Core
                 }
             }
 
-            // 2. Обработчики по идентификатору
+            // 2. Обработчики по идентификатору.
             if (message.Id != 0 &&
                 _idHandlers.TryGetValue(message.Id, out var idList) &&
                 idList.Count > 0)
@@ -615,7 +594,7 @@ namespace Lotus.Core
                 }
             }
 
-            // 3. Глобальные обработчики
+            // 3. Глобальные обработчики.
             if (_globalHandlers.Count > 0)
             {
                 InvokeHandlerList(_globalHandlers, message);

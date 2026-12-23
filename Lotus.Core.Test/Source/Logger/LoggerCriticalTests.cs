@@ -4,7 +4,7 @@ using System.IO;
 namespace Lotus.Core.Logger
 {
     /// <summary>
-    /// Тесты для критических участков Logger (исправление имен переменных).
+    /// Тесты для критических участков Logger (исправление имён переменных).
     /// </summary>
     public class LoggerCriticalTests : IDisposable
     {
@@ -14,7 +14,7 @@ namespace Lotus.Core.Logger
         }
 
         /// <summary>
-        /// Тест SaveToText - корректная работа с исправленными именами переменных (fileStream, streamWriter).
+        /// Тест SaveToText: корректная работа с исправленными именами переменных (fileStream, streamWriter).
         /// </summary>
         [Fact]
         public void SaveToText_WithMessages_SavesToFileCorrectly()
@@ -32,12 +32,12 @@ namespace Lotus.Core.Logger
                 // Act - используем метод с исправленными именами переменных
                 XLogger.SaveToText(tempFile);
 
-                // Assert - проверяем что файл создан и содержит сообщения
+                // Assert: проверяем, что файл создан и содержит сообщения.
                 Assert.True(File.Exists(tempFile), "File should be created");
 
                 var content = File.ReadAllText(tempFile);
-                Assert.True(content.Contains("Test message 1"), "File should contain first message");
-                Assert.True(content.Contains("Test message 2"), "File should contain second message");
+                Assert.Contains("Test message 1", content);
+                Assert.Contains("Test message 2", content);
             }
             finally
             {
@@ -49,10 +49,10 @@ namespace Lotus.Core.Logger
         }
 
         /// <summary>
-        /// Тест SaveToText - корректная обработка пустого списка сообщений.
+        /// Тест SaveToText: при пустом списке сообщений файл не создаётся.
         /// </summary>
         [Fact]
-        public void SaveToText_WithEmptyMessages_CreatesEmptyFile()
+        public void SaveToText_WithEmptyMessages_DoesNotCreateFile()
         {
             // Arrange
             XLogger.Messages.Clear();
@@ -64,9 +64,7 @@ namespace Lotus.Core.Logger
                 XLogger.SaveToText(tempFile);
 
                 // Assert
-                Assert.True(File.Exists(tempFile), "File should be created even with empty messages");
-                var content = File.ReadAllText(tempFile);
-                Assert.Empty(content);
+                Assert.False(File.Exists(tempFile), "File should not be created when there are no messages");
             }
             finally
             {
@@ -78,7 +76,7 @@ namespace Lotus.Core.Logger
         }
 
         /// <summary>
-        /// Тест SaveToText - корректное закрытие потоков (исправленные имена переменных).
+        /// Тест SaveToText: корректное закрытие потоков (исправленные имена переменных).
         /// </summary>
         [Fact]
         public void SaveToText_ClosesStreamsCorrectly()
@@ -94,8 +92,8 @@ namespace Lotus.Core.Logger
                 // Act
                 XLogger.SaveToText(tempFile);
 
-                // Assert - проверяем что файл доступен для чтения (потоки закрыты)
-                // Если потоки не закрыты, это может вызвать проблемы
+                // Assert: проверяем, что файл доступен для чтения (потоки закрыты).
+                // Если потоки не закрыты, это может вызвать проблемы.
                 using (var fileStream = new FileStream(tempFile, FileMode.Open, FileAccess.Read))
                 {
                     Assert.True(fileStream.CanRead, "File should be readable after SaveToText");

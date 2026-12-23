@@ -1,14 +1,16 @@
+using System;
+using System.Collections.Generic;
+#if UNITY_2017_1_OR_NEWER
+using UnityEngine;
+#endif
+
 namespace Lotus.Core
 {
     /** \addtogroup CoreObjectPool
-	*@{*/
+     * @{ */
     /// <summary>
-    /// Центральный диспетчер для управления менеджерами пулом объектов.
+    /// Центральный диспетчер для глобального управления зарегистрированными менеджерами пулов объектов.
     /// </summary>
-    /// <remarks>
-    /// Реализация диспетчер который обеспечивает глобальный доступ к всем зарегистрированным менеджерам пулом объектов.
-    /// Доступ к зарегистрированным менеджерам пулом объектов осуществляется по имени менеджера.
-    /// </remarks>
     public static class XPoolDispatcher
     {
         #region Const
@@ -19,32 +21,37 @@ namespace Lotus.Core
         #endregion
 
         #region Fields
-        private static ListArray<ILotusPoolManager> _poolManagers;
+        private static readonly Dictionary<string, ILotusPoolManager> _poolManagers =
+            new(StringComparer.Ordinal);
+        private static readonly object _syncRoot = new();
         #endregion
 
         #region Properties
         /// <summary>
-        /// Список менеджеров пулов объектов.
+        /// Количество зарегистрированных менеджеров пулов.
         /// </summary>
-        public static ListArray<ILotusPoolManager> PoolManagers
+        public static int ManagerCount
         {
             get
             {
-                if (_poolManagers == null)
+                lock (_syncRoot)
                 {
-                    OnInit();
+                    return _poolManagers.Count;
                 }
-                return _poolManagers!;
             }
         }
         #endregion
 
         #region Dispatcher methods
         /// <summary>
-        /// Перезапуск данных центрального диспетчера в режиме редактора.
+        /// Перезапуск данных центрального диспетчера в режиме редактора / при старте сессии.
         /// </summary>
+#if UNITY_2017_1_OR_NEWER
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+#endif
         public static void OnResetEditor()
         {
+            ClearAll(disposeManagers: true);
         }
 
         /// <summary>
@@ -52,69 +59,202 @@ namespace Lotus.Core
         /// </summary>
         public static void OnInit()
         {
-            if (_poolManagers == null)
+            // Словарь инициализирован статически; метод оставлен для совместимости жизненного цикла Lotus.Core.
+        }
+
+        /// <summary>
+        /// Очистить все зарегистрированные менеджеры пулов.
+        /// </summary>
+        /// <param name="disposeManagers">Вызывать ли <see cref="IDisposable.Dispose"/> у каждого менеджера.</param>
+        public static void ClearAll(bool disposeManagers = true)
+        {
+            lock (_syncRoot)
             {
-                _poolManagers = [];
+                if (disposeManagers)
+                {
+                    foreach (var manager in _poolManagers.Values)
+                    {
+                        manager.Dispose();
+                    }
+                }
+
+                _poolManagers.Clear();
             }
         }
         #endregion
 
-        #region Main methods
+        #region Registration methods
         /// <summary>
         /// Регистрация менеджера управления пулом объектов.
         /// </summary>
-        /// <param name="manager">Менеджер управления пулом объектов.</param>
-        /// <returns>Статус успешности регистрации.</returns>
-        public static bool RegisterManager(ILotusPoolManager manager)
+        /// <param name="manager">Менеджер пула.</param>
+        /// <param name="overwriteExisting">Заменять ли существующий менеджер с таким же именем.</param>
+        /// <returns>Возвращает <see langword="true"/>, если менеджер успешно зарегистрирован.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="manager"/> равен <see langword="null"/>.</exception>
+        public static bool RegisterManager(ILotusPoolManager manager, bool overwriteExisting = false)
         {
-            PoolManagers.Add(manager);
-            return true;
+            ArgumentNullException.ThrowIfNull(manager);
+
+            var key = string.IsNullOrEmpty(manager.Name) ? DefaultName : manager.Name;
+
+            lock (_syncRoot)
+            {
+                if (_poolManagers.TryGetValue(key, out var existing))
+                {
+                    if (!overwriteExisting)
+                    {
+                        return false;
+                    }
+
+                    if (!ReferenceEquals(existing, manager))
+                    {
+                        existing.Dispose();
+                    }
+                }
+
+                _poolManagers[key] = manager;
+                return true;
+            }
         }
 
         /// <summary>
-        /// Отмена регистрации менеджера управления пулом объектов.
+        /// Отмена регистрации менеджера управления пулом объектов по ссылке.
         /// </summary>
-        /// <param name="manager">Менеджер управления пулом объектов.</param>
-        /// <returns>Статус успешности отмены регистрации.</returns>
-        public static bool UnRegisterManager(ILotusPoolManager manager)
+        /// <param name="manager">Менеджер пула.</param>
+        /// <param name="disposeManager">Уничтожить ли содержимое пула при удалении.</param>
+        /// <returns>Возвращает <see langword="true"/>, если менеджер был найден и удалён.</returns>
+        public static bool UnRegisterManager(ILotusPoolManager? manager, bool disposeManager = false)
         {
-            return PoolManagers.Remove(in manager);
+            if (manager == null)
+            {
+                return false;
+            }
+
+            var key = string.IsNullOrEmpty(manager.Name) ? DefaultName : manager.Name;
+            return UnRegisterManager(key, disposeManager);
+        }
+
+        /// <summary>
+        /// Отмена регистрации менеджера управления пулом объектов по имени.
+        /// </summary>
+        /// <param name="managerName">Имя менеджера.</param>
+        /// <param name="disposeManager">Уничтожить ли содержимое пула при удалении.</param>
+        /// <returns>Возвращает <see langword="true"/>, если менеджер был найден и удалён.</returns>
+        public static bool UnRegisterManager(string? managerName, bool disposeManager = false)
+        {
+            if (string.IsNullOrEmpty(managerName))
+            {
+                return false;
+            }
+
+            lock (_syncRoot)
+            {
+                if (_poolManagers.TryGetValue(managerName, out var manager))
+                {
+                    _poolManagers.Remove(managerName);
+                    if (disposeManager)
+                    {
+                        manager.Dispose();
+                    }
+
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Получить зарегистрированный менеджер по имени.
+        /// </summary>
+        /// <param name="managerName">Имя менеджера.</param>
+        /// <returns>Менеджер пула или <see langword="null"/>, если не найден.</returns>
+        public static ILotusPoolManager? GetManager(string? managerName = DefaultName)
+        {
+            if (string.IsNullOrEmpty(managerName))
+            {
+                return null;
+            }
+
+            lock (_syncRoot)
+            {
+                _poolManagers.TryGetValue(managerName, out var manager);
+                return manager;
+            }
+        }
+
+        /// <summary>
+        /// Получить типизированный менеджер по имени.
+        /// </summary>
+        /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
+        /// <param name="managerName">Имя менеджера.</param>
+        /// <returns>Типизированный менеджер или <see langword="null"/>.</returns>
+        public static ILotusPoolManager<TPoolObject>? GetManager<TPoolObject>(string? managerName = DefaultName)
+        {
+            return GetManager(managerName) as ILotusPoolManager<TPoolObject>;
         }
         #endregion
 
-        #region ILotusPoolManager methods
+        #region Pool operations
         /// <summary>
-        /// Взять готовый объект из пула.
+        /// Взять готовый объект из пула по имени менеджера (без boxing при совпадении типа).
         /// </summary>
-        /// <param name="managerName">Имя менеджер.</param>
-        /// <returns>Объект.</returns>
-        public static TPoolObject? Take<TPoolObject>(string managerName)
+        /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
+        /// <param name="managerName">Имя менеджера.</param>
+        /// <returns>Объект из пула или <c>default</c>, если менеджер не найден.</returns>
+        public static TPoolObject? Take<TPoolObject>(string? managerName = DefaultName)
         {
-            var result = PoolManagers.Search(x => x!.Name == managerName);
-            if (result != null)
+            var manager = GetManager(managerName);
+            if (manager == null)
             {
-                return (TPoolObject)result.TakeObjectFromPool();
+                return default;
             }
 
-            return default(TPoolObject);
+            if (manager is ILotusPoolManager<TPoolObject> typedManager)
+            {
+                return typedManager.Take();
+            }
+
+            return (TPoolObject)manager.TakeObjectFromPool();
         }
 
         /// <summary>
-        /// Освободить объект и положить его назад в пул.
+        /// Освободить объект и положить его обратно в пул по имени менеджера.
         /// </summary>
-        /// <param name="managerName">Имя менеджер.</param>
-        /// <param name="poolObject">Объект.</param>
-        /// <returns>Статус успешности добавления объекта в пул.</returns>
-        public static bool Release<TPoolObject>(string managerName, TPoolObject poolObject)
+        /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
+        /// <param name="managerName">Имя менеджера.</param>
+        /// <param name="poolObject">Возвращаемый объект.</param>
+        /// <returns>Возвращает <see langword="true"/>, если объект успешно возвращён в пул.</returns>
+        public static bool Release<TPoolObject>(string? managerName, TPoolObject poolObject)
         {
-            var result = PoolManagers.Search(x => x!.Name == managerName);
-            if (result != null)
+            if (poolObject == null)
             {
-                result.ReleaseObjectToPool(poolObject!);
-                return true;
+                return false;
             }
 
-            return false;
+            var manager = GetManager(managerName);
+            if (manager == null)
+            {
+                return false;
+            }
+
+            if (manager is ILotusPoolManager<TPoolObject> typedManager)
+            {
+                return typedManager.Release(poolObject);
+            }
+
+            return manager.ReleaseObjectToPool(poolObject);
+        }
+
+        /// <summary>
+        /// Освободить объект и положить его обратно в пул по умолчанию.
+        /// </summary>
+        /// <typeparam name="TPoolObject">Тип объекта пула.</typeparam>
+        /// <param name="poolObject">Возвращаемый объект.</param>
+        /// <returns>Возвращает <see langword="true"/>, если объект успешно возвращён в пул.</returns>
+        public static bool Release<TPoolObject>(TPoolObject poolObject)
+        {
+            return Release(DefaultName, poolObject);
         }
         #endregion
     }

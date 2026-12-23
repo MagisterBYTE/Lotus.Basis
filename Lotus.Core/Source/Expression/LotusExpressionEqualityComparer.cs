@@ -13,15 +13,20 @@ namespace Lotus.Core
     /// </summary>
     public sealed class ExpressionEqualityComparer : IEqualityComparer<Expression>
     {
+        #region Static fields
         /// <summary>
         /// Экземпляр компаратора по умолчанию.
         /// </summary>
         public static readonly ExpressionEqualityComparer Instance = new();
+        #endregion
 
+        #region Constructors
         private ExpressionEqualityComparer()
         {
         }
+        #endregion
 
+        #region Interface IEqualityComparer
         /// <inheritdoc />
         public bool Equals(Expression? x, Expression? y)
         {
@@ -43,7 +48,9 @@ namespace Lotus.Core
             ComputeHash(obj, ref hash, paramIndex);
             return hash.ToHashCode();
         }
+        #endregion
 
+        #region Equality methods
         private static bool AreEqual(
             Expression? x,
             Expression? y,
@@ -196,7 +203,9 @@ namespace Lotus.Core
             }
             return true;
         }
+        #endregion
 
+        #region Hash methods
         private static void ComputeHash(
             Expression? node,
             ref HashCode hash,
@@ -284,6 +293,7 @@ namespace Lotus.Core
                     break;
             }
         }
+        #endregion
     }
     /**@}*/
 }

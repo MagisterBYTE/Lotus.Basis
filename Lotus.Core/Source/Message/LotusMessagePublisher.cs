@@ -1,51 +1,183 @@
+using System;
+using System.Collections.Generic;
+
 namespace Lotus.Core
 {
     /** \addtogroup CoreMessage
-	*@{*/
+    *@{*/
     /// <summary>
-    ///  Определение интерфейса издателя сообщений.
+    /// Определение интерфейса издателя сообщений.
     /// </summary>
     public interface ILotusPublisher : ILotusNameable
     {
         /// <summary>
-        /// Регистрация подписки на обработку сообщений.
+        /// Регистрация подписки на обработку всех сообщений.
         /// </summary>
         /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
         void RegisterMessageHandler(ILotusMessageHandler messageHandler);
 
         /// <summary>
-        /// Отмена регистрации подписки на обработку сообщений.
+        /// Регистрация подписки на обработку сообщений с указанным именем.
+        /// </summary>
+        /// <param name="messageName">Имя сообщения.</param>
+        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        void RegisterMessageHandler(string messageName, ILotusMessageHandler messageHandler);
+
+        /// <summary>
+        /// Регистрация подписки на обработку сообщений с указанным идентификатором.
+        /// </summary>
+        /// <param name="messageId">Идентификатор сообщения.</param>
+        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        void RegisterMessageHandler(int messageId, ILotusMessageHandler messageHandler);
+
+        /// <summary>
+        /// Регистрация типизированного обработчика на все сообщения типа <typeparamref name="TData"/>.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void RegisterMessageHandler<TData>(ILotusMessageHandler<TData> messageHandler);
+
+        /// <summary>
+        /// Регистрация типизированного обработчика на сообщения с указанным именем.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageName">Имя сообщения.</param>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void RegisterMessageHandler<TData>(string messageName, ILotusMessageHandler<TData> messageHandler);
+
+        /// <summary>
+        /// Регистрация типизированного обработчика на сообщения с указанным идентификатором.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageId">Идентификатор сообщения.</param>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void RegisterMessageHandler<TData>(int messageId, ILotusMessageHandler<TData> messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации подписки на обработку всех сообщений.
         /// </summary>
         /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
         void UnRegisterMessageHandler(ILotusMessageHandler messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации подписки на обработку сообщений с указанным именем.
+        /// </summary>
+        /// <param name="messageName">Имя сообщения.</param>
+        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        void UnRegisterMessageHandler(string messageName, ILotusMessageHandler messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации подписки на обработку сообщений с указанным идентификатором.
+        /// </summary>
+        /// <param name="messageId">Идентификатор сообщения.</param>
+        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        void UnRegisterMessageHandler(int messageId, ILotusMessageHandler messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации типизированного обработчика.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void UnRegisterMessageHandler<TData>(ILotusMessageHandler<TData> messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации типизированного обработчика для указанного имени сообщения.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageName">Имя сообщения.</param>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void UnRegisterMessageHandler<TData>(string messageName, ILotusMessageHandler<TData> messageHandler);
+
+        /// <summary>
+        /// Отмена регистрации типизированного обработчика для указанного идентификатора сообщения.
+        /// </summary>
+        /// <typeparam name="TData">Тип данных сообщения.</typeparam>
+        /// <param name="messageId">Идентификатор сообщения.</param>
+        /// <param name="messageHandler">Типизированный обработчик.</param>
+        void UnRegisterMessageHandler<TData>(int messageId, ILotusMessageHandler<TData> messageHandler);
     }
 
     /// <summary>
-    /// Издателя сообщения.
+    /// Издатель сообщений.
     /// </summary>
     /// <remarks>
-    /// Реализация издателя сообщений который хранит все обработчики сообщений и обеспечивает
-    /// посылку сообщений.
-    /// Методы издателя нужно вызывать вручную в соответствующих местах
+    /// Реализация издателя сообщений, который хранит обработчики (глобальные, по имени, по идентификатору и типизированные)
+    /// и обеспечивает потокобезопасную постановку в очередь и рассылку сообщений без утечек памяти.
     /// </remarks>
-    public class CPublisher : ILotusPublisher
+    public class Publisher : ILotusPublisher
     {
+        #region Inner types
+        private readonly struct SubscriptionCommand
+        {
+            public readonly bool IsAdd;
+            public readonly string? NameKey;
+            public readonly int? IdKey;
+            public readonly ILotusMessageHandler Handler;
+
+            public SubscriptionCommand(bool isAdd, string? nameKey, int? idKey, ILotusMessageHandler handler)
+            {
+                IsAdd = isAdd;
+                NameKey = nameKey;
+                IdKey = idKey;
+                Handler = handler;
+            }
+        }
+
+        private interface ITypedPoolHolder
+        {
+            void Clear();
+        }
+
+        private sealed class TypedPoolHolder<TData> : ITypedPoolHolder
+        {
+            public readonly PoolManager<MessageArgs<TData>> Pool;
+
+            public TypedPoolHolder(int initialCapacity)
+            {
+                Pool = new PoolManager<MessageArgs<TData>>(initialCapacity, () =>
+                {
+                    var item = new MessageArgs<TData>(true);
+                    return item;
+                });
+            }
+
+            public MessageArgs<TData> Take()
+            {
+                var item = Pool.Take();
+                item.OwnerPool = Pool;
+                return item;
+            }
+
+            public void Clear()
+            {
+                Pool.Clear();
+            }
+        }
+        #endregion
+
         #region Static methods
         /// <summary>
         /// Конструирование объекта базового класса для определения аргумента сообщения.
         /// </summary>
         /// <returns>Объект.</returns>
-        public static CMessageArgs ConstructorMessageArgs()
+        public static MessageArgs ConstructorMessageArgs()
         {
-            return new CMessageArgs(true);
+            return new MessageArgs(true);
         }
         #endregion
 
         #region Fields
         protected internal string _name;
-        protected internal PoolManager<CMessageArgs> _messageArgsPools;
-        protected internal ListArray<ILotusMessageHandler> _messageHandlers;
-        protected internal QueueArray<CMessageArgs> _queueMessages;
+        protected internal readonly PoolManager<MessageArgs> _messageArgsPools;
+        protected internal readonly Dictionary<Type, object> _typedPools;
+        protected internal readonly ListArray<ILotusMessageHandler> _globalHandlers;
+        protected internal readonly Dictionary<string, ListArray<ILotusMessageHandler>> _namedHandlers;
+        protected internal readonly Dictionary<int, ListArray<ILotusMessageHandler>> _idHandlers;
+        protected internal readonly QueueArray<MessageArgs> _queueMessages;
+
+        private readonly object _syncRoot = new();
+        private readonly List<SubscriptionCommand> _pendingCommands = new();
+        private bool _isDispatching;
         #endregion
 
         #region Properties
@@ -55,29 +187,29 @@ namespace Lotus.Core
         public string Name
         {
             get { return _name; }
-            set { _name = value; }
+            set { _name = value ?? string.Empty; }
         }
 
         /// <summary>
-        /// Пул объектов типа оболочки для хранения аргументов сообщения.
+        /// Пул объектов базового типа аргументов сообщения.
         /// </summary>
-        public PoolManager<CMessageArgs> MessageArgsPools
+        public PoolManager<MessageArgs> MessageArgsPools
         {
             get { return _messageArgsPools; }
         }
 
         /// <summary>
-        /// Список обработчиков сообщений.
+        /// Список глобальных обработчиков, получающих все сообщения.
         /// </summary>
         public ListArray<ILotusMessageHandler> MessageHandlers
         {
-            get { return _messageHandlers; }
+            get { return _globalHandlers; }
         }
 
         /// <summary>
         /// Очередь сообщений.
         /// </summary>
-        public QueueArray<CMessageArgs> QueueMessages
+        public QueueArray<MessageArgs> QueueMessages
         {
             get { return _queueMessages; }
         }
@@ -87,7 +219,7 @@ namespace Lotus.Core
         /// <summary>
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
         /// </summary>
-        public CPublisher()
+        public Publisher()
             : this(string.Empty)
         {
         }
@@ -96,116 +228,519 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="name">Имя издателя.</param>
-        public CPublisher(string name)
+        public Publisher(string name)
         {
-            _name = name;
-            _messageArgsPools = new PoolManager<CMessageArgs>(100, ConstructorMessageArgs);
-            _messageHandlers = new ListArray<ILotusMessageHandler>(10);
-            _queueMessages = new QueueArray<CMessageArgs>(100);
+            _name = name ?? string.Empty;
+            _messageArgsPools = new PoolManager<MessageArgs>(100, () =>
+            {
+                var args = new MessageArgs(true);
+                return args;
+            });
+            _typedPools = new Dictionary<Type, object>();
+            _globalHandlers = new ListArray<ILotusMessageHandler>(16);
+            _namedHandlers = new Dictionary<string, ListArray<ILotusMessageHandler>>(StringComparer.Ordinal);
+            _idHandlers = new Dictionary<int, ListArray<ILotusMessageHandler>>();
+            _queueMessages = new QueueArray<MessageArgs>(100);
         }
         #endregion
 
         #region ILotusPublisher methods
-        /// <summary>
-        /// Регистрация подписки на обработку сообщений.
-        /// </summary>
-        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        /// <inheritdoc/>
         public virtual void RegisterMessageHandler(ILotusMessageHandler messageHandler)
         {
-            if (_messageHandlers.Contains(messageHandler) == false)
+            if (messageHandler == null) return;
+
+            lock (_syncRoot)
             {
-                _messageHandlers.Add(in messageHandler);
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(true, null, null, messageHandler));
+                    return;
+                }
+
+                AddGlobalHandlerInternal(messageHandler);
             }
         }
 
-        /// <summary>
-        /// Отмена регистрации подписки на обработку сообщений.
-        /// </summary>
-        /// <param name="messageHandler">Интерфейс для обработки сообщений.</param>
+        /// <inheritdoc/>
+        public virtual void RegisterMessageHandler(string messageName, ILotusMessageHandler messageHandler)
+        {
+            if (string.IsNullOrEmpty(messageName) || messageHandler == null) return;
+
+            lock (_syncRoot)
+            {
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(true, messageName, null, messageHandler));
+                    return;
+                }
+
+                AddNamedHandlerInternal(messageName, messageHandler);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void RegisterMessageHandler(int messageId, ILotusMessageHandler messageHandler)
+        {
+            if (messageHandler == null) return;
+
+            lock (_syncRoot)
+            {
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(true, null, messageId, messageHandler));
+                    return;
+                }
+
+                AddIdHandlerInternal(messageId, messageHandler);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void RegisterMessageHandler<TData>(ILotusMessageHandler<TData> messageHandler)
+        {
+            if (messageHandler == null) return;
+            RegisterMessageHandler(new TypedMessageHandlerAdapter<TData>(messageHandler));
+        }
+
+        /// <inheritdoc/>
+        public virtual void RegisterMessageHandler<TData>(string messageName, ILotusMessageHandler<TData> messageHandler)
+        {
+            if (string.IsNullOrEmpty(messageName) || messageHandler == null) return;
+            RegisterMessageHandler(messageName, new TypedMessageHandlerAdapter<TData>(messageHandler));
+        }
+
+        /// <inheritdoc/>
+        public virtual void RegisterMessageHandler<TData>(int messageId, ILotusMessageHandler<TData> messageHandler)
+        {
+            if (messageHandler == null) return;
+            RegisterMessageHandler(messageId, new TypedMessageHandlerAdapter<TData>(messageHandler));
+        }
+
+        /// <inheritdoc/>
         public virtual void UnRegisterMessageHandler(ILotusMessageHandler messageHandler)
         {
-            _messageHandlers.Remove(in messageHandler);
+            if (messageHandler == null) return;
+
+            lock (_syncRoot)
+            {
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(false, null, null, messageHandler));
+                    return;
+                }
+
+                RemoveGlobalHandlerInternal(messageHandler);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void UnRegisterMessageHandler(string messageName, ILotusMessageHandler messageHandler)
+        {
+            if (string.IsNullOrEmpty(messageName) || messageHandler == null) return;
+
+            lock (_syncRoot)
+            {
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(false, messageName, null, messageHandler));
+                    return;
+                }
+
+                RemoveNamedHandlerInternal(messageName, messageHandler);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void UnRegisterMessageHandler(int messageId, ILotusMessageHandler messageHandler)
+        {
+            if (messageHandler == null) return;
+
+            lock (_syncRoot)
+            {
+                if (_isDispatching)
+                {
+                    _pendingCommands.Add(new SubscriptionCommand(false, null, messageId, messageHandler));
+                    return;
+                }
+
+                RemoveIdHandlerInternal(messageId, messageHandler);
+            }
+        }
+
+        /// <inheritdoc/>
+        public virtual void UnRegisterMessageHandler<TData>(ILotusMessageHandler<TData> messageHandler)
+        {
+            if (messageHandler == null) return;
+            UnRegisterMessageHandler(new TypedMessageHandlerAdapter<TData>(messageHandler));
+        }
+
+        /// <inheritdoc/>
+        public virtual void UnRegisterMessageHandler<TData>(string messageName, ILotusMessageHandler<TData> messageHandler)
+        {
+            if (string.IsNullOrEmpty(messageName) || messageHandler == null) return;
+            UnRegisterMessageHandler(messageName, new TypedMessageHandlerAdapter<TData>(messageHandler));
+        }
+
+        /// <inheritdoc/>
+        public virtual void UnRegisterMessageHandler<TData>(int messageId, ILotusMessageHandler<TData> messageHandler)
+        {
+            if (messageHandler == null) return;
+            UnRegisterMessageHandler(messageId, new TypedMessageHandlerAdapter<TData>(messageHandler));
         }
         #endregion
 
         #region Main methods
         /// <summary>
-        /// Обработка сообщений.
+        /// Обработка накопленных в очереди сообщений.
         /// </summary>
+        /// <remarks>
+        /// Обрабатывает только сообщения, присутствовавшие в очереди на момент старта вызова,
+        /// предотвращая зацикливание при отправке новых сообщений из обработчиков.
+        /// Также гарантированно возвращает объекты из пула даже при отсутствии подписчиков.
+        /// </remarks>
         public void OnUpdate()
         {
-            // Если у нас есть обработчики и сообщения
-            if (_messageHandlers.Count > 0 && _queueMessages.Count > 0)
+            int countToProcess;
+            lock (_syncRoot)
             {
-                // Перебираем все сообщения
-                while (_queueMessages.Count != 0)
+                countToProcess = _queueMessages.Count;
+                if (countToProcess == 0)
                 {
-                    // Выталкиваем сообщения
-                    var message = _queueMessages.Dequeue()!;
+                    return;
+                }
+                _isDispatching = true;
+            }
 
-                    for (var i = 0; i < _messageHandlers.Count; i++)
+            try
+            {
+                for (var msgIndex = 0; msgIndex < countToProcess; msgIndex++)
+                {
+                    MessageArgs? message;
+                    lock (_syncRoot)
                     {
-                        var code = _messageHandlers[i].OnMessageHandler(message);
-
-                        // Сообщение почему-то обработано с отрицательным результатом 
-                        if (code == XMessageHandlerResultCode.NEGATIVE_RESULT)
+                        if (_queueMessages.Count == 0)
                         {
-#if UNITY_2017_1_OR_NEWER
-							UnityEngine.Debug.LogWarning(message.ToString());
-#else
-                            XLogger.LogWarning(message.ToString());
-#endif
+                            break;
                         }
+                        message = _queueMessages.Dequeue();
                     }
 
-                    // Если объект был из пула
-                    if (message.IsPoolObject)
+                    if (message == null)
                     {
-                        _messageArgsPools.Release(message);
+                        continue;
+                    }
+
+                    DispatchSingleMessage(message);
+
+                    // Возвращаем объект в пул-владелец даже если не было ни одного подписчика
+                    lock (_syncRoot)
+                    {
+                        message.ReleaseToOwnerPool();
                     }
                 }
+            }
+            finally
+            {
+                lock (_syncRoot)
+                {
+                    _isDispatching = false;
+                    ApplyPendingCommands();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Очистка очереди сообщений, всех подписок и пулов.
+        /// </summary>
+        public void Clear()
+        {
+            lock (_syncRoot)
+            {
+                while (_queueMessages.Count > 0)
+                {
+                    var msg = _queueMessages.Dequeue();
+                    msg?.ReleaseToOwnerPool();
+                }
+
+                _pendingCommands.Clear();
+                _globalHandlers.Clear();
+                _namedHandlers.Clear();
+                _idHandlers.Clear();
+                _messageArgsPools.Clear();
+
+                foreach (var holder in _typedPools.Values)
+                {
+                    if (holder is ITypedPoolHolder poolHolder)
+                    {
+                        poolHolder.Clear();
+                    }
+                }
+                _typedPools.Clear();
             }
         }
         #endregion
 
         #region Send methods
         /// <summary>
-        /// Послать сообщения.
+        /// Послать готовый объект аргументов сообщения.
         /// </summary>
         /// <param name="message">Аргументы сообщения.</param>
-        public void SendMessage(CMessageArgs message)
+        public void SendMessage(MessageArgs message)
         {
-            _queueMessages.Enqueue(message);
+            if (message == null) return;
+
+            lock (_syncRoot)
+            {
+                _queueMessages.Enqueue(message);
+            }
         }
 
         /// <summary>
-        /// Послать сообщения.
+        /// Послать сообщение по имени.
         /// </summary>
         /// <param name="name">Имя сообщения.</param>
         /// <param name="data">Данные сообщения.</param>
         /// <param name="sender">Источник сообщения.</param>
-        public void SendMessage(string name, object data, object sender)
+        public void SendMessage(string name, object? data = null, object? sender = null)
         {
-            var message = _messageArgsPools.Take();
-            message.Name = name;
-            message.Data = data;
-            message.Sender = sender;
-            _queueMessages.Enqueue(message);
+            lock (_syncRoot)
+            {
+                var message = TakeBaseMessageArgs();
+                message.Name = name;
+                message.Data = data;
+                message.Sender = sender;
+                _queueMessages.Enqueue(message);
+            }
         }
 
         /// <summary>
-        /// Послать сообщения.
+        /// Послать сообщение по идентификатору.
         /// </summary>
         /// <param name="id">Уникальный идентификатор сообщения.</param>
         /// <param name="data">Данные сообщения.</param>
         /// <param name="sender">Источник сообщения.</param>
-        public void SendMessage(int id, object data, object sender)
+        public void SendMessage(int id, object? data = null, object? sender = null)
+        {
+            lock (_syncRoot)
+            {
+                var message = TakeBaseMessageArgs();
+                message.Id = id;
+                message.Data = data;
+                message.Sender = sender;
+                _queueMessages.Enqueue(message);
+            }
+        }
+
+        /// <summary>
+        /// Послать типизированное сообщение по имени без боксинга значимых типов.
+        /// </summary>
+        /// <typeparam name="TData">Тип полезных данных сообщения.</typeparam>
+        /// <param name="name">Имя сообщения.</param>
+        /// <param name="data">Типизированные данные сообщения.</param>
+        /// <param name="sender">Источник сообщения.</param>
+        public void SendMessage<TData>(string name, TData? data, object? sender = null)
+        {
+            lock (_syncRoot)
+            {
+                var message = TakeTypedMessageArgs<TData>();
+                message.Name = name;
+                message.TypedData = data;
+                message.Sender = sender;
+                _queueMessages.Enqueue(message);
+            }
+        }
+
+        /// <summary>
+        /// Послать типизированное сообщение по идентификатору без боксинга значимых типов.
+        /// </summary>
+        /// <typeparam name="TData">Тип полезных данных сообщения.</typeparam>
+        /// <param name="id">Уникальный идентификатор сообщения.</param>
+        /// <param name="data">Типизированные данные сообщения.</param>
+        /// <param name="sender">Источник сообщения.</param>
+        public void SendMessage<TData>(int id, TData? data, object? sender = null)
+        {
+            lock (_syncRoot)
+            {
+                var message = TakeTypedMessageArgs<TData>();
+                message.Id = id;
+                message.TypedData = data;
+                message.Sender = sender;
+                _queueMessages.Enqueue(message);
+            }
+        }
+        #endregion
+
+        #region Private helpers
+        private MessageArgs TakeBaseMessageArgs()
         {
             var message = _messageArgsPools.Take();
-            message.Id = id;
-            message.Data = data;
-            message.Sender = sender;
-            _queueMessages.Enqueue(message);
+            message.OwnerPool = _messageArgsPools;
+            return message;
+        }
+
+        private MessageArgs<TData> TakeTypedMessageArgs<TData>()
+        {
+            var type = typeof(TData);
+            if (!_typedPools.TryGetValue(type, out var holderObj) || holderObj is not TypedPoolHolder<TData> holder)
+            {
+                holder = new TypedPoolHolder<TData>(32);
+                _typedPools[type] = holder;
+            }
+
+            return holder.Take();
+        }
+
+        private void DispatchSingleMessage(MessageArgs message)
+        {
+            // 1. Обработчики по имени
+            if (!string.IsNullOrEmpty(message.Name) &&
+                _namedHandlers.TryGetValue(message.Name, out var namedList) &&
+                namedList.Count > 0)
+            {
+                if (InvokeHandlerList(namedList, message))
+                {
+                    return;
+                }
+            }
+
+            // 2. Обработчики по идентификатору
+            if (message.Id != 0 &&
+                _idHandlers.TryGetValue(message.Id, out var idList) &&
+                idList.Count > 0)
+            {
+                if (InvokeHandlerList(idList, message))
+                {
+                    return;
+                }
+            }
+
+            // 3. Глобальные обработчики
+            if (_globalHandlers.Count > 0)
+            {
+                InvokeHandlerList(_globalHandlers, message);
+            }
+        }
+
+        private static bool InvokeHandlerList(ListArray<ILotusMessageHandler> handlers, MessageArgs message)
+        {
+            for (var i = 0; i < handlers.Count; i++)
+            {
+                var code = handlers[i].OnMessageHandler(message);
+
+                if (code == XMessageHandlerResultCode.NEGATIVE_RESULT)
+                {
+#if UNITY_2017_1_OR_NEWER
+                    UnityEngine.Debug.LogWarning(message.ToString());
+#else
+                    XLogger.LogWarning(message.ToString());
+#endif
+                }
+                else if (code == XMessageHandlerResultCode.CONSUMED)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void AddGlobalHandlerInternal(ILotusMessageHandler handler)
+        {
+            if (!_globalHandlers.Contains(handler))
+            {
+                _globalHandlers.Add(in handler);
+            }
+        }
+
+        private void RemoveGlobalHandlerInternal(ILotusMessageHandler handler)
+        {
+            _globalHandlers.Remove(in handler);
+        }
+
+        private void AddNamedHandlerInternal(string name, ILotusMessageHandler handler)
+        {
+            if (!_namedHandlers.TryGetValue(name, out var list))
+            {
+                list = new ListArray<ILotusMessageHandler>(4);
+                _namedHandlers[name] = list;
+            }
+
+            if (!list.Contains(handler))
+            {
+                list.Add(in handler);
+            }
+        }
+
+        private void RemoveNamedHandlerInternal(string name, ILotusMessageHandler handler)
+        {
+            if (_namedHandlers.TryGetValue(name, out var list))
+            {
+                list.Remove(in handler);
+                if (list.Count == 0)
+                {
+                    _namedHandlers.Remove(name);
+                }
+            }
+        }
+
+        private void AddIdHandlerInternal(int id, ILotusMessageHandler handler)
+        {
+            if (!_idHandlers.TryGetValue(id, out var list))
+            {
+                list = new ListArray<ILotusMessageHandler>(4);
+                _idHandlers[id] = list;
+            }
+
+            if (!list.Contains(handler))
+            {
+                list.Add(in handler);
+            }
+        }
+
+        private void RemoveIdHandlerInternal(int id, ILotusMessageHandler handler)
+        {
+            if (_idHandlers.TryGetValue(id, out var list))
+            {
+                list.Remove(in handler);
+                if (list.Count == 0)
+                {
+                    _idHandlers.Remove(id);
+                }
+            }
+        }
+
+        private void ApplyPendingCommands()
+        {
+            if (_pendingCommands.Count == 0)
+            {
+                return;
+            }
+
+            for (var i = 0; i < _pendingCommands.Count; i++)
+            {
+                var cmd = _pendingCommands[i];
+                if (cmd.IsAdd)
+                {
+                    if (cmd.NameKey != null)
+                        AddNamedHandlerInternal(cmd.NameKey, cmd.Handler);
+                    else if (cmd.IdKey.HasValue)
+                        AddIdHandlerInternal(cmd.IdKey.Value, cmd.Handler);
+                    else
+                        AddGlobalHandlerInternal(cmd.Handler);
+                }
+                else
+                {
+                    if (cmd.NameKey != null)
+                        RemoveNamedHandlerInternal(cmd.NameKey, cmd.Handler);
+                    else if (cmd.IdKey.HasValue)
+                        RemoveIdHandlerInternal(cmd.IdKey.Value, cmd.Handler);
+                    else
+                        RemoveGlobalHandlerInternal(cmd.Handler);
+                }
+            }
+
+            _pendingCommands.Clear();
         }
         #endregion
     }

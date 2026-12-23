@@ -14,8 +14,11 @@ namespace Lotus.Core
     /// </summary>
     public static class XCompiledExpressionsOptions
     {
+        #region Static fields
         private static int _maxCacheCapacity = 1024;
+        #endregion
 
+        #region Static properties
         /// <summary>
         /// Максимальный размер кэша на каждую пару типов <c>(TIn, TOut)</c>.
         /// По умолчанию: 1024. Минимальное значение: 16.
@@ -32,6 +35,7 @@ namespace Lotus.Core
         /// По умолчанию выбирается автоматически на основе <see cref="RuntimeFeature.IsDynamicCodeSupported"/>.
         /// </summary>
         public static bool PreferInterpretation { get; set; } = !RuntimeFeature.IsDynamicCodeSupported;
+        #endregion
     }
 
     /// <summary>
@@ -42,43 +46,53 @@ namespace Lotus.Core
     /// <typeparam name="TOut">Тип выходного параметра.</typeparam>
     public static class XCompiledExpressions<TIn, TOut>
     {
+        #region Inner types
         private sealed class CacheEntry(Func<TIn, TOut> compiled)
         {
+            #region Fields
             public readonly Func<TIn, TOut> Compiled = compiled;
             public long LastAccessTicks = Environment.TickCount64;
+            #endregion
         }
+        #endregion
 
-        private static readonly ConcurrentDictionary<Expression<Func<TIn, TOut>>, CacheEntry> Cache =
+        #region Static fields
+        private static readonly ConcurrentDictionary<Expression<Func<TIn, TOut>>, CacheEntry> _cache =
             new(ExpressionEqualityComparer.Instance);
 
         private static int _evictionLock;
+        #endregion
 
+        #region Static properties
         /// <summary>
         /// Текущее количество закэшированных делегатов для данной пары типов.
         /// </summary>
-        public static int Count => Cache.Count;
+        public static int Count => _cache.Count;
+        #endregion
 
+        #region Static methods
         /// <summary>
         /// Скомпилировать дерево выражений или получить закэшированный делегат.
         /// </summary>
         /// <param name="expression">Дерево выражений.</param>
         /// <returns>Скомпилированный функтор.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="expression"/> равен <see langword="null"/>.</exception>
         public static Func<TIn, TOut> AsFunc(Expression<Func<TIn, TOut>> expression)
         {
             ArgumentNullException.ThrowIfNull(expression);
 
-            if (Cache.TryGetValue(expression, out var existing))
+            if (_cache.TryGetValue(expression, out var existing))
             {
                 existing.LastAccessTicks = Environment.TickCount64;
                 return existing.Compiled;
             }
 
-            if (Cache.Count >= XCompiledExpressionsOptions.MaxCacheCapacity)
+            if (_cache.Count >= XCompiledExpressionsOptions.MaxCacheCapacity)
             {
                 EvictOldestEntries();
             }
 
-            var entry = Cache.GetOrAdd(
+            var entry = _cache.GetOrAdd(
                 expression,
                 static expr => new CacheEntry(expr.Compile(XCompiledExpressionsOptions.PreferInterpretation)));
 
@@ -91,7 +105,7 @@ namespace Lotus.Core
         /// </summary>
         public static void Clear()
         {
-            Cache.Clear();
+            _cache.Clear();
         }
 
         private static void EvictOldestEntries()
@@ -102,14 +116,14 @@ namespace Lotus.Core
             try
             {
                 var capacity = XCompiledExpressionsOptions.MaxCacheCapacity;
-                if (Cache.Count < capacity)
+                if (_cache.Count < capacity)
                     return;
 
-                // Вытесняем 25% самых давно не используемых записей (approximate LRU)
+                // Вытесняем 25% самых давно не используемых записей (approximate LRU).
                 var targetEvictCount = Math.Max(1, capacity / 4);
-                var snapshot = new List<KeyValuePair<Expression<Func<TIn, TOut>>, long>>(Cache.Count);
+                var snapshot = new List<KeyValuePair<Expression<Func<TIn, TOut>>, long>>(_cache.Count);
 
-                foreach (var kvp in Cache)
+                foreach (var kvp in _cache)
                 {
                     snapshot.Add(new KeyValuePair<Expression<Func<TIn, TOut>>, long>(kvp.Key, kvp.Value.LastAccessTicks));
                 }
@@ -119,7 +133,7 @@ namespace Lotus.Core
                 var limit = Math.Min(targetEvictCount, snapshot.Count);
                 for (var i = 0; i < limit; i++)
                 {
-                    Cache.TryRemove(snapshot[i].Key, out _);
+                    _cache.TryRemove(snapshot[i].Key, out _);
                 }
             }
             finally
@@ -127,6 +141,7 @@ namespace Lotus.Core
                 Volatile.Write(ref _evictionLock, 0);
             }
         }
+        #endregion
     }
     /**@}*/
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq.Expressions;
 
 namespace Lotus.Core
@@ -15,6 +14,31 @@ namespace Lotus.Core
     /// </summary>
     public static class XExpressionExtension
     {
+        #region Inner types
+        private sealed class ParameterSubstitutionVisitor(
+            ParameterExpression targetParameter,
+            Expression replacement) : ExpressionVisitor
+        {
+            #region Static methods
+            public static Expression Substitute(
+                Expression body,
+                ParameterExpression targetParameter,
+                Expression replacement)
+            {
+                return new ParameterSubstitutionVisitor(targetParameter, replacement).Visit(body);
+            }
+            #endregion
+
+            #region Main methods
+            protected override Expression VisitParameter(ParameterExpression node)
+            {
+                return ReferenceEquals(node, targetParameter) ? replacement : base.VisitParameter(node);
+            }
+            #endregion
+        }
+        #endregion
+
+        #region Static methods
         /// <summary>
         /// Скомпилировать дерево выражений или получить закэшированный делегат.
         /// </summary>
@@ -22,13 +46,14 @@ namespace Lotus.Core
         /// <typeparam name="TOut">Тип выходного параметра.</typeparam>
         /// <param name="expression">Выражение.</param>
         /// <returns>Функтор.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="expression"/> равен <see langword="null"/>.</exception>
         public static Func<TIn, TOut> AsFunc<TIn, TOut>(this Expression<Func<TIn, TOut>> expression)
         {
             return XCompiledExpressions<TIn, TOut>.AsFunc(expression);
         }
 
         /// <summary>
-        /// Композиция деревьев выражений без использования <see cref="Expression.Invoke"/>
+        /// Композиция деревьев выражений без использования <c>Expression.Invoke</c>
         /// (полностью совместимо с EF Core и другими LINQ-провайдерами).
         /// </summary>
         /// <typeparam name="TSource">Тип источника.</typeparam>
@@ -37,6 +62,7 @@ namespace Lotus.Core
         /// <param name="source">Исходное выражение, применяемое к <typeparamref name="TSource"/>.</param>
         /// <param name="mapFrom">Выражение проекции из <typeparamref name="TDestination"/> в <typeparamref name="TSource"/>.</param>
         /// <returns>Новое выражение от <typeparamref name="TDestination"/>.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="source"/> или <paramref name="mapFrom"/> равен <see langword="null"/>.</exception>
         public static Expression<Func<TDestination, TReturn>> From<TSource, TDestination, TReturn>(
             this Expression<Func<TSource, TReturn>> source,
             Expression<Func<TDestination, TSource>> mapFrom)
@@ -61,6 +87,8 @@ namespace Lotus.Core
         /// <param name="parameter">Параметр выражения.</param>
         /// <param name="propertyPath">Путь/имя свойства или поля.</param>
         /// <returns>Выражение доступа к члену типа.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="parameter"/> равен <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Выбрасывается, если <paramref name="propertyPath"/> пуст или не содержит ни одного валидного сегмента.</exception>
         public static MemberExpression GetPropertyExpression(this ParameterExpression parameter, string propertyPath)
         {
             ArgumentNullException.ThrowIfNull(parameter);
@@ -94,7 +122,9 @@ namespace Lotus.Core
             }
 
             if (!hasSegments)
-                throw new ArgumentException("Путь к свойству не содержит ни одного валидного сегмента.", nameof(propertyPath));
+                throw new ArgumentException(
+                    $"The property path <{propertyPath}> does not contain any valid segment. Code: XExpressionExtension.GetPropertyExpression.NoValidSegments.",
+                    nameof(propertyPath));
 
             return (MemberExpression)current;
         }
@@ -105,13 +135,17 @@ namespace Lotus.Core
         /// <param name="parameter">Параметр выражения.</param>
         /// <param name="propertiesName">Список имён свойств или полей.</param>
         /// <returns>Выражение доступа к члену типа.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="parameter"/> или <paramref name="propertiesName"/> равен <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Выбрасывается, если список имён свойств пуст или содержит пустой элемент.</exception>
         public static MemberExpression GetPropertyExpression(this ParameterExpression parameter, params string[] propertiesName)
         {
             ArgumentNullException.ThrowIfNull(parameter);
             ArgumentNullException.ThrowIfNull(propertiesName);
 
             if (propertiesName.Length == 0)
-                throw new ArgumentException("Список имён свойств не может быть пустым.", nameof(propertiesName));
+                throw new ArgumentException(
+                    "The list of property names cannot be empty. Code: XExpressionExtension.GetPropertyExpression.EmptyPropertyNames.",
+                    nameof(propertiesName));
 
             Expression current = parameter;
             for (var i = 0; i < propertiesName.Length; i++)
@@ -122,24 +156,7 @@ namespace Lotus.Core
 
             return (MemberExpression)current;
         }
-
-        private sealed class ParameterSubstitutionVisitor(
-            ParameterExpression targetParameter,
-            Expression replacement) : ExpressionVisitor
-        {
-            public static Expression Substitute(
-                Expression body,
-                ParameterExpression targetParameter,
-                Expression replacement)
-            {
-                return new ParameterSubstitutionVisitor(targetParameter, replacement).Visit(body);
-            }
-
-            protected override Expression VisitParameter(ParameterExpression node)
-            {
-                return ReferenceEquals(node, targetParameter) ? replacement : base.VisitParameter(node);
-            }
-        }
+        #endregion
     }
     /**@}*/
 }

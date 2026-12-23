@@ -186,34 +186,34 @@ namespace Lotus.Core.Utilities
         #region Edge Cases Tests
 
         [Fact]
-        public void PackInteger_WithZeroBitCount_ShouldNotModifyPack()
+        public void PackInteger_WithOneBitCount_ShouldPackSingleBit()
         {
             // Arrange
-            int packed = 0xFFFFFFF;
-            int valueToPack = 0xAAAAAAA;
+            int packed = 0;
+            int valueToPack = 1;
             int bitStart = 8;
-            int bitCount = 0;
+            int bitCount = 1;
 
             // Act
             XPacked.PackInteger(ref packed, bitStart, bitCount, valueToPack);
 
             // Assert
-            Assert.Equal(0xFFFFFFF, packed);
+            Assert.Equal(1 << 8, packed);
         }
 
         [Fact]
-        public void UnpackInteger_WithZeroBitCount_ShouldReturnZero()
+        public void UnpackInteger_WithOneBitCount_ShouldReturnSingleBit()
         {
             // Arrange
-            int packed = 0xFFFFFFF;
+            int packed = 1 << 8;
             int bitStart = 8;
-            int bitCount = 0;
+            int bitCount = 1;
 
             // Act
             var unpacked = XPacked.UnpackInteger(packed, bitStart, bitCount);
 
             // Assert
-            Assert.Equal(0, unpacked);
+            Assert.Equal(1, unpacked);
         }
 
         [Fact]

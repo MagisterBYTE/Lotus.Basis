@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 
 namespace Lotus.Core
 {
@@ -76,29 +77,44 @@ namespace Lotus.Core
         public string Text { get; set; }
 
         /// <summary>
-        /// Имя метода в котором произошел вызов.
+        /// Имя метода, в котором произошел вызов.
         /// </summary>
         public string MemberName { get; set; }
 
         /// <summary>
-        /// Полный путь к файлу где произошел вызов.
+        /// Полный путь к файлу, где произошел вызов.
         /// </summary>
         public string FilePath { get; set; }
 
         /// <summary>
-        /// Номер строки в файле где произошел вызов.
+        /// Номер строки в файле, где произошел вызов.
         /// </summary>
         public int LineNumber { get; set; }
 
         /// <summary>
-        /// Время сообщения.
+        /// Время сообщения (в секундах от старта или пользовательское).
         /// </summary>
         public float Time { get; set; }
+
+        /// <summary>
+        /// Дата и время создания сообщения.
+        /// </summary>
+        public DateTime Timestamp { get; set; }
 
         /// <summary>
         /// Тип сообщения.
         /// </summary>
         public TLogType Type { get; set; }
+
+        /// <summary>
+        /// Связанное исключение (если применимо).
+        /// </summary>
+        public Exception Exception { get; set; }
+
+        /// <summary>
+        /// Стек вызовов (если применимо).
+        /// </summary>
+        public string StackTrace { get; set; }
         #endregion
 
         #region Properties
@@ -107,24 +123,66 @@ namespace Lotus.Core
         /// </summary>
         public string TraceShort
         {
-            get { return MemberName + " [" + Path.GetFileNameWithoutExtension(FilePath) + ":" + LineNumber.ToString() + "]"; }
+            get
+            {
+                var hasMember = !string.IsNullOrEmpty(MemberName);
+                var fileName = string.IsNullOrEmpty(FilePath) ? string.Empty : Path.GetFileNameWithoutExtension(FilePath);
+                var hasFile = !string.IsNullOrEmpty(fileName);
+
+                if (!hasMember && !hasFile)
+                {
+                    return string.Empty;
+                }
+
+                if (!hasFile)
+                {
+                    return MemberName;
+                }
+
+                if (LineNumber > 0)
+                {
+                    return hasMember
+                        ? $"{MemberName} [{fileName}:{LineNumber}]"
+                        : $"[{fileName}:{LineNumber}]";
+                }
+
+                return hasMember
+                    ? $"{MemberName} [{fileName}]"
+                    : $"[{fileName}]";
+            }
         }
         #endregion
 
         #region Constructors
         /// <summary>
+        /// Конструктор по умолчанию.
+        /// </summary>
+        public LogMessage()
+        {
+            Module = string.Empty;
+            Text = string.Empty;
+            MemberName = string.Empty;
+            FilePath = string.Empty;
+            LineNumber = 0;
+            Time = GetCurrentTime();
+            Timestamp = DateTime.Now;
+            Type = TLogType.Info;
+        }
+
+        /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
-        /// <param name="text">Имя сообщения.</param>
+        /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
         public LogMessage(string text, TLogType type)
         {
             Module = string.Empty;
-            Text = text;
+            Text = text ?? string.Empty;
             MemberName = string.Empty;
             FilePath = string.Empty;
             LineNumber = 0;
-            Time = 0;
+            Time = GetCurrentTime();
+            Timestamp = DateTime.Now;
             Type = type;
         }
 
@@ -132,16 +190,17 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="module">Имя модуля/подсистемы.</param>
-        /// <param name="text">Имя сообщения.</param>
+        /// <param name="text">Текст сообщения.</param>
         /// <param name="type">Тип сообщения.</param>
         public LogMessage(string module, string text, TLogType type)
         {
-            Module = module;
-            Text = text;
+            Module = module ?? string.Empty;
+            Text = text ?? string.Empty;
             MemberName = string.Empty;
             FilePath = string.Empty;
             LineNumber = 0;
-            Time = 0;
+            Time = GetCurrentTime();
+            Timestamp = DateTime.Now;
             Type = type;
         }
         #endregion
@@ -153,7 +212,12 @@ namespace Lotus.Core
         /// <param name="trace">Строка трассировки.</param>
         public void ParseTrace(string trace)
         {
-            var items = trace.Split(XCharHelper.SeparatorNewCarriageLine);
+            if (string.IsNullOrEmpty(trace))
+            {
+                return;
+            }
+
+            var items = trace.Split(XCharHelper.SeparatorNewCarriageLine, StringSplitOptions.RemoveEmptyEntries);
             if (items.Length > 0)
             {
                 Text = items[0];
@@ -163,71 +227,96 @@ namespace Lotus.Core
                     var data = items[1];
 
                     // Находим имя файла
-                    var indexFile = data.IndexOf("(at");
+                    var indexFile = data.IndexOf("(at", StringComparison.Ordinal);
                     if (indexFile > -1)
                     {
                         // Формируем имя метода
-                        MemberName = data.Remove(indexFile);
+                        var rawMember = data.Substring(0, indexFile).Trim();
+
+                        // Удаляем сигнатуру аргументов, если присутствует
+                        var indexParen = rawMember.IndexOf('(');
+                        if (indexParen > -1)
+                        {
+                            rawMember = rawMember.Substring(0, indexParen).Trim();
+                        }
 
                         // Находим последнюю точку
-                        var indexDot = MemberName.LastIndexOf('.');
-                        if (indexDot > -1)
+                        var indexDot = rawMember.LastIndexOf('.');
+                        MemberName = indexDot > -1 ? rawMember.Substring(indexDot + 1).Trim() : rawMember;
+
+                        // Формируем имя файла (пропускаем префикс "(at")
+                        var filePart = data.Substring(indexFile + 3).Trim();
+                        if (filePart.EndsWith(")", StringComparison.Ordinal))
                         {
-                            // Удаляем названия пространства имен
-                            MemberName = MemberName.Remove(0, indexDot);
+                            filePart = filePart.Substring(0, filePart.Length - 1).Trim();
                         }
 
-                        MemberName = MemberName.Trim();
-
-                        // Формируем имя файла
-                        FilePath = data.Remove(0, indexFile);
-
-                        // Удаляем префикс "(at"
-                        FilePath = FilePath.Remove(0, 3);
-
-                        // Находим двоеточие и удаляем до него
-                        var indexColon = FilePath.LastIndexOf(':');
+                        // Находим двоеточие и извлекаем номер строки
+                        var indexColon = filePart.LastIndexOf(':');
                         if (indexColon > -1)
                         {
-                            FilePath = FilePath.Remove(indexColon);
-                            FilePath = Path.GetFileNameWithoutExtension(FilePath);
+                            var lineStr = filePart.Substring(indexColon + 1).Trim();
+                            if (int.TryParse(lineStr, out var line))
+                            {
+                                LineNumber = line;
+                            }
+
+                            filePart = filePart.Substring(0, indexColon).Trim();
                         }
 
-                        FilePath = FilePath.Trim();
+                        FilePath = Path.GetFileNameWithoutExtension(filePart);
                     }
                 }
             }
         }
 
         /// <summary>
-        /// Разборка строки трассировки на компоненты.
+        /// Разборка полной трассировки стека на компоненты.
         /// </summary>
         /// <param name="trace">Строка трассировки.</param>
         public void ParseStackTrace(string trace)
         {
+            if (string.IsNullOrEmpty(trace))
+            {
+                return;
+            }
+
+            StackTrace = trace;
+
             // Получаем список строк трассировки
             var items = trace.Split(XCharHelper.SeparatorNewCarriageLine, StringSplitOptions.RemoveEmptyEntries);
-
-            if (items.Length > 1)
+            if (items.Length > 0)
             {
-                // Делаем обратный порядок чтобы получить правильную последовательность
+                // Делаем обратный порядок, чтобы получить последовательность от корня к месту вызова
                 Array.Reverse(items);
 
-                for (var i = 0; i < items.Length - 1; i++)
+                var memberBuilder = new StringBuilder();
+                var fileBuilder = new StringBuilder();
+
+                for (var i = 0; i < items.Length; i++)
                 {
                     var lineTrace = items[i];
+                    var extractedMember = ExtractMemberName(lineTrace);
+                    var extractedFile = ExtractFileName(lineTrace);
 
                     if (i == 0)
                     {
-                        MemberName = ExtractMemberName(lineTrace);
-                        FilePath = ExtractFileName(lineTrace);
+                        memberBuilder.Append(extractedMember);
+                        fileBuilder.Append(extractedFile);
                     }
                     else
                     {
-                        MemberName += XStringHelper.HierarchySpaces[i] + ExtractMemberName(lineTrace);
-                        FilePath += "\n" + ExtractFileName(lineTrace);
+                        var indent = (XStringHelper.HierarchySpaces != null && i < XStringHelper.HierarchySpaces.Length)
+                            ? XStringHelper.HierarchySpaces[i]
+                            : new string(' ', i * 2);
+
+                        memberBuilder.Append(indent).Append(extractedMember);
+                        fileBuilder.Append('\n').Append(extractedFile);
                     }
                 }
+
+                MemberName = memberBuilder.ToString();
+                FilePath = fileBuilder.ToString();
             }
         }
 
@@ -238,63 +327,113 @@ namespace Lotus.Core
         /// <returns>Имя метода.</returns>
         public string ExtractMemberName(string lineTrace)
         {
-            // Находим имя файла
-            var indexFile = lineTrace.LastIndexOf('(');
-            if (indexFile > -1)
+            if (string.IsNullOrEmpty(lineTrace))
             {
-                // Формируем имя метода
-                var memberName = lineTrace.Remove(indexFile);
-
-                // Находим последнюю точку
-                var indexDot = memberName.LastIndexOf('.');
-                if (indexDot > -1)
-                {
-                    // Удаляем названия пространства имен
-                    memberName = memberName.Remove(0, indexDot + 1);
-                }
-
-                // Удаляем все аргументы
-                var start = memberName.IndexOf('(');
-                var end = memberName.IndexOf(')');
-                if (end - start > 1)
-                {
-                    memberName = memberName.Remove(start + 1, end - start);
-                }
-
-                return memberName.Trim('\n', ' ');
+                return string.Empty;
             }
 
-            return "";
+            // Находим начало аргументов метода
+            var indexParen = lineTrace.IndexOf('(');
+            var memberName = indexParen > -1 ? lineTrace.Substring(0, indexParen) : lineTrace;
+
+            // Убираем возможный префикс "at " или "в "
+            memberName = memberName.Trim();
+            if (memberName.StartsWith("at ", StringComparison.Ordinal))
+            {
+                memberName = memberName.Substring(3).Trim();
+            }
+
+            // Находим последнюю точку перед именем метода
+            var indexDot = memberName.LastIndexOf('.');
+            if (indexDot > -1)
+            {
+                memberName = memberName.Substring(indexDot + 1);
+            }
+
+            return memberName.Trim('\n', '\r', ' ');
         }
 
         /// <summary>
-        /// Извлечь имя метода из строки трассировки.
+        /// Извлечь имя файла из строки трассировки.
         /// </summary>
         /// <param name="lineTrace">Строка трассировки.</param>
-        /// <returns>Имя метода.</returns>
+        /// <returns>Имя файла.</returns>
         public string ExtractFileName(string lineTrace)
         {
-            // Находим имя файла
-            var indexFile = lineTrace.LastIndexOf('(');
-            if (indexFile > -1)
+            if (string.IsNullOrEmpty(lineTrace))
             {
-                // Формируем имя файла
-                var filePath = lineTrace.Remove(0, indexFile);
-
-                // Находим двоеточие и удаляем до него
-                var indexColon = filePath.LastIndexOf(':');
-                if (indexColon > -1)
-                {
-                    filePath = filePath.Remove(indexColon);
-                    filePath = Path.GetFileName(filePath);
-                }
-
-                filePath = filePath.Trim('\n', ' ', '(', ')');
-
-                return filePath;
+                return string.Empty;
             }
 
-            return string.Empty;
+            // Находим начало блока файла "(at ...)" или " in ..."
+            var indexFile = lineTrace.LastIndexOf("(at", StringComparison.Ordinal);
+            string filePath;
+
+            if (indexFile > -1)
+            {
+                filePath = lineTrace.Substring(indexFile + 3);
+            }
+            else
+            {
+                var indexIn = lineTrace.LastIndexOf(" in ", StringComparison.Ordinal);
+                if (indexIn == -1)
+                {
+                    return string.Empty;
+                }
+                filePath = lineTrace.Substring(indexIn + 4);
+            }
+
+            // Находим двоеточие перед номером строки и удаляем до него
+            var indexColon = filePath.LastIndexOf(':');
+            if (indexColon > -1)
+            {
+                filePath = filePath.Substring(0, indexColon);
+            }
+
+            filePath = filePath.Trim('\n', '\r', ' ', '(', ')');
+            return string.IsNullOrEmpty(filePath) ? string.Empty : Path.GetFileName(filePath);
+        }
+
+        /// <summary>
+        /// Форматирование сообщения в читаемую строку для вывода или сохранения в файл.
+        /// </summary>
+        /// <returns>Отформатированная строка сообщения.</returns>
+        public override string ToString()
+        {
+            var sb = new StringBuilder();
+            sb.Append('[').Append(Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff")).Append("] ");
+            sb.Append('[').Append(Type).Append(']');
+
+            if (!string.IsNullOrEmpty(Module))
+            {
+                sb.Append(" [").Append(Module).Append(']');
+            }
+
+            sb.Append(' ').Append(Text);
+
+            var trace = TraceShort;
+            if (!string.IsNullOrEmpty(trace))
+            {
+                sb.Append(" (").Append(trace).Append(')');
+            }
+
+            if (Exception != null)
+            {
+                sb.AppendLine().Append(Exception);
+            }
+
+            return sb.ToString();
+        }
+        #endregion
+
+        #region Private methods
+        private static float GetCurrentTime()
+        {
+#if UNITY_2017_1_OR_NEWER
+            return UnityEngine.Time.realtimeSinceStartup;
+#else
+            return 0f;
+#endif
         }
         #endregion
     }

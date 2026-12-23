@@ -12,6 +12,7 @@ namespace Lotus.Core
     /// <typeparam name="TItem">Тип проверяемого объекта.</typeparam>
     public class Specification<TItem>
     {
+        #region Static fields
         /// <summary>
         /// Спецификация, которой удовлетворяют все элементы (<c>x =&gt; true</c>).
         /// </summary>
@@ -21,38 +22,62 @@ namespace Lotus.Core
         /// Спецификация, которой не удовлетворяет ни один элемент (<c>x =&gt; false</c>).
         /// </summary>
         public static readonly Specification<TItem> None = new(static _ => false);
+        #endregion
 
+        #region Fields
         private readonly Expression<Func<TItem, bool>> _expression;
         private Func<TItem, bool>? _func;
+        #endregion
 
+        #region Properties
         /// <summary>
         /// Внутреннее дерево выражений спецификации.
         /// </summary>
         public Expression<Func<TItem, bool>> Expression => _expression;
+        #endregion
 
+        #region Constructors
         /// <summary>
         /// Инициализирует новый экземпляр спецификации.
         /// </summary>
         /// <param name="expression">Дерево выражений предиката.</param>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="expression"/> равен <see langword="null"/>.</exception>
         public Specification(Expression<Func<TItem, bool>> expression)
         {
             _expression = expression ?? throw new ArgumentNullException(nameof(expression));
         }
+        #endregion
 
+        #region System methods
+        /// <inheritdoc />
+        public override string ToString()
+        {
+            return _expression.ToString();
+        }
+        #endregion
+
+        #region Operators
         /// <summary>
         /// Определение оператора <c>false</c> для корректной работы условного оператора <c>&amp;&amp;</c>.
         /// </summary>
+        /// <param name="_">Спецификация; значение не используется.</param>
+        /// <returns>Всегда <see langword="false"/>.</returns>
         public static bool operator false(Specification<TItem>? _) => false;
 
         /// <summary>
         /// Определение оператора <c>true</c> для корректной работы условного оператора <c>||</c>.
         /// </summary>
+        /// <param name="_">Спецификация; значение не используется.</param>
+        /// <returns>Всегда <see langword="false"/>.</returns>
         public static bool operator true(Specification<TItem>? _) => false;
 
         /// <summary>
         /// Логическое И (AND) двух спецификаций.
         /// Если одна из спецификаций равна <see langword="null"/>, возвращается вторая.
         /// </summary>
+        /// <param name="left">Левая спецификация.</param>
+        /// <param name="right">Правая спецификация.</param>
+        /// <returns>Спецификация, объединяющая операнды логическим И.</returns>
         public static Specification<TItem> operator &(Specification<TItem>? left, Specification<TItem>? right)
         {
             if (left is null) return right ?? All;
@@ -68,6 +93,9 @@ namespace Lotus.Core
         /// Логическое ИЛИ (OR) двух спецификаций.
         /// Если одна из спецификаций равна <see langword="null"/>, возвращается вторая.
         /// </summary>
+        /// <param name="left">Левая спецификация.</param>
+        /// <param name="right">Правая спецификация.</param>
+        /// <returns>Спецификация, объединяющая операнды логическим ИЛИ.</returns>
         public static Specification<TItem> operator |(Specification<TItem>? left, Specification<TItem>? right)
         {
             if (left is null) return right ?? None;
@@ -82,6 +110,9 @@ namespace Lotus.Core
         /// <summary>
         /// Логическое ОТРИЦАНИЕ (NOT) спецификации.
         /// </summary>
+        /// <param name="spec">Исходная спецификация.</param>
+        /// <returns>Спецификация с инвертированным условием.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="spec"/> равен <see langword="null"/>.</exception>
         public static Specification<TItem> operator !(Specification<TItem> spec)
         {
             ArgumentNullException.ThrowIfNull(spec);
@@ -91,10 +122,14 @@ namespace Lotus.Core
 
             return new Specification<TItem>(spec._expression.Not());
         }
+        #endregion
 
+        #region Operators conversion
         /// <summary>
         /// Неявное преобразование спецификации к дереву выражений.
         /// </summary>
+        /// <param name="spec">Исходная спецификация.</param>
+        /// <returns>Дерево выражений спецификации или <see langword="null"/>.</returns>
         [return: NotNullIfNotNull(nameof(spec))]
         public static implicit operator Expression<Func<TItem, bool>>?(Specification<TItem>? spec)
         {
@@ -104,12 +139,16 @@ namespace Lotus.Core
         /// <summary>
         /// Неявное преобразование дерева выражений к спецификации.
         /// </summary>
+        /// <param name="expression">Дерево выражений предиката.</param>
+        /// <returns>Спецификация или <see langword="null"/>.</returns>
         [return: NotNullIfNotNull(nameof(expression))]
         public static implicit operator Specification<TItem>?(Expression<Func<TItem, bool>>? expression)
         {
             return expression is null ? null : new Specification<TItem>(expression);
         }
+        #endregion
 
+        #region Main methods
         /// <summary>
         /// Проверка объекта на соответствие спецификации (с использованием закэшированного делегата).
         /// </summary>
@@ -128,17 +167,13 @@ namespace Lotus.Core
         /// <typeparam name="TParent">Тип родительского объекта.</typeparam>
         /// <param name="mapFrom">Выражение доступа от родителя к дочернему объекту.</param>
         /// <returns>Новая спецификация для <typeparamref name="TParent"/>.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="mapFrom"/> равен <see langword="null"/>.</exception>
         public Specification<TParent> From<TParent>(Expression<Func<TParent, TItem>> mapFrom)
         {
             ArgumentNullException.ThrowIfNull(mapFrom);
             return new Specification<TParent>(_expression.From(mapFrom));
         }
-
-        /// <inheritdoc />
-        public override string ToString()
-        {
-            return _expression.ToString();
-        }
+        #endregion
     }
     /**@}*/
 }

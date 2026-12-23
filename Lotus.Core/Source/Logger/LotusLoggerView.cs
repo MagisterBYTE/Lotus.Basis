@@ -33,5 +33,40 @@ namespace Lotus.Core
         void LogModule(string moduleName, string text, TLogType type);
         #endregion
     }
+
+    /// <summary>
+    /// Методы расширения для интерфейса <see cref="ILotusLoggerView"/>.
+    /// </summary>
+    public static class XLoggerViewExtensions
+    {
+        /// <summary>
+        /// Отправить текстовое сообщение через структурированный объект <see cref="LogMessage"/>.
+        /// </summary>
+        /// <param name="view">Экземпляр логгера.</param>
+        /// <param name="text">Текст сообщения.</param>
+        /// <param name="type">Тип сообщения.</param>
+        public static void LogText(this ILotusLoggerView view, string text, TLogType type = TLogType.Info)
+        {
+            if (view != null)
+            {
+                view.Log(new LogMessage(text, type));
+            }
+        }
+
+        /// <summary>
+        /// Отправить сообщение модуля через структурированный объект <see cref="LogMessage"/>.
+        /// </summary>
+        /// <param name="view">Экземпляр логгера.</param>
+        /// <param name="moduleName">Имя модуля.</param>
+        /// <param name="text">Текст сообщения.</param>
+        /// <param name="type">Тип сообщения.</param>
+        public static void LogModuleText(this ILotusLoggerView view, string moduleName, string text, TLogType type = TLogType.Info)
+        {
+            if (view != null)
+            {
+                view.Log(new LogMessage(moduleName, text, type));
+            }
+        }
+    }
     /**@}*/
 }

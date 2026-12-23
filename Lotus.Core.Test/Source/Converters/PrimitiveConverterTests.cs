@@ -170,12 +170,32 @@ namespace Lotus.Core.Converters
         }
 
         /// <summary>
-        /// Тест метода ToPrimitive - возвращает default (не реализован).
+        /// Тест метода ToPrimitive - с TypeCode.Int32 возвращает исходное значение.
         /// </summary>
         [Fact]
-        public void ToPrimitive_ReturnsDefault()
+        public void ToPrimitive_WithInt32_ReturnsCorrectValue()
         {
             var result = XPrimitiveConverter.ToPrimitive<int>(TypeCode.Int32, 123);
+            Assert.Equal(123, result);
+        }
+
+        /// <summary>
+        /// Тест метода ToPrimitive - со строковым значением выполняет разбор.
+        /// </summary>
+        [Fact]
+        public void ToPrimitive_WithStringValue_ParsesCorrectValue()
+        {
+            var result = XPrimitiveConverter.ToPrimitive<int>(TypeCode.Int32, "123");
+            Assert.Equal(123, result);
+        }
+
+        /// <summary>
+        /// Тест метода ToPrimitive - с null значением возвращает default.
+        /// </summary>
+        [Fact]
+        public void ToPrimitive_WithNull_ReturnsDefault()
+        {
+            var result = XPrimitiveConverter.ToPrimitive<int>(TypeCode.Int32, null);
             Assert.Equal(default(int), result);
         }
     }

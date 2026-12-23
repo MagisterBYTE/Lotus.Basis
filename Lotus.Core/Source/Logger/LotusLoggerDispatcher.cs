@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Lotus.Core
 {
@@ -17,8 +18,11 @@ namespace Lotus.Core
     public static class XLogger
     {
         #region Fields
+        private static readonly object _syncLock = new object();
         internal static ILotusLoggerView _logger;
         internal static ListArray<LogMessage> _messages;
+        private static int _maxMessageCount = 10000;
+        private static bool _isEnabled = true;
         #endregion
 
         #region Properties
@@ -27,9 +31,26 @@ namespace Lotus.Core
         /// </summary>
         public static ILotusLoggerView Logger
         {
-            get { return _logger; }
-            set { _logger = value; }
+            get
+            {
+                lock (_syncLock)
+                {
+                    return _logger;
+                }
+            }
+            set
+            {
+                lock (_syncLock)
+                {
+                    _logger = value;
+                }
+            }
         }
+
+        /// <summary>
+        /// Объект синхронизации для потокобезопасного доступа к коллекции <see cref="Messages"/> из UI или других потоков.
+        /// </summary>
+        public static object SyncRoot => _syncLock;
 
         /// <summary>
         /// Все сообщения.
@@ -38,14 +59,61 @@ namespace Lotus.Core
         {
             get
             {
-                if (_messages == null)
+                lock (_syncLock)
                 {
-                    _messages = new ListArray<LogMessage>
+                    if (_messages == null)
                     {
-                        IsNotify = true
-                    };
+                        _messages = new ListArray<LogMessage>
+                        {
+                            IsNotify = true
+                        };
+                    }
+                    return _messages;
                 }
-                return _messages;
+            }
+        }
+
+        /// <summary>
+        /// Максимальное количество хранимых сообщений в памяти (0 или меньше — без ограничений).
+        /// По умолчанию 10000.
+        /// </summary>
+        public static int MaxMessageCount
+        {
+            get
+            {
+                lock (_syncLock)
+                {
+                    return _maxMessageCount;
+                }
+            }
+            set
+            {
+                lock (_syncLock)
+                {
+                    _maxMessageCount = value;
+                    TrimMessagesUnsafe();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Включено ли логирование.
+        /// </summary>
+        public static bool IsEnabled
+        {
+            get
+            {
+                lock (_syncLock)
+                {
+                    return _isEnabled;
+                }
+            }
+            set
+            {
+                lock (_syncLock)
+                {
+                    _isEnabled = value;
+                }
             }
         }
         #endregion
@@ -57,28 +125,81 @@ namespace Lotus.Core
         /// <param name="message">Сообщение.</param>
         public static void Log(LogMessage message)
         {
-            Messages.Add(message);
-            _logger?.Log(message);
+            if (message == null)
+            {
+                return;
+            }
+
+            ILotusLoggerView currentLogger;
+            lock (_syncLock)
+            {
+                if (!_isEnabled)
+                {
+                    return;
+                }
+
+                AddMessageUnsafe(message);
+                currentLogger = _logger;
+            }
+
+            currentLogger?.Log(message);
+        }
+
+        /// <summary>
+        /// Очистка всех накопленных сообщений.
+        /// </summary>
+        public static void Clear()
+        {
+            lock (_syncLock)
+            {
+                _messages?.Clear();
+            }
         }
 
         /// <summary>
         /// Сохранение сообщений в текстовый файл.
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
-        public static void SaveToText(string fileName)
+        /// <param name="includeMetadata">Включать ли дату, тип, модуль и трассировку в файл.</param>
+        public static void SaveToText(string fileName, bool includeMetadata = true)
         {
-            if (_messages != null)
+            if (string.IsNullOrWhiteSpace(fileName))
             {
-                var fileStream = new FileStream(fileName, FileMode.Create, FileAccess.Write);
-                var streamWriter = new StreamWriter(fileStream);
+                return;
+            }
 
-                for (var i = 0; i < _messages.Count; i++)
+            LogMessage[] snapshot;
+            lock (_syncLock)
+            {
+                if (_messages == null || _messages.Count == 0)
                 {
-                    streamWriter.WriteLine(_messages[i].Text);
+                    return;
                 }
 
-                streamWriter.Close();
-                fileStream.Close();
+                snapshot = new LogMessage[_messages.Count];
+                for (var i = 0; i < _messages.Count; i++)
+                {
+                    snapshot[i] = _messages[i];
+                }
+            }
+
+            var directory = Path.GetDirectoryName(fileName);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            using (var fileStream = new FileStream(fileName, FileMode.Create, FileAccess.Write, FileShare.Read))
+            using (var streamWriter = new StreamWriter(fileStream, Encoding.UTF8))
+            {
+                for (var i = 0; i < snapshot.Length; i++)
+                {
+                    var msg = snapshot[i];
+                    if (msg != null)
+                    {
+                        streamWriter.WriteLine(includeMetadata ? msg.ToString() : msg.Text);
+                    }
+                }
             }
         }
         #endregion
@@ -98,17 +219,7 @@ namespace Lotus.Core
         {
             if (info != null)
             {
-                var text = info.ToString() ?? string.Empty;
-
-                var message = new LogMessage(text, TLogType.Info)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-                _logger?.Log(message);
+                LogInternal(string.Empty, info.ToString() ?? string.Empty, TLogType.Info, memberName, filePath, lineNumber);
             }
         }
 
@@ -127,18 +238,7 @@ namespace Lotus.Core
         {
             if (info != null)
             {
-                var text = info.ToString() ?? string.Empty;
-
-                var message = new LogMessage(moduleName, text, TLogType.Info)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-
-                _logger?.Log(message);
+                LogInternal(moduleName, info.ToString() ?? string.Empty, TLogType.Info, memberName, filePath, lineNumber);
             }
         }
 
@@ -149,12 +249,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogInfoFormat(string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(text, TLogType.Info);
-            Messages.Add(message);
-
-            _logger?.Log(text, TLogType.Info);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(string.Empty, text, TLogType.Info);
+            }
         }
 
         /// <summary>
@@ -165,12 +264,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogInfoFormatModule(string moduleName, string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(moduleName, text, TLogType.Info);
-            Messages.Add(message);
-
-            _logger?.LogModule(moduleName, text, TLogType.Info);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(moduleName, text, TLogType.Info);
+            }
         }
         #endregion
 
@@ -189,18 +287,7 @@ namespace Lotus.Core
         {
             if (warning != null)
             {
-                var text = warning.ToString() ?? string.Empty;
-
-                var message = new LogMessage(text, TLogType.Warning)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-
-                _logger?.Log(message);
+                LogInternal(string.Empty, warning.ToString() ?? string.Empty, TLogType.Warning, memberName, filePath, lineNumber);
             }
         }
 
@@ -219,18 +306,7 @@ namespace Lotus.Core
         {
             if (warning != null)
             {
-                var text = warning.ToString() ?? string.Empty;
-
-                var message = new LogMessage(moduleName, text, TLogType.Warning)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-
-                _logger?.Log(message);
+                LogInternal(moduleName, warning.ToString() ?? string.Empty, TLogType.Warning, memberName, filePath, lineNumber);
             }
         }
 
@@ -241,12 +317,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogWarningFormat(string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(text, TLogType.Warning);
-            Messages.Add(message);
-
-            _logger?.Log(text, TLogType.Warning);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(string.Empty, text, TLogType.Warning);
+            }
         }
 
         /// <summary>
@@ -257,12 +332,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogWarningFormatModule(string moduleName, string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(moduleName, text, TLogType.Warning);
-            Messages.Add(message);
-
-            _logger?.LogModule(moduleName, text, TLogType.Warning);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(moduleName, text, TLogType.Warning);
+            }
         }
         #endregion
 
@@ -281,18 +355,7 @@ namespace Lotus.Core
         {
             if (error != null)
             {
-                var text = error.ToString() ?? string.Empty;
-
-                var message = new LogMessage(text, TLogType.Error)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-
-                _logger?.Log(message);
+                LogInternal(string.Empty, error.ToString() ?? string.Empty, TLogType.Error, memberName, filePath, lineNumber);
             }
         }
 
@@ -311,18 +374,7 @@ namespace Lotus.Core
         {
             if (error != null)
             {
-                var text = error.ToString() ?? string.Empty;
-
-                var message = new LogMessage(moduleName, text, TLogType.Error)
-                {
-                    MemberName = memberName,
-                    FilePath = filePath,
-                    LineNumber = lineNumber
-                };
-
-                Messages.Add(message);
-
-                _logger?.Log(message);
+                LogInternal(moduleName, error.ToString() ?? string.Empty, TLogType.Error, memberName, filePath, lineNumber);
             }
         }
 
@@ -333,12 +385,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogErrorFormat(string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(text, TLogType.Error);
-            Messages.Add(message);
-
-            _logger?.Log(text, TLogType.Error);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(string.Empty, text, TLogType.Error);
+            }
         }
 
         /// <summary>
@@ -349,12 +400,11 @@ namespace Lotus.Core
         /// <param name="args">Список аргументов.</param>
         public static void LogErrorFormatModule(string moduleName, string format, params object[] args)
         {
-            var text = string.Format(format, args);
-
-            var message = new LogMessage(moduleName, text, TLogType.Error);
-            Messages.Add(message);
-
-            _logger?.LogModule(moduleName, text, TLogType.Error);
+            if (format != null)
+            {
+                var text = (args != null && args.Length > 0) ? string.Format(format, args) : format;
+                LogFormatInternal(moduleName, text, TLogType.Error);
+            }
         }
         #endregion
 
@@ -371,16 +421,10 @@ namespace Lotus.Core
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
         {
-            var message = new LogMessage(exc.Message, TLogType.Exception)
+            if (exc != null)
             {
-                MemberName = memberName,
-                FilePath = filePath,
-                LineNumber = lineNumber
-            };
-
-            Messages.Add(message);
-
-            _logger?.Log(message);
+                LogExceptionInternal(string.Empty, exc, memberName, filePath, lineNumber);
+            }
         }
 
         /// <summary>
@@ -396,22 +440,16 @@ namespace Lotus.Core
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
         {
-            var message = new LogMessage(moduleName, exc.Message, TLogType.Exception)
+            if (exc != null)
             {
-                MemberName = memberName,
-                FilePath = filePath,
-                LineNumber = lineNumber
-            };
-
-            Messages.Add(message);
-
-            _logger?.Log(message);
+                LogExceptionInternal(moduleName, exc, memberName, filePath, lineNumber);
+            }
         }
         #endregion
 
         #region Result methods
         /// <summary>
-        /// Оповещение об результате операции.
+        /// Оповещение о результате операции.
         /// </summary>
         /// <param name="result">Результат.</param>
         /// <param name="memberName">Имя метода (заполняется автоматически).</param>
@@ -422,20 +460,15 @@ namespace Lotus.Core
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
         {
-            var message = new LogMessage(result.Message, result.Succeeded ? TLogType.Succeed : TLogType.Failed)
+            if (result != null)
             {
-                MemberName = memberName,
-                FilePath = filePath,
-                LineNumber = lineNumber
-            };
-
-            Messages.Add(message);
-
-            _logger?.Log(message);
+                var logType = result.Succeeded ? TLogType.Succeed : TLogType.Failed;
+                LogInternal(string.Empty, result.Message ?? string.Empty, logType, memberName, filePath, lineNumber);
+            }
         }
 
         /// <summary>
-        /// Оповещение об результате операции.
+        /// Оповещение о результате операции.
         /// </summary>
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="result">Результат.</param>
@@ -447,16 +480,147 @@ namespace Lotus.Core
             [CallerFilePath] string filePath = "",
             [CallerLineNumber] int lineNumber = 0)
         {
-            var message = new LogMessage(moduleName, result.Message, result.Succeeded ? TLogType.Succeed : TLogType.Failed)
+            if (result != null)
             {
-                MemberName = memberName,
-                FilePath = filePath,
-                LineNumber = lineNumber
-            };
+                var logType = result.Succeeded ? TLogType.Succeed : TLogType.Failed;
+                LogInternal(moduleName, result.Message ?? string.Empty, logType, memberName, filePath, lineNumber);
+            }
+        }
+        #endregion
 
-            Messages.Add(message);
+        #region Private methods
+        private static void LogInternal(string moduleName, string text, TLogType type,
+            string memberName, string filePath, int lineNumber)
+        {
+            ILotusLoggerView currentLogger;
+            LogMessage message;
 
-            _logger?.Log(message);
+            lock (_syncLock)
+            {
+                if (!_isEnabled)
+                {
+                    return;
+                }
+
+                message = new LogMessage(moduleName, text, type)
+                {
+                    MemberName = memberName ?? string.Empty,
+                    FilePath = filePath ?? string.Empty,
+                    LineNumber = lineNumber
+                };
+
+                AddMessageUnsafe(message);
+                currentLogger = _logger;
+            }
+
+            currentLogger?.Log(message);
+        }
+
+        private static void LogFormatInternal(string moduleName, string text, TLogType type)
+        {
+            ILotusLoggerView currentLogger;
+
+            lock (_syncLock)
+            {
+                if (!_isEnabled)
+                {
+                    return;
+                }
+
+                var message = new LogMessage(moduleName, text, type);
+                AddMessageUnsafe(message);
+                currentLogger = _logger;
+            }
+
+            if (currentLogger != null)
+            {
+                if (string.IsNullOrEmpty(moduleName))
+                {
+                    currentLogger.Log(text, type);
+                }
+                else
+                {
+                    currentLogger.LogModule(moduleName, text, type);
+                }
+            }
+        }
+
+        private static void LogExceptionInternal(string moduleName, Exception exc,
+            string memberName, string filePath, int lineNumber)
+        {
+            ILotusLoggerView currentLogger;
+            LogMessage message;
+
+            lock (_syncLock)
+            {
+                if (!_isEnabled)
+                {
+                    return;
+                }
+
+                var text = FormatExceptionSummary(exc);
+                message = new LogMessage(moduleName, text, TLogType.Exception)
+                {
+                    MemberName = memberName ?? string.Empty,
+                    FilePath = filePath ?? string.Empty,
+                    LineNumber = lineNumber,
+                    Exception = exc,
+                    StackTrace = exc.StackTrace ?? string.Empty
+                };
+
+                AddMessageUnsafe(message);
+                currentLogger = _logger;
+            }
+
+            currentLogger?.Log(message);
+        }
+
+        private static string FormatExceptionSummary(Exception exc)
+        {
+            if (exc.InnerException == null)
+            {
+                return $"{exc.GetType().Name}: {exc.Message}";
+            }
+
+            var sb = new StringBuilder();
+            var current = exc;
+            while (current != null)
+            {
+                if (sb.Length > 0)
+                {
+                    sb.Append(" ---> ");
+                }
+                sb.Append(current.GetType().Name).Append(": ").Append(current.Message);
+                current = current.InnerException;
+            }
+            return sb.ToString();
+        }
+
+        private static void AddMessageUnsafe(LogMessage message)
+        {
+            if (_messages == null)
+            {
+                _messages = new ListArray<LogMessage>
+                {
+                    IsNotify = true
+                };
+            }
+
+            _messages.Add(message);
+            TrimMessagesUnsafe();
+        }
+
+        private static void TrimMessagesUnsafe()
+        {
+            if (_messages == null || _maxMessageCount <= 0)
+            {
+                return;
+            }
+
+            while (_messages.Count > _maxMessageCount)
+            {
+                _messages.RemoveAt(0);
+            }
         }
         #endregion
     }

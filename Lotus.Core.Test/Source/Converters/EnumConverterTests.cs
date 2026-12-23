@@ -130,13 +130,13 @@ namespace Lotus.Core.Converters
         }
 
         /// <summary>
-        /// Тест метода TryToEnum - с null значением возвращает true и значение по умолчанию.
+        /// Тест метода TryToEnum - с null значением возвращает false и значение по умолчанию.
         /// </summary>
         [Fact]
-        public void TryToEnum_WithNull_ReturnsTrueWithDefaultValue()
+        public void TryToEnum_WithNull_ReturnsFalseWithDefaultValue()
         {
             var success = XEnumConverter.TryToEnum<TestEnum>(null, out var result);
-            Assert.True(success);
+            Assert.False(success);
             Assert.Equal(TestEnum.Value1, result); // 0 = Value1
         }
 

@@ -1,84 +1,91 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreExpression
-	*@{*/
+     *@{*/
     /// <summary>
-    /// Определитель логических операторов деревьев выражений.
+    /// Построитель логических операторов для деревьев выражений.
     /// </summary>
     public static class XPredicateBuilder
     {
         /// <summary>
-        /// Логическое И для деревьев выражений.
+        /// Логическое И (AND) для деревьев выражений.
         /// </summary>
         public static Expression<Func<T, bool>> And<T>(
             this Expression<Func<T, bool>> first,
             Expression<Func<T, bool>> second)
         {
-            return first.Compose<Func<T, bool>>((LambdaExpression)second,
-                new Func<Expression, Expression, Expression>(Expression.AndAlso));
+            ArgumentNullException.ThrowIfNull(first);
+            ArgumentNullException.ThrowIfNull(second);
+
+            return first.Compose<Func<T, bool>>(second, Expression.AndAlso);
         }
 
         /// <summary>
-        /// Логическое ИЛИ для деревьев выражений.
+        /// Логическое ИЛИ (OR) для деревьев выражений.
         /// </summary>
         public static Expression<Func<T, bool>> Or<T>(
             this Expression<Func<T, bool>> first,
             Expression<Func<T, bool>> second)
         {
-            return first.Compose<Func<T, bool>>((LambdaExpression)second,
-                new Func<Expression, Expression, Expression>(Expression.OrElse));
+            ArgumentNullException.ThrowIfNull(first);
+            ArgumentNullException.ThrowIfNull(second);
+
+            return first.Compose<Func<T, bool>>(second, Expression.OrElse);
         }
 
         /// <summary>
-        /// Логическое ОТРИЦАНИЕ для деревьев выражений.
+        /// Логическое ОТРИЦАНИЕ (NOT) для деревьев выражений.
         /// </summary>
         public static Expression<Func<T, bool>> Not<T>(
             this Expression<Func<T, bool>> expression)
         {
-            return Expression.Lambda<Func<T, bool>>((Expression)Expression.Not(expression.Body),
-                (IEnumerable<ParameterExpression>)expression.Parameters);
+            ArgumentNullException.ThrowIfNull(expression);
+
+            return Expression.Lambda<Func<T, bool>>(
+                Expression.Not(expression.Body),
+                expression.Parameters);
         }
 
         /// <summary>
-        /// Связывание деревьев выражений в одно.
+        /// Связывание двух лямбда-выражений в одно с приведением параметров второго к параметрам первого.
         /// </summary>
         public static Expression<T> Compose<T>(
             this LambdaExpression first,
             LambdaExpression second,
             Func<Expression, Expression, Expression> merge)
         {
-            var expression = XPredicateBuilder.ParameterRebinder.ReplaceParameters(first.Parameters.Select(
-                (f, i) => new
-                {
-                    f = f,
-                    s = second.Parameters[i]
-                }).ToDictionary(p => p.s, p => p.f), second.Body);
+            ArgumentNullException.ThrowIfNull(first);
+            ArgumentNullException.ThrowIfNull(second);
+            ArgumentNullException.ThrowIfNull(merge);
 
-            return Expression.Lambda<T>(merge(first.Body, expression),
-                (IEnumerable<ParameterExpression>)first.Parameters);
+            if (first.Parameters.Count != second.Parameters.Count)
+            {
+                throw new ArgumentException(
+                    $"Количество параметров выражений не совпадает ({first.Parameters.Count} и {second.Parameters.Count}).",
+                    nameof(second));
+            }
+
+            var map = new Dictionary<ParameterExpression, ParameterExpression>(first.Parameters.Count);
+            for (var i = 0; i < first.Parameters.Count; i++)
+            {
+                map[second.Parameters[i]] = first.Parameters[i];
+            }
+
+            var reboundSecondBody = ParameterRebinder.ReplaceParameters(map, second.Body);
+            return Expression.Lambda<T>(merge(first.Body, reboundSecondBody), first.Parameters);
         }
 
         /// <summary>
-        /// Обработчик параметров.
+        /// Посетитель для замены параметров в дереве выражений.
         /// </summary>
-        private sealed class ParameterRebinder : ExpressionVisitor
+        private sealed class ParameterRebinder(Dictionary<ParameterExpression, ParameterExpression> map) : ExpressionVisitor
         {
-            private readonly Dictionary<ParameterExpression, ParameterExpression> _map;
+            private readonly Dictionary<ParameterExpression, ParameterExpression> _map = map ?? [];
 
-            private ParameterRebinder(
-                Dictionary<ParameterExpression, ParameterExpression> map)
-            {
-                _map = map ?? [];
-            }
-
-            /// <summary>
-            /// Заменить параметр.
-            /// </summary>
             public static Expression ReplaceParameters(
                 Dictionary<ParameterExpression, ParameterExpression> map,
                 Expression exp)
@@ -86,16 +93,11 @@ namespace Lotus.Core
                 return new ParameterRebinder(map).Visit(exp);
             }
 
-            /// <summary>
-            /// Зайти в параметр с помощью ExpressionVisitor.
-            /// </summary>
             protected override Expression VisitParameter(ParameterExpression node)
             {
-                if (_map.TryGetValue(node, out var parameterExpression))
-                {
-                    return parameterExpression;
-                }
-                return base.VisitParameter(node);
+                return _map.TryGetValue(node, out var replacement)
+                    ? replacement
+                    : base.VisitParameter(node);
             }
         }
     }

@@ -7,11 +7,11 @@ namespace Lotus.Core
     /**
      * \defgroup CoreExpression Подсистема деревьев выражений
      * \ingroup Core
-     * \brief Подсистема деревьев выражений определяет паттерн «Спецификация» и построитель выражений. 
+     * \brief Подсистема деревьев выражений определяет паттерн «Спецификация» и построитель выражений.
      * @{
      */
     /// <summary>
-    /// Статический класс реализующий методы расширения деревьев выражений.
+    /// Статический класс, реализующий методы расширения деревьев выражений.
     /// </summary>
     public static class XExpressionExtension
     {
@@ -28,64 +28,117 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Композиция деревьев выражений.
+        /// Композиция деревьев выражений без использования <see cref="Expression.Invoke"/>
+        /// (полностью совместимо с EF Core и другими LINQ-провайдерами).
         /// </summary>
         /// <typeparam name="TSource">Тип источника.</typeparam>
         /// <typeparam name="TDestination">Тип цели.</typeparam>
         /// <typeparam name="TReturn">Результирующий тип.</typeparam>
-        /// <param name="source">Источник.</param>
-        /// <param name="mapFrom">Дерево выражений.</param>
-        /// <returns>Выражение.</returns>
+        /// <param name="source">Исходное выражение, применяемое к <typeparamref name="TSource"/>.</param>
+        /// <param name="mapFrom">Выражение проекции из <typeparamref name="TDestination"/> в <typeparamref name="TSource"/>.</param>
+        /// <returns>Новое выражение от <typeparamref name="TDestination"/>.</returns>
         public static Expression<Func<TDestination, TReturn>> From<TSource, TDestination, TReturn>(
             this Expression<Func<TSource, TReturn>> source,
             Expression<Func<TDestination, TSource>> mapFrom)
         {
-            return Expression.Lambda<Func<TDestination, TReturn>>(Expression.Invoke(source, mapFrom.Body),
-                (IEnumerable<ParameterExpression>)mapFrom.Parameters);
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(mapFrom);
+
+            var body = ParameterSubstitutionVisitor.Substitute(
+                source.Body,
+                source.Parameters[0],
+                mapFrom.Body);
+
+            return Expression.Lambda<Func<TDestination, TReturn>>(body, mapFrom.Parameters);
         }
 
         /// <summary>
-        /// Получить выражение parameter.propertyPath.
+        /// Получить выражение доступа к свойству или полю <c>parameter.propertyPath</c>.
         /// </summary>
         /// <remarks>
-        /// <para>
-        /// Для доступа к вложенным свойствам в качестве разделителя используется точка.
-        /// </para>
+        /// Для доступа к вложенным свойствам или полям в качестве разделителя используется точка.
         /// </remarks>
         /// <param name="parameter">Параметр выражения.</param>
-        /// <param name="propertyPath">Путь/имя свойства/поля.</param>
-        /// <returns>Выражение доступа к свойству.</returns>
+        /// <param name="propertyPath">Путь/имя свойства или поля.</param>
+        /// <returns>Выражение доступа к члену типа.</returns>
         public static MemberExpression GetPropertyExpression(this ParameterExpression parameter, string propertyPath)
         {
-            // Разделителя нет это одно свойство
-            if (propertyPath.Contains('.') == false)
+            ArgumentNullException.ThrowIfNull(parameter);
+            ArgumentException.ThrowIfNullOrWhiteSpace(propertyPath);
+
+            var span = propertyPath.AsSpan();
+            Expression current = parameter;
+            var hasSegments = false;
+
+            while (!span.IsEmpty)
             {
-                var resultExpression = Expression.Property(parameter, propertyPath);
-                return resultExpression;
+                var dotIndex = span.IndexOf('.');
+                ReadOnlySpan<char> segment;
+
+                if (dotIndex < 0)
+                {
+                    segment = span;
+                    span = default;
+                }
+                else
+                {
+                    segment = span[..dotIndex];
+                    span = span[(dotIndex + 1)..];
+                }
+
+                if (segment.IsEmpty)
+                    continue;
+
+                current = Expression.PropertyOrField(current, segment.ToString());
+                hasSegments = true;
             }
-            else
-            {
-                var propertiesName = propertyPath.Split('.', StringSplitOptions.RemoveEmptyEntries);
-                return GetPropertyExpression(parameter, propertiesName);
-            }
+
+            if (!hasSegments)
+                throw new ArgumentException("Путь к свойству не содержит ни одного валидного сегмента.", nameof(propertyPath));
+
+            return (MemberExpression)current;
         }
 
         /// <summary>
-        /// Получить выражение parameter.propertiesName[0].propertiesName[1]...
+        /// Получить выражение <c>parameter.propertiesName[0].propertiesName[1]...</c>.
         /// </summary>
-        /// <param name="propertiesName">Список свойств.</param>
         /// <param name="parameter">Параметр выражения.</param>
-        /// <returns>Выражение доступа к свойству.</returns>
-        public static MemberExpression GetPropertyExpression(this ParameterExpression parameter, string[] propertiesName)
+        /// <param name="propertiesName">Список имён свойств или полей.</param>
+        /// <returns>Выражение доступа к члену типа.</returns>
+        public static MemberExpression GetPropertyExpression(this ParameterExpression parameter, params string[] propertiesName)
         {
-            var resultExpression = Expression.Property(parameter, propertiesName[0]);
+            ArgumentNullException.ThrowIfNull(parameter);
+            ArgumentNullException.ThrowIfNull(propertiesName);
 
-            for (var i = 1; i < propertiesName.Length; i++)
+            if (propertiesName.Length == 0)
+                throw new ArgumentException("Список имён свойств не может быть пустым.", nameof(propertiesName));
+
+            Expression current = parameter;
+            for (var i = 0; i < propertiesName.Length; i++)
             {
-                resultExpression = Expression.Property(resultExpression, propertiesName[i]);
+                ArgumentException.ThrowIfNullOrWhiteSpace(propertiesName[i], nameof(propertiesName));
+                current = Expression.PropertyOrField(current, propertiesName[i]);
             }
 
-            return resultExpression;
+            return (MemberExpression)current;
+        }
+
+        private sealed class ParameterSubstitutionVisitor(
+            ParameterExpression targetParameter,
+            Expression replacement) : ExpressionVisitor
+        {
+            public static Expression Substitute(
+                Expression body,
+                ParameterExpression targetParameter,
+                Expression replacement)
+            {
+                return new ParameterSubstitutionVisitor(targetParameter, replacement).Visit(body);
+            }
+
+            protected override Expression VisitParameter(ParameterExpression node)
+            {
+                return ReferenceEquals(node, targetParameter) ? replacement : base.VisitParameter(node);
+            }
         }
     }
     /**@}*/

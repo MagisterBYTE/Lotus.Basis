@@ -1,4 +1,4 @@
-namespace Lotus.Core
+﻿namespace Lotus.Core
 {
     /** \addtogroup CoreDateTime
     *@{*/
@@ -13,9 +13,14 @@ namespace Lotus.Core
         public const string Default = "dd.MM.yyyy";
 
         /// <summary>
-        /// Формат даты по GraphQL.
+        /// Формат даты для GraphQL и истории.
         /// </summary>
         public const string History = "MM/dd/yyyy";
+
+        /// <summary>
+        /// Формат даты ISO 8601.
+        /// </summary>
+        public const string Iso = "yyyy-MM-dd";
     }
 
     /// <summary>
@@ -27,6 +32,11 @@ namespace Lotus.Core
         /// Формат времени по умолчанию.
         /// </summary>
         public const string Default = "HH:mm";
+
+        /// <summary>
+        /// Полный формат времени с секундами.
+        /// </summary>
+        public const string Full = "HH:mm:ss";
     }
     /**@}*/
 }

@@ -1,76 +1,247 @@
-using System.Runtime.InteropServices;
+using System;
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreProtection
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Структура-оболочка для защиты целого числа (64 бит).
+    /// Неизменяемая структура-оболочка для защиты целого числа (64 бит) в памяти от поиска и подмены.
     /// </summary>
-    [StructLayout(LayoutKind.Explicit)]
-    public struct TProtectionLong
+    public readonly struct TProtectionLong : IEquatable<TProtectionLong>, IEquatable<long>, 
+        IComparable<TProtectionLong>, IComparable<long>, IFormattable
     {
         #region Const
         /// <summary>
-        /// Маска для шифрования/декодирование.
+        /// Статическая маска по умолчанию (для обратной совместимости и сохранения с фиксированным ключом).
         /// </summary>
-        public const ulong XOR_MASK = 0XAAAAAAAAAAAAAAAA;
+        public const ulong XOR_MASK = 0xAAAAAAAAAAAAAAAA;
+
+        private static long _seed = DateTime.UtcNow.Ticks ^ 0x5A3C96E17F4B2D81L;
         #endregion
 
         #region Fields
-        [FieldOffset(0)]
-        private long _encryptValue;
-
-        [FieldOffset(0)]
-        private ulong _convertValue;
+        private readonly ulong _encryptedValue;
+        private readonly ulong _mask;
         #endregion
 
         #region Properties
         /// <summary>
-        /// Зашифрованное значение.
+        /// Сырое зашифрованное значение в памяти.
         /// </summary>
-        public long EncryptedValue
-        {
-            get
-            {
-                // Обходное решение для конструктора структуры по умолчанию
-                if (_convertValue == 0 && _encryptValue == 0)
-                {
-                    _convertValue = XOR_MASK;
-                }
+        public ulong EncryptedValue => _encryptedValue;
 
-                return _encryptValue;
-            }
+        /// <summary>
+        /// Текущая маска шифрования данного экземпляра.
+        /// </summary>
+        public ulong Mask => _mask;
+
+        /// <summary>
+        /// Расшифрованное исходное значение.
+        /// </summary>
+        public long Value
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => unchecked((long)(_encryptedValue ^ _mask));
         }
         #endregion
 
-        #region Operators conversion 
+        #region Constructors
         /// <summary>
-        /// Неявное преобразование в обычное целое число.
+        /// Инициализирует защищённое 64-битное целое число со случайной динамической маской.
         /// </summary>
-        /// <param name="value">Структура-оболочка для защиты целого числа.</param>
-        /// <returns>Целое число.</returns>
-        public static implicit operator long(TProtectionLong value)
+        /// <param name="value">Исходное значение.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TProtectionLong(long value)
         {
-            value._convertValue ^= XOR_MASK;
-            var original = value._encryptValue;
-            value._convertValue ^= XOR_MASK;
-            return original;
+            _mask = GenerateRandomMask();
+            _encryptedValue = unchecked((ulong)value) ^ _mask;
         }
 
         /// <summary>
-        /// Неявное преобразование в объект типа cтруктуры-оболочки для защиты целого числа.
+        /// Инициализирует защищённое 64-битное целое число с заданной маской.
+        /// </summary>
+        /// <param name="value">Исходное значение.</param>
+        /// <param name="mask">Пользовательская маска шифрования.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TProtectionLong(long value, ulong mask)
+        {
+            _mask = mask;
+            _encryptedValue = unchecked((ulong)value) ^ mask;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private TProtectionLong(ulong encryptedValue, ulong mask, bool isRaw)
+        {
+            _encryptedValue = encryptedValue;
+            _mask = mask;
+        }
+        #endregion
+
+        #region Factory & Serialization methods
+        /// <summary>
+        /// Восстановить структуру из ранее сохранённых зашифрованного значения и маски.
+        /// </summary>
+        /// <param name="encryptedValue">Зашифрованное значение.</param>
+        /// <param name="mask">Маска, с которой было зашифровано значение.</param>
+        /// <returns>Восстановленная защищённая структура.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static TProtectionLong FromEncrypted(ulong encryptedValue, ulong mask)
+        {
+            return new TProtectionLong(encryptedValue, mask, isRaw: true);
+        }
+
+        /// <summary>
+        /// Получить зашифрованное значение с использованием фиксированной маски (для сохранения без хранения маски).
+        /// </summary>
+        /// <param name="staticMask">Фиксированная маска.</param>
+        /// <returns>Зашифрованное 64-битное число.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ulong GetEncryptedWithStaticMask(ulong staticMask = XOR_MASK)
+        {
+            return unchecked((ulong)Value) ^ staticMask;
+        }
+
+        /// <summary>
+        /// Восстановить защищённое число (с новой случайной маской в памяти) из значения, зашифрованного статической маской.
+        /// </summary>
+        /// <param name="encryptedValue">Зашифрованное значение.</param>
+        /// <param name="staticMask">Фиксированная маска, использованная при сохранении.</param>
+        /// <returns>Защищённая структура со случайной маской в памяти.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static TProtectionLong FromStaticMask(ulong encryptedValue, ulong staticMask = XOR_MASK)
+        {
+            var originalValue = unchecked((long)(encryptedValue ^ staticMask));
+            return new TProtectionLong(originalValue);
+        }
+
+        /// <summary>
+        /// Упаковать зашифрованное значение и маску в строку Base64 (16 байт) для сохранения.
+        /// </summary>
+        /// <returns>Строка в формате Base64.</returns>
+        public string PackToBase64()
+        {
+            Span<byte> buffer = stackalloc byte[16];
+            BinaryPrimitives.WriteUInt64LittleEndian(buffer.Slice(0, 8), _encryptedValue);
+            BinaryPrimitives.WriteUInt64LittleEndian(buffer.Slice(8, 8), _mask);
+            return Convert.ToBase64String(buffer);
+        }
+
+        /// <summary>
+        /// Распаковать защищённое число из строки Base64, полученной через <see cref="PackToBase64"/>.
+        /// </summary>
+        /// <param name="packed">Строка в формате Base64.</param>
+        /// <returns>Восстановленная защищённая структура.</returns>
+        public static TProtectionLong UnpackFromBase64(string packed)
+        {
+            if (string.IsNullOrEmpty(packed))
+            {
+                return default;
+            }
+
+            Span<byte> buffer = stackalloc byte[16];
+            if (!Convert.TryFromBase64String(packed, buffer, out var bytesWritten) || bytesWritten != 16)
+            {
+                throw new FormatException("Некорректный формат упакованного TProtectionLong.");
+            }
+
+            var encryptedValue = BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(0, 8));
+            var mask = BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(8, 8));
+            return new TProtectionLong(encryptedValue, mask, isRaw: true);
+        }
+        #endregion
+
+        #region Operators conversion
+        /// <summary>
+        /// Неявное преобразование в обычное 64-битное целое число.
+        /// </summary>
+        /// <param name="value">Структура-оболочка для защиты целого числа.</param>
+        /// <returns>Расшифрованное целое число.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static implicit operator long(TProtectionLong value)
+        {
+            return unchecked((long)(value._encryptedValue ^ value._mask));
+        }
+
+        /// <summary>
+        /// Неявное преобразование из обычного 64-битного целого числа в защищённую структуру со случайной маской.
         /// </summary>
         /// <param name="value">Целое число.</param>
         /// <returns>Структура-оболочка для защиты целого числа.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator TProtectionLong(long value)
         {
-            var protection = new TProtectionLong
-            {
-                _encryptValue = value
-            };
-            protection._convertValue ^= XOR_MASK;
-            return protection;
+            return new TProtectionLong(value);
+        }
+
+        /// <summary>
+        /// Проверка на равенство двух защищённых значений.
+        /// </summary>
+        public static bool operator ==(TProtectionLong left, TProtectionLong right) => left.Value == right.Value;
+
+        /// <summary>
+        /// Проверка на неравенство двух защищённых значений.
+        /// </summary>
+        public static bool operator !=(TProtectionLong left, TProtectionLong right) => left.Value != right.Value;
+        #endregion
+
+        #region System methods
+        /// <inheritdoc/>
+        public bool Equals(TProtectionLong other) => Value == other.Value;
+
+        /// <inheritdoc/>
+        public bool Equals(long other) => Value == other;
+
+        /// <inheritdoc/>
+        public override bool Equals(object? obj)
+        {
+            if (obj is TProtectionLong protectedLong) return Value == protectedLong.Value;
+            if (obj is long longValue) return Value == longValue;
+            return false;
+        }
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => Value.GetHashCode();
+
+        /// <inheritdoc/>
+        public int CompareTo(TProtectionLong other) => Value.CompareTo(other.Value);
+
+        /// <inheritdoc/>
+        public int CompareTo(long other) => Value.CompareTo(other);
+
+        /// <inheritdoc/>
+        public override string ToString() => Value.ToString();
+
+        /// <summary>
+        /// Преобразование значения в строку с указанным форматом.
+        /// </summary>
+        public string ToString(string? format) => Value.ToString(format);
+
+        /// <inheritdoc/>
+        public string ToString(string? format, IFormatProvider? formatProvider) => Value.ToString(format, formatProvider);
+        #endregion
+
+        #region Helper methods
+        /// <summary>
+        /// Перешифровать текущее значение с новой случайной маской в памяти.
+        /// </summary>
+        /// <returns>Новый экземпляр с обновлённой маской.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TProtectionLong Shuffle()
+        {
+            return new TProtectionLong(Value);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static ulong GenerateRandomMask()
+        {
+            var z = unchecked((ulong)Interlocked.Add(ref _seed, unchecked((long)0x9E3779B97F4A7C15UL)));
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+            z ^= z >> 31;
+            return z == 0 ? XOR_MASK : z;
         }
         #endregion
     }

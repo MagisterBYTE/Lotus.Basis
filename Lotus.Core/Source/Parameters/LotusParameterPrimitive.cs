@@ -1,12 +1,13 @@
 using System;
 using System.IO;
-using System.Xml;
+using System.Text.Json;
 using System.Xml.Serialization;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreParameters
-	*@{*/
+     * @{
+     */
     /// <summary>
     /// Класс для представления параметра значения которого представляет собой логический тип.
     /// </summary>
@@ -39,7 +40,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
+        /// <param name="value">Значение параметра.</param>
         public CParameterBool(string parameterName, bool value)
             : base(parameterName)
         {
@@ -50,8 +51,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterBool(int id, bool value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterBool(long id, bool value)
             : base(id)
         {
             _value = value;
@@ -60,6 +61,23 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            if (isArray)
+            {
+                writer.WriteBooleanValue(_value);
+            }
+            else
+            {
+                writer.WriteBoolean(Name, _value);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -67,18 +85,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
-            streamWriter.Write(Value);
+
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }
@@ -115,7 +140,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
+        /// <param name="value">Значение параметра.</param>
         public CParameterInteger(string parameterName, int value)
             : base(parameterName)
         {
@@ -126,8 +151,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterInteger(int id, int value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterInteger(long id, int value)
             : base(id)
         {
             _value = value;
@@ -136,6 +161,23 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            if (isArray)
+            {
+                writer.WriteNumberValue(_value);
+            }
+            else
+            {
+                writer.WriteNumber(Name, _value);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -143,19 +185,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
 
-            streamWriter.Write(Value);
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }
@@ -192,7 +240,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
+        /// <param name="value">Значение параметра.</param>
         public CParameterReal(string parameterName, double value)
             : base(parameterName)
         {
@@ -203,8 +251,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterReal(int id, double value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterReal(long id, double value)
             : base(id)
         {
             _value = value;
@@ -213,6 +261,23 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            if (isArray)
+            {
+                writer.WriteNumberValue(_value);
+            }
+            else
+            {
+                writer.WriteNumber(Name, _value);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -220,19 +285,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
 
-            streamWriter.Write(Value);
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }
@@ -270,7 +341,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
+        /// <param name="value">Значение параметра.</param>
         public CParameterDatetime(string parameterName, DateTime value)
             : base(parameterName)
         {
@@ -281,8 +352,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterDatetime(int id, DateTime value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterDatetime(long id, DateTime value)
             : base(id)
         {
             _value = value;
@@ -291,6 +362,23 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            if (isArray)
+            {
+                writer.WriteStringValue(_value);
+            }
+            else
+            {
+                writer.WriteString(Name, _value);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -298,19 +386,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
 
-            streamWriter.Write(Value.ToShortTimeString());
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }
@@ -341,14 +435,15 @@ namespace Lotus.Core
         /// </summary>
         public CParameterString()
         {
+            _value = string.Empty;
         }
 
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterString(string parameterName, string value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterString(string parameterName, string? value)
             : base(parameterName)
         {
             _value = value;
@@ -358,8 +453,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterString(int id, string value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterString(long id, string? value)
             : base(id)
         {
             _value = value;
@@ -368,6 +463,23 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            if (isArray)
+            {
+                writer.WriteStringValue(_value);
+            }
+            else
+            {
+                writer.WriteString(Name, _value);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -375,21 +487,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
 
-            streamWriter.Write(XCharHelper.DoubleQuotes);
-            streamWriter.Write(Value);
-            streamWriter.Write(XCharHelper.DoubleQuotes);
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }
@@ -399,7 +515,7 @@ namespace Lotus.Core
     /// </summary>
     /// <typeparam name="TEnum">Тип перечисления.</typeparam>
     [Serializable]
-    public class CParameterEnum<TEnum> : ParameterItem<TEnum> where TEnum : Enum
+    public class CParameterEnum<TEnum> : ParameterItem<TEnum> where TEnum : struct, Enum
     {
         #region Properties
         //
@@ -427,7 +543,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        /// <param name="value">Значения параметра.</param>
+        /// <param name="value">Значение параметра.</param>
         public CParameterEnum(string parameterName, TEnum value)
             : base(parameterName)
         {
@@ -438,8 +554,8 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="id">Идентификатор параметра.</param>
-        /// <param name="value">Значения параметра.</param>
-        public CParameterEnum(int id, TEnum value)
+        /// <param name="value">Значение параметра.</param>
+        public CParameterEnum(long id, TEnum value)
             : base(id)
         {
             _value = value;
@@ -448,6 +564,24 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public override void WriteToJson(Utf8JsonWriter writer, bool isArray = false)
+        {
+            var strValue = _value.ToString();
+            if (isArray)
+            {
+                writer.WriteStringValue(strValue);
+            }
+            else
+            {
+                writer.WriteString(Name, strValue);
+            }
+        }
+
+        /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>
         /// <param name="streamWriter">Строковый поток.</param>
@@ -455,21 +589,25 @@ namespace Lotus.Core
         /// <param name="isArray">Статус массива.</param>
         public override void WriteToJson(StreamWriter streamWriter, int depth, bool isArray)
         {
-            streamWriter.Write(XCharHelper.NewLine);
-            streamWriter.Write(XStringHelper.Depths[depth]);
-
-            if (isArray == false)
+            var options = new JsonWriterOptions { Indented = true };
+            using var memoryStream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(memoryStream, options))
             {
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-                streamWriter.Write(Name);
-                streamWriter.Write(XCharHelper.DoubleQuotes);
-
-                streamWriter.Write(": ");
+                if (!isArray)
+                {
+                    writer.WriteStartObject();
+                    WriteToJson(writer, isArray: false);
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    WriteToJson(writer, isArray: true);
+                }
             }
 
-            streamWriter.Write(XCharHelper.DoubleQuotes);
-            streamWriter.Write(Value);
-            streamWriter.Write(XCharHelper.DoubleQuotes);
+            memoryStream.Position = 0;
+            using var reader = new StreamReader(memoryStream);
+            streamWriter.Write(reader.ReadToEnd());
         }
         #endregion
     }

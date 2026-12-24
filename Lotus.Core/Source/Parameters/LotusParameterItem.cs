@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
-using System.Xml;
+using System.Text.Json;
 using System.Xml.Serialization;
 
 namespace Lotus.Core
@@ -10,10 +11,10 @@ namespace Lotus.Core
      * \defgroup CoreParameters Подсистема параметрических объектов
      * \ingroup Core
      * \brief Подсистема параметрических объектов обеспечивает представление и хранение информации в документоориентированном 
-	    стиле.
-	 * \details Основной объект подсистемы — это параметрический объект который хранит список записей в формате
-		имя=значения. При этом сама запись также может представлена в виде параметрического объекта. Это обеспечивает 
-		представления иерархических структур данных.
+     * стиле.
+     * \details Основной объект подсистемы — это параметрический объект который хранит список записей в формате
+     * имя=значения. При этом сама запись также может представлена в виде параметрического объекта. Это обеспечивает 
+     * представления иерархических структур данных.
      * @{
      */
     /// <summary>
@@ -105,7 +106,7 @@ namespace Lotus.Core
     /// <summary>
     /// Определение интерфейса для представления параметра - объекта который содержит данные в формате имя=значения.
     /// </summary>
-    public interface IParameterItem : ICloneable, ILotusNameable, ILotusIdentifierLong, ILotusOwnedObject
+    public interface IParameterItem : ICloneable, ILotusNameable, ILotusIdentifierLong, ILotusOwnedObject, IComparable<IParameterItem>
     {
         #region Properties
         //
@@ -181,7 +182,6 @@ namespace Lotus.Core
         // Основные параметры
         protected static readonly PropertyChangedEventArgs PropertyArgsName = new(nameof(Name));
         protected static readonly PropertyChangedEventArgs PropertyArgsId = new(nameof(Id));
-        protected static readonly PropertyChangedEventArgs PropertyArgsIValue = new(nameof(Value));
         protected static readonly PropertyChangedEventArgs PropertyArgsValue = new(nameof(Value));
         protected static readonly PropertyChangedEventArgs PropertyArgsIsActive = new(nameof(IsActive));
         protected static readonly PropertyChangedEventArgs PropertyArgsUserTag = new(nameof(UserTag));
@@ -209,7 +209,7 @@ namespace Lotus.Core
         /// Наименование параметра.
         /// </summary>
         /// <remarks>
-        /// Имя параметра должно быть уникальных в пределах параметрического объекта.
+        /// Имя параметра должно быть уникальным в пределах параметрического объекта.
         /// </remarks>
         [XmlAttribute]
         public string Name
@@ -217,7 +217,15 @@ namespace Lotus.Core
             get { return _name; }
             set
             {
-                _name = value;
+                var newName = value ?? string.Empty;
+                if (string.Equals(_name, newName, StringComparison.Ordinal)) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, newName, nameof(Name)))
+                {
+                    return;
+                }
+
+                _name = newName;
                 OnPropertyChanged(PropertyArgsName);
                 _owner?.OnNotifyUpdated(this, _name, nameof(Name));
             }
@@ -243,14 +251,16 @@ namespace Lotus.Core
             {
                 if (value == null)
                 {
-                    _value = default;
+                    Value = default;
+                }
+                else if (value is TValue typedValue)
+                {
+                    Value = typedValue;
                 }
                 else
                 {
-                    _value = (TValue)value;
+                    Value = ConvertUntypedValue(value);
                 }
-                OnPropertyChanged(PropertyArgsIValue);
-                _owner?.OnNotifyUpdated(this, _value, nameof(Value));
             }
         }
 
@@ -263,6 +273,13 @@ namespace Lotus.Core
             get { return _value; }
             set
             {
+                if (EqualityComparer<TValue>.Default.Equals(_value!, value!)) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(Value)))
+                {
+                    return;
+                }
+
                 _value = value;
                 OnPropertyChanged(PropertyArgsValue);
                 _owner?.OnNotifyUpdated(this, _value, nameof(Value));
@@ -278,9 +295,16 @@ namespace Lotus.Core
             get { return _id; }
             set
             {
+                if (_id == value) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(Id)))
+                {
+                    return;
+                }
+
                 _id = value;
                 OnPropertyChanged(PropertyArgsId);
-                _owner?.OnNotifyUpdated(this, Id, nameof(Id));
+                _owner?.OnNotifyUpdated(this, _id, nameof(Id));
             }
         }
 
@@ -296,9 +320,16 @@ namespace Lotus.Core
             get { return _isActive; }
             set
             {
+                if (_isActive == value) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(IsActive)))
+                {
+                    return;
+                }
+
                 _isActive = value;
                 OnPropertyChanged(PropertyArgsIsActive);
-                _owner?.OnNotifyUpdated(this, IsActive, nameof(IsActive));
+                _owner?.OnNotifyUpdated(this, _isActive, nameof(IsActive));
             }
         }
 
@@ -311,9 +342,16 @@ namespace Lotus.Core
             get { return _userTag; }
             set
             {
+                if (_userTag == value) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(UserTag)))
+                {
+                    return;
+                }
+
                 _userTag = value;
                 OnPropertyChanged(PropertyArgsUserTag);
-                _owner?.OnNotifyUpdated(this, UserTag, nameof(UserTag));
+                _owner?.OnNotifyUpdated(this, _userTag, nameof(UserTag));
             }
         }
 
@@ -326,9 +364,16 @@ namespace Lotus.Core
             get { return _userData; }
             set
             {
+                if (_userData == value) return;
+
+                if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(UserData)))
+                {
+                    return;
+                }
+
                 _userData = value;
                 OnPropertyChanged(PropertyArgsUserData);
-                _owner?.OnNotifyUpdated(this, UserData, nameof(UserData));
+                _owner?.OnNotifyUpdated(this, _userData, nameof(UserData));
             }
         }
 
@@ -349,8 +394,9 @@ namespace Lotus.Core
         /// </summary>
         protected ParameterItem()
         {
-            _name = "";
+            _name = string.Empty;
             _id = XGenerateId.Generate(this);
+            _isActive = true;
         }
 
         /// <summary>
@@ -359,8 +405,9 @@ namespace Lotus.Core
         /// <param name="parameterName">Имя параметра.</param>
         protected ParameterItem(string parameterName)
         {
-            _name = parameterName;
+            _name = parameterName ?? string.Empty;
             _id = XGenerateId.Generate(this);
+            _isActive = true;
         }
 
         /// <summary>
@@ -369,8 +416,9 @@ namespace Lotus.Core
         /// <param name="id">Идентификатор параметра.</param>
         protected ParameterItem(long id)
         {
-            _name = "";
+            _name = string.Empty;
             _id = id;
+            _isActive = true;
         }
         #endregion
 
@@ -380,18 +428,28 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="other">Параметр.</param>
         /// <returns>Статус сравнения параметров.</returns>
+        public int CompareTo(IParameterItem? other)
+        {
+            return string.CompareOrdinal(_name, other?.Name);
+        }
+
+        /// <summary>
+        /// Сравнение параметров для упорядочивания.
+        /// </summary>
+        /// <param name="other">Параметр.</param>
+        /// <returns>Статус сравнения параметров.</returns>
         public int CompareTo(ParameterItem<TValue>? other)
         {
-            return string.CompareOrdinal(Name, other?.Name);
+            return string.CompareOrdinal(_name, other?.Name);
         }
 
         /// <summary>
         /// Полное копирование параметра.
         /// </summary>
         /// <returns>Копия объекта параметра.</returns>
-        public object Clone()
+        public virtual object Clone()
         {
-            return MemberwiseClone();
+            return Duplicate();
         }
 
         /// <summary>
@@ -399,9 +457,13 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="parameters">Параметры дублирования объекта.</param>
         /// <returns>Дубликат объекта.</returns>
-        public ParameterItem<TValue> Duplicate(CParameters? parameters = null)
+        public virtual ParameterItem<TValue> Duplicate(CParameters? parameters = null)
         {
-            return (MemberwiseClone() as ParameterItem<TValue>)!;
+            var clone = (ParameterItem<TValue>)MemberwiseClone();
+            clone._owner = null;
+            clone._id = XGenerateId.Generate(clone);
+            clone._value = CloneValue(_value);
+            return clone;
         }
 
         /// <summary>
@@ -410,12 +472,57 @@ namespace Lotus.Core
         /// <returns>Текстовое представление параметра.</returns>
         public override string ToString()
         {
-            var result = string.Format("{0} = {1}", _name, _value?.ToString());
-            return result;
+            return $"{_name} = {_value}";
+        }
+        #endregion
+
+        #region Protected methods
+        /// <summary>
+        /// Глубокое клонирование значения параметра.
+        /// </summary>
+        /// <param name="value">Исходное значение.</param>
+        /// <returns>Копия значения.</returns>
+        protected virtual TValue? CloneValue(TValue? value)
+        {
+            if (value is ICloneable cloneable)
+            {
+                return (TValue)cloneable.Clone();
+            }
+
+            return value;
+        }
+
+        /// <summary>
+        /// Попытка преобразования нетипизированного значения к целевому типу параметра.
+        /// </summary>
+        /// <param name="value">Входное значение.</param>
+        /// <returns>Преобразованное значение.</returns>
+        protected virtual TValue? ConvertUntypedValue(object value)
+        {
+            var targetType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+
+            if (targetType.IsEnum)
+            {
+                if (value is string strValue)
+                {
+                    return (TValue)Enum.Parse(targetType, strValue, ignoreCase: true);
+                }
+
+                return (TValue)Enum.ToObject(targetType, value);
+            }
+
+            return (TValue)Convert.ChangeType(value, targetType);
         }
         #endregion
 
         #region Main methods
+        /// <summary>
+        /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
+        /// </summary>
+        /// <param name="writer">Средство записи JSON.</param>
+        /// <param name="isArray">Статус элемента массива.</param>
+        public abstract void WriteToJson(Utf8JsonWriter writer, bool isArray = false);
+
         /// <summary>
         /// Запись в строковый поток в формате Json.
         /// </summary>

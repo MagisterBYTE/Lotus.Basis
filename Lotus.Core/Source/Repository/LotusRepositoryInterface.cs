@@ -19,7 +19,7 @@ namespace Lotus.Core
     /// <typeparam name="TEntity">Тип сущности.</typeparam>
     /// <typeparam name="TKey">Тип ключа.</typeparam>
     public interface ILotusRepository<TEntity, TKey>
-        where TEntity : class, ILotusIdentifierId<TKey>, new()
+        where TEntity : class, ILotusIdentifierId<TKey>
         where TKey : notnull, IEquatable<TKey>
     {
         #region Properties

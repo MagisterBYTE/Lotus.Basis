@@ -14,40 +14,173 @@ namespace Lotus.Core
     /// <summary>
     /// In-memory реализация <see cref="ILotusDataStorage"/> на базе списков сущностей.
     /// </summary>
-    public class DataStorageInMemory : PropertyChangedBase, ILotusDataStorage
+    public class DataStorageInMemory : DataStorageBase
     {
+        #region Nested types
+        /// <summary>
+        /// In-memory построитель Include и ThenInclude: гидратирует навигационные свойства в списках структуры.
+        /// </summary>
+        private sealed class InMemoryIncludeBuilder<TEntity> : ILotusIncludeBuilder<TEntity>, ILotusThenIncludeSupport<TEntity>
+            where TEntity : class
+        {
+            #region Fields
+            private readonly DataStorageInMemory _storage;
+            private readonly List<(Type OwnerType, PropertyInfo Navigation)> _steps = [];
+            #endregion
+
+            #region Constructors
+            /// <summary>
+            /// Конструктор инициализирует объект класса указанными параметрами.
+            /// </summary>
+            /// <param name="storage">Структура хранилища.</param>
+            public InMemoryIncludeBuilder(DataStorageInMemory storage)
+            {
+                _storage = storage;
+            }
+            #endregion
+
+            #region ILotusIncludeBuilder methods
+            /// <inheritdoc/>
+            public ILotusIncludableBuilder<TEntity, TProperty> Include<TProperty>(Expression<Func<TEntity, TProperty>> navigation)
+            {
+                XArgumentNull.ThrowIfNull(navigation, nameof(navigation));
+                var property = GetNavigationProperty(navigation);
+                _steps.Add((typeof(TEntity), property));
+                return new InMemoryIncludableBuilder<TEntity, TProperty>(this);
+            }
+
+            /// <inheritdoc/>
+            public ILotusIncludeBuilder<TEntity> Include(string navigationPropertyPath)
+            {
+                if (string.IsNullOrWhiteSpace(navigationPropertyPath))
+                {
+                    throw new ArgumentException("Путь навигации не может быть пустым.", nameof(navigationPropertyPath));
+                }
+
+                var segments = navigationPropertyPath.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var currentType = typeof(TEntity);
+
+                foreach (var segment in segments)
+                {
+                    var property = currentType.GetProperty(segment,
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+                    if (property is null)
+                    {
+                        throw new ArgumentException(
+                            $"Свойство навигации '{segment}' не найдено в типе '{currentType.Name}'.",
+                            nameof(navigationPropertyPath));
+                    }
+
+                    _steps.Add((currentType, property));
+                    currentType = property.PropertyType.GetClassicCollectionItemType() ?? property.PropertyType;
+                }
+
+                return this;
+            }
+
+            /// <inheritdoc/>
+            public ILotusIncludableBuilder<TEntity, TProperty> ThenInclude<TPreviousProperty, TProperty>(
+                Expression<Func<TPreviousProperty, TProperty>> navigation)
+            {
+                XArgumentNull.ThrowIfNull(navigation, nameof(navigation));
+                var property = GetNavigationProperty(navigation);
+                _steps.Add((typeof(TPreviousProperty), property));
+                return new InMemoryIncludableBuilder<TEntity, TProperty>(this);
+            }
+            #endregion
+
+            #region Methods
+            /// <summary>
+            /// Применить навигационные свойства к сущностям.
+            /// </summary>
+            public void Apply()
+            {
+                foreach (var (ownerType, navigation) in _steps)
+                {
+                    _storage.HydrateNavigation(ownerType, navigation);
+                }
+            }
+            #endregion
+
+            #region Helpers
+            /// <summary>
+            /// Получить свойство навигации из выражения.
+            /// </summary>
+            /// <typeparam name="TSource">Тип источника.</typeparam>
+            /// <typeparam name="TProperty">Тип свойства навигации.</typeparam>
+            /// <param name="navigation">Выражение навигации.</param>
+            private static PropertyInfo GetNavigationProperty<TSource, TProperty>(Expression<Func<TSource, TProperty>> navigation)
+            {
+                var body = navigation.Body;
+                if (body is UnaryExpression unary && unary.NodeType == ExpressionType.Convert)
+                {
+                    body = unary.Operand;
+                }
+
+                if (body is MemberExpression member && member.Member is PropertyInfo property)
+                {
+                    return property;
+                }
+
+                throw new ArgumentException(
+                    $"Выражение '{navigation}' должно обращаться к свойству навигации, например x => x.Role.",
+                    nameof(navigation));
+            }
+            #endregion
+        }
+
+        /// <summary>
+        /// In-memory построитель Include и ThenInclude: гидратирует навигационные свойства в списках структуры.
+        /// </summary>
+        private sealed class InMemoryIncludableBuilder<TEntity, TPreviousProperty>
+            : ILotusIncludableBuilder<TEntity, TPreviousProperty>, ILotusThenIncludeSupport<TEntity>
+            where TEntity : class
+        {
+            #region Fields
+            private readonly InMemoryIncludeBuilder<TEntity> _root;
+            #endregion
+
+            #region Constructors
+            /// <summary>
+            /// Конструктор инициализирует объект класса указанными параметрами.
+            /// </summary>
+            /// <param name="root">Корень построителя Include и ThenInclude.</param>
+            public InMemoryIncludableBuilder(InMemoryIncludeBuilder<TEntity> root)
+            {
+                _root = root ?? throw new ArgumentNullException(nameof(root));
+            }
+            #endregion
+
+            #region ILotusIncludableBuilder methods
+            /// <inheritdoc/>
+            public ILotusIncludableBuilder<TEntity, TProperty> Include<TProperty>(Expression<Func<TEntity, TProperty>> navigation)
+            {
+                return _root.Include(navigation);
+            }
+
+            /// <inheritdoc/>
+            public ILotusIncludeBuilder<TEntity> Include(string navigationPropertyPath)
+            {
+                return _root.Include(navigationPropertyPath);
+            }
+
+            /// <inheritdoc/>
+            public ILotusIncludableBuilder<TEntity, TProperty> ThenInclude<TNextPrevious, TProperty>(
+                Expression<Func<TNextPrevious, TProperty>> navigation)
+            {
+                return _root.ThenInclude(navigation);
+            }
+            #endregion
+        }
+        #endregion
+
         #region Fields
-        protected internal StorageStructureInMemory _structure;
-        protected internal string _connectingData = string.Empty;
-        protected internal bool _needSaved;
-        protected internal int _pendingChanges;
+        protected internal readonly StorageStructureInMemory _structure;
         #endregion
 
         #region Properties
         /// <inheritdoc/>
-        public string ConnectingData
-        {
-            get => _connectingData;
-            set
-            {
-                _connectingData = value ?? string.Empty;
-                OnPropertyChanged();
-            }
-        }
-
-        /// <inheritdoc/>
-        public bool NeedSaved
-        {
-            get => _needSaved;
-            set
-            {
-                _needSaved = value;
-                OnPropertyChanged();
-            }
-        }
-
-        /// <inheritdoc/>
-        public ILotusStorageStructure IStructure => _structure;
+        public override ILotusStorageStructure IStructure => _structure;
 
         /// <summary>
         /// Типизированная структура in-memory хранилища.
@@ -76,54 +209,19 @@ namespace Lotus.Core
 
         #region ILotusStorage methods
         /// <inheritdoc/>
-        public virtual ILotusRepository<TEntity, TKey>? GetRepository<TEntity, TKey>()
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : notnull, IEquatable<TKey>
+        public override ILotusRepository<TEntity, TKey>? GetRepository<TEntity, TKey>()
         {
+            XArgumentNull.ThrowIfNull(typeof(TEntity), nameof(TEntity));
+            XArgumentNull.ThrowIfNull(typeof(TKey), nameof(TKey));
+
             var list = _structure.GetOrCreateList<TEntity>();
             return new RepositoryList<TEntity, TKey>(list);
         }
 
         /// <inheritdoc/>
-        public virtual int SaveChanges()
+        public override int SaveChanges()
         {
-            var count = _pendingChanges;
-            _pendingChanges = 0;
-            NeedSaved = false;
-            return count;
-        }
-
-        /// <inheritdoc/>
-        public virtual ValueTask<int> SaveChangesAsync(CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(SaveChanges());
-        }
-        #endregion
-
-        #region Mapping
-        /// <summary>
-        /// Преобразование сущности в тип ответа.
-        /// </summary>
-        /// <remarks>
-        /// По умолчанию поддерживается только случай <typeparamref name="TEntity"/> == <typeparamref name="TResponse"/>.
-        /// Конкретные реализации должны переопределить метод для маппинга в DTO.
-        /// </remarks>
-        /// <typeparam name="TEntity">Тип сущности.</typeparam>
-        /// <typeparam name="TResponse">Тип ответа.</typeparam>
-        /// <param name="entity">Сущность.</param>
-        /// <returns>Объект ответа.</returns>
-        protected virtual TResponse MapToResponse<TEntity, TResponse>(TEntity entity)
-            where TEntity : class
-            where TResponse : class
-        {
-            if (entity is TResponse same)
-            {
-                return same;
-            }
-
-            throw new NotSupportedException(
-                $"Override {nameof(MapToResponse)} to map {typeof(TEntity).Name} -> {typeof(TResponse).Name}.");
+            return ResetChanges();
         }
         #endregion
 
@@ -132,8 +230,8 @@ namespace Lotus.Core
         /// Восстановить навигационные связи по внешним ключам.
         /// </summary>
         /// <remarks>
-        /// Вызывается после <c>Load</c> у файлового хранилища.
-        /// Переопределите в наследнике, чтобы явно заполнить navigation (User.Role и т.п.).
+        /// Вызывается после <c>Load</c> у файлового или WASM-хранилища.
+        /// Переопределите в наследнике, чтобы явно заполнить навигационные свойства (например, <c>User.Role</c>).
         /// Базовая реализация пустая — связи не угадываются автоматически для всего графа.
         /// </remarks>
         protected virtual void FixupRelationships()
@@ -155,29 +253,38 @@ namespace Lotus.Core
         /// Конвенции:
         /// <list type="bullet">
         /// <item>Ссылка: свойство <c>Role</c> + FK <c>RoleId</c> на текущей сущности.</item>
-        /// <item>Коллекция: свойство <c>Users</c> типа <c>List&lt;User&gt;</c> + FK <c>{EntityName}Id</c> на связанной сущности (например <c>RoleId</c>).</item>
+        /// <item>Коллекция: свойство <c>Users</c> типа <c>List&lt;User&gt;</c> + FK <c>{EntityName}Id</c> на связанной сущности (например, <c>RoleId</c>).</item>
         /// </list>
         /// </remarks>
         protected virtual void HydrateNavigation<TEntity>(PropertyInfo navigationProperty)
             where TEntity : class
         {
+            HydrateNavigation(typeof(TEntity), navigationProperty);
+        }
+
+        /// <summary>
+        /// Гидратация одной навигации для всех сущностей указанного типа <paramref name="entityType"/> в памяти.
+        /// Поддерживает как корневой уровень (<c>Include</c>), так и вложенные уровни (<c>ThenInclude</c>).
+        /// </summary>
+        protected virtual void HydrateNavigation(Type entityType, PropertyInfo navigationProperty)
+        {
+            XArgumentNull.ThrowIfNull(entityType, nameof(entityType));
             XArgumentNull.ThrowIfNull(navigationProperty, nameof(navigationProperty));
 
             var collectionItemType = navigationProperty.PropertyType.GetClassicCollectionItemType();
             if (collectionItemType is not null)
             {
-                HydrateCollectionNavigation<TEntity>(navigationProperty, collectionItemType);
+                HydrateCollectionNavigation(entityType, navigationProperty, collectionItemType);
                 return;
             }
 
-            HydrateReferenceNavigation<TEntity>(navigationProperty);
+            HydrateReferenceNavigation(entityType, navigationProperty);
         }
 
         /// <summary>
         /// Гидратация ссылочной навигации (N:1 / 1:1), например <c>User.Role</c>.
         /// </summary>
-        protected virtual void HydrateReferenceNavigation<TEntity>(PropertyInfo navigationProperty)
-            where TEntity : class
+        protected virtual void HydrateReferenceNavigation(Type entityType, PropertyInfo navigationProperty)
         {
             var relatedType = navigationProperty.PropertyType;
             if (!relatedType.IsClass || relatedType == typeof(string))
@@ -185,20 +292,26 @@ namespace Lotus.Core
                 return;
             }
 
-            var fkProperty = typeof(TEntity).GetProperty(navigationProperty.Name + "Id",
+            var fkProperty = FindForeignKeyProperty(entityType, relatedType)
+                ?? entityType.GetProperty(navigationProperty.Name + "Id",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var relatedIdProperty = relatedType.GetProperty("Id",
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
-            var relatedIdProperty = relatedType.GetProperty("Id", BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
             if (fkProperty is null || relatedIdProperty is null)
             {
                 return;
             }
 
+            var entities = _structure.GetOrCreateList(entityType);
             var relatedList = _structure.GetList(relatedType);
             if (relatedList is null || relatedList.Count == 0)
             {
-                foreach (var entity in _structure.GetOrCreateList<TEntity>())
+                foreach (var entity in entities)
                 {
-                    navigationProperty.SetValue(entity, null);
+                    if (entity is not null)
+                    {
+                        navigationProperty.SetValue(entity, null);
+                    }
                 }
 
                 return;
@@ -219,8 +332,13 @@ namespace Lotus.Core
                 }
             }
 
-            foreach (var entity in _structure.GetOrCreateList<TEntity>())
+            foreach (var entity in entities)
             {
+                if (entity is null)
+                {
+                    continue;
+                }
+
                 var fkValue = fkProperty.GetValue(entity);
                 if (fkValue is null)
                 {
@@ -236,24 +354,26 @@ namespace Lotus.Core
         /// <summary>
         /// Гидратация коллекционной навигации (1:N), например <c>Role.Users</c>.
         /// </summary>
-        protected virtual void HydrateCollectionNavigation<TEntity>(PropertyInfo navigationProperty, Type relatedType)
-            where TEntity : class
+        protected virtual void HydrateCollectionNavigation(Type entityType, PropertyInfo navigationProperty, Type relatedType)
         {
-            var entityIdProperty = typeof(TEntity).GetProperty("Id", BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
-            var fkProperty = FindForeignKeyProperty(relatedType, typeof(TEntity));
+            var entityIdProperty = entityType.GetProperty("Id",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            var fkProperty = FindForeignKeyProperty(relatedType, entityType);
             if (entityIdProperty is null || fkProperty is null)
             {
                 return;
             }
 
-            var relatedList = _structure.GetList(relatedType);
-            if (relatedList is null)
-            {
-                relatedList = Array.Empty<object>();
-            }
+            var entities = _structure.GetOrCreateList(entityType);
+            var relatedList = _structure.GetList(relatedType) ?? Array.Empty<object>();
 
-            foreach (var entity in _structure.GetOrCreateList<TEntity>())
+            foreach (var entity in entities)
             {
+                if (entity is null)
+                {
+                    continue;
+                }
+
                 var entityId = entityIdProperty.GetValue(entity);
                 var children = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(relatedType))!;
 
@@ -283,7 +403,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Пробует <c>{PrincipalName}Id</c> и вариант без суффикса <c>Entity</c>
-        /// (например <c>RoleEntity</c> → <c>RoleId</c>).
+        /// (например, <c>RoleEntity</c> → <c>RoleId</c>).
         /// </remarks>
         protected static PropertyInfo? FindForeignKeyProperty(Type dependentType, Type principalType)
         {
@@ -311,29 +431,15 @@ namespace Lotus.Core
 
         #region Helpers
         /// <summary>
-        /// Пометить хранилище как изменённое.
-        /// </summary>
-        /// <param name="changeCount">Количество изменений.</param>
-        protected void MarkChanged(int changeCount = 1)
-        {
-            if (changeCount > 0)
-            {
-                _pendingChanges += changeCount;
-            }
-
-            NeedSaved = true;
-        }
-
-        /// <summary>
         /// Найти индекс сущности по идентификатору.
         /// </summary>
         protected static int FindIndexById<TEntity, TKey>(List<TEntity> list, TKey id)
-            where TEntity : class
-            where TKey : struct, IEquatable<TKey>
+            where TEntity : class, ILotusIdentifierId<TKey>
+            where TKey : notnull, IEquatable<TKey>
         {
             for (var i = 0; i < list.Count; i++)
             {
-                if (list[i] is ILotusIdentifierId<TKey> identifiable && identifiable.Id.Equals(id))
+                if (list[i].Id.Equals(id))
                 {
                     return i;
                 }
@@ -346,24 +452,23 @@ namespace Lotus.Core
         /// Найти сущность по идентификатору.
         /// </summary>
         protected static TEntity? FindById<TEntity, TKey>(List<TEntity> list, TKey id)
-            where TEntity : class
-            where TKey : struct, IEquatable<TKey>
+            where TEntity : class, ILotusIdentifierId<TKey>
+            where TKey : notnull, IEquatable<TKey>
         {
-            var index = FindIndexById<TEntity, TKey>(list, id);
+            var index = FindIndexById(list, id);
             return index >= 0 ? list[index] : null;
         }
         #endregion
 
         #region ILotusDataStorage methods
         /// <inheritdoc/>
-        public IQueryable<TEntity> Query<TEntity>() where TEntity : class
+        public override IQueryable<TEntity> Query<TEntity>()
         {
             return _structure.GetOrCreateList<TEntity>().AsQueryable();
         }
 
         /// <inheritdoc/>
-        public virtual IQueryable<TEntity> Query<TEntity>(Action<ILotusIncludeBuilder<TEntity>> include)
-            where TEntity : class
+        public override IQueryable<TEntity> Query<TEntity>(Action<ILotusIncludeBuilder<TEntity>> include)
         {
             XArgumentNull.ThrowIfNull(include, nameof(include));
             var builder = new InMemoryIncludeBuilder<TEntity>(this);
@@ -372,85 +477,20 @@ namespace Lotus.Core
             return Query<TEntity>();
         }
 
-        /// <summary>
-        /// In-memory построитель Include: гидратирует навигации в списках структуры.
-        /// </summary>
-        private sealed class InMemoryIncludeBuilder<TEntity> : ILotusIncludeBuilder<TEntity>
+        /// <inheritdoc/>
+        public override TEntity? GetById<TEntity, TKey>(TKey id)
             where TEntity : class
         {
-            private readonly DataStorageInMemory _storage;
-            private readonly List<PropertyInfo> _navigations = [];
-
-            public InMemoryIncludeBuilder(DataStorageInMemory storage)
-            {
-                _storage = storage;
-            }
-
-            public ILotusIncludeBuilder<TEntity> Include<TProperty>(Expression<Func<TEntity, TProperty>> navigation)
-            {
-                XArgumentNull.ThrowIfNull(navigation, nameof(navigation));
-                var property = GetNavigationProperty(navigation);
-                if (property is not null)
-                {
-                    _navigations.Add(property);
-                }
-
-                return this;
-            }
-
-            public void Apply()
-            {
-                foreach (var navigation in _navigations)
-                {
-                    _storage.HydrateNavigation<TEntity>(navigation);
-                }
-            }
-
-            private static PropertyInfo? GetNavigationProperty<TProperty>(Expression<Func<TEntity, TProperty>> navigation)
-            {
-                Expression body = navigation.Body;
-                if (body is UnaryExpression unary && unary.NodeType == ExpressionType.Convert)
-                {
-                    body = unary.Operand;
-                }
-
-                if (body is MemberExpression member && member.Member is PropertyInfo property)
-                {
-                    return property;
-                }
-
-                throw new ArgumentException(
-                    $"Expression '{navigation}' must be a simple property access, e.g. x => x.Role.",
-                    nameof(navigation));
-            }
+            return FindById(_structure.GetOrCreateList<TEntity>(), id);
         }
 
         /// <inheritdoc/>
-        public TEntity? GetById<TEntity, TKey>(TKey id)
-            where TEntity : class
-            where TKey : struct, IEquatable<TKey>
-        {
-            return FindById<TEntity, TKey>(_structure.GetOrCreateList<TEntity>(), id);
-        }
-
-        /// <inheritdoc/>
-        public ValueTask<TEntity?> GetByIdAsync<TEntity, TKey>(TKey id, CancellationToken token = default)
-            where TEntity : class
-            where TKey : struct, IEquatable<TKey>
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(GetById<TEntity, TKey>(id));
-        }
-
-        /// <inheritdoc/>
-        public IList<TEntity?> GetByIds<TEntity, TKey>(IEnumerable<TKey> ids)
-            where TEntity : class, ILotusIdentifierId<TKey>
-            where TKey : struct, IEquatable<TKey>
+        public override IList<TEntity> GetByIds<TEntity, TKey>(IEnumerable<TKey> ids)
         {
             XArgumentNull.ThrowIfNull(ids, nameof(ids));
             var idSet = ids as ISet<TKey> ?? ids.ToHashSet();
             var list = _structure.GetOrCreateList<TEntity>();
-            var result = new List<TEntity?>();
+            var result = new List<TEntity>();
             foreach (var entity in list)
             {
                 if (idSet.Contains(entity.Id))
@@ -463,35 +503,17 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public ValueTask<IList<TEntity?>> GetByIdsAsync<TEntity, TKey>(IEnumerable<TKey> ids, CancellationToken token = default)
-            where TEntity : class, ILotusIdentifierId<TKey>
-            where TKey : struct, IEquatable<TKey>
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(GetByIds<TEntity, TKey>(ids));
-        }
-
-        /// <inheritdoc/>
-        public TEntity? GetByName<TEntity>(string name) where TEntity : class, ILotusNameable
+        public override TEntity? GetByName<TEntity>(string name)
+            where TEntity : class
         {
             return _structure.GetOrCreateList<TEntity>().Find(x => x.Name == name);
         }
 
         /// <inheritdoc/>
-        public ValueTask<TEntity?> GetByNameAsync<TEntity>(string name, CancellationToken token = default)
-            where TEntity : class, ILotusNameable
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(GetByName<TEntity>(name));
-        }
-
-        /// <inheritdoc/>
-        public TEntity GetOrAdd<TEntity, TKey>(TKey id)
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : struct, IEquatable<TKey>
+        public override TEntity GetOrAdd<TEntity, TKey>(TKey id)
         {
             var list = _structure.GetOrCreateList<TEntity>();
-            var existing = FindById<TEntity, TKey>(list, id);
+            var existing = FindById(list, id);
             if (existing is not null)
             {
                 return existing;
@@ -504,16 +526,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public ValueTask<TEntity> GetOrAddAsync<TEntity, TKey>(TKey id, CancellationToken token = default)
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : struct, IEquatable<TKey>
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(GetOrAdd<TEntity, TKey>(id));
-        }
-
-        /// <inheritdoc/>
-        public virtual TEntity Add<TEntity>(TEntity entity) where TEntity : class
+        public override TEntity Add<TEntity>(TEntity entity)
         {
             XArgumentNull.ThrowIfNull(entity, nameof(entity));
             _structure.GetOrCreateList<TEntity>().Add(entity);
@@ -522,21 +535,11 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public ValueTask<TEntity> AddAsync<TEntity>(TEntity entity, CancellationToken token = default)
-            where TEntity : class
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(Add(entity));
-        }
-
-        /// <inheritdoc/>
-        public TEntity AddOrUpdate<TEntity, TKey>(TEntity entity)
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : struct, IEquatable<TKey>
+        public override TEntity AddOrUpdate<TEntity, TKey>(TEntity entity)
         {
             XArgumentNull.ThrowIfNull(entity, nameof(entity));
             var list = _structure.GetOrCreateList<TEntity>();
-            var index = FindIndexById<TEntity, TKey>(list, entity.Id);
+            var index = FindIndexById(list, entity.Id);
             if (index < 0)
             {
                 list.Add(entity);
@@ -550,16 +553,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public ValueTask<TEntity> AddOrUpdateAsync<TEntity, TKey>(TEntity entity, CancellationToken token = default)
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : struct, IEquatable<TKey>
-        {
-            token.ThrowIfCancellationRequested();
-            return XValueTask.FromResult(AddOrUpdate<TEntity, TKey>(entity));
-        }
-
-        /// <inheritdoc/>
-        public virtual void AddRange<TEntity>(IEnumerable<TEntity> entities) where TEntity : class
+        public override void AddRange<TEntity>(IEnumerable<TEntity> entities)
         {
             XArgumentNull.ThrowIfNull(entities, nameof(entities));
             var items = entities as ICollection<TEntity> ?? entities.ToArray();
@@ -568,16 +562,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public Task AddRangeAsync<TEntity>(IEnumerable<TEntity> entities, CancellationToken token = default)
-            where TEntity : class
-        {
-            token.ThrowIfCancellationRequested();
-            AddRange(entities);
-            return Task.CompletedTask;
-        }
-
-        /// <inheritdoc/>
-        public TEntity Update<TEntity>(TEntity entity) where TEntity : class
+        public override TEntity Update<TEntity>(TEntity entity)
         {
             XArgumentNull.ThrowIfNull(entity, nameof(entity));
             MarkChanged();
@@ -585,7 +570,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public void UpdateRange<TEntity>(IEnumerable<TEntity> entities) where TEntity : class
+        public override void UpdateRange<TEntity>(IEnumerable<TEntity> entities)
         {
             XArgumentNull.ThrowIfNull(entities, nameof(entities));
 #if UNITY_2017_1_OR_NEWER
@@ -601,7 +586,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public void Remove<TEntity>(TEntity entity) where TEntity : class
+        public override void Remove<TEntity>(TEntity entity)
         {
             XArgumentNull.ThrowIfNull(entity, nameof(entity));
             if (_structure.GetOrCreateList<TEntity>().Remove(entity))
@@ -611,7 +596,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public void RemoveRange<TEntity>(IEnumerable<TEntity> entities) where TEntity : class
+        public override void RemoveRange<TEntity>(IEnumerable<TEntity> entities)
         {
             XArgumentNull.ThrowIfNull(entities, nameof(entities));
             var list = _structure.GetOrCreateList<TEntity>();
@@ -631,9 +616,7 @@ namespace Lotus.Core
         }
 
         /// <inheritdoc/>
-        public void SyncRelatedCollections<TEntity, TKey>(IEnumerable<TEntity> entities)
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : struct, IEquatable<TKey>
+        public override void SyncRelatedCollections<TEntity, TKey>(IEnumerable<TEntity> entities)
         {
             XArgumentNull.ThrowIfNull(entities, nameof(entities));
             var newEntities = entities.ToList();
@@ -652,7 +635,7 @@ namespace Lotus.Core
 
             foreach (var newItem in newEntities)
             {
-                var index = FindIndexById<TEntity, TKey>(list, newItem.Id);
+                var index = FindIndexById(list, newItem.Id);
                 if (index < 0)
                 {
                     list.Add(newItem);
@@ -669,187 +652,6 @@ namespace Lotus.Core
             {
                 MarkChanged(changes);
             }
-        }
-        #endregion
-
-        #region IQueryable terminals
-        /// <inheritdoc/>
-        public Task<TEntity?> SingleOrDefaultAsync<TEntity>(CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(Query<TEntity>().SingleOrDefault());
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> SingleOrDefaultAsync<TEntity>(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(Query<TEntity>().SingleOrDefault(predicate));
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> SingleOrDefaultAsync<TEntity>(IQueryable<TEntity> query, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(query.SingleOrDefault());
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> SingleOrDefaultAsync<TEntity>(IQueryable<TEntity> query, Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(query.SingleOrDefault(predicate));
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> FirstOrDefaultAsync<TEntity>(CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(Query<TEntity>().FirstOrDefault());
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> FirstOrDefaultAsync<TEntity>(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(Query<TEntity>().FirstOrDefault(predicate));
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> FirstOrDefaultAsync<TEntity>(IQueryable<TEntity> query, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(query.FirstOrDefault());
-        }
-
-        /// <inheritdoc/>
-        public Task<TEntity?> FirstOrDefaultAsync<TEntity>(IQueryable<TEntity> query, Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
-            where TEntity : class
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(query.FirstOrDefault(predicate));
-        }
-        #endregion
-
-        #region Paging
-        /// <inheritdoc/>
-        public Task<ResponsePage<TResponse>> PageAsync<TEntity, TResponse>(IOrderedQueryable<TEntity> query, Request request, CancellationToken token = default)
-            where TEntity : class
-            where TResponse : class
-        {
-            if (request.PageInfo is null)
-            {
-                return PageAsync<TEntity, TResponse>(query, token);
-            }
-
-            return PageAsync<TEntity, TResponse>(query, request.PageInfo.PageNumber, request.PageInfo.PageSize, token);
-        }
-
-        /// <inheritdoc/>
-        public Task<ResponsePage<TEntity>> PageAsync<TEntity>(IOrderedQueryable<TEntity> query, Request request, CancellationToken token = default)
-            where TEntity : class
-        {
-            if (request.PageInfo is null)
-            {
-                return PageAsync(query, token);
-            }
-
-            return PageAsync(query, request.PageInfo.PageNumber, request.PageInfo.PageSize, token);
-        }
-
-        /// <inheritdoc/>
-        public Task<ResponsePage<TResponse>> PageAsync<TEntity, TResponse>(IOrderedQueryable<TEntity> query, int page, int pageSize, CancellationToken token = default)
-            where TEntity : class
-            where TResponse : class
-        {
-            token.ThrowIfCancellationRequested();
-            var totalCount = query.Count();
-            var entities = query.Skip(page * pageSize).Take(pageSize).ToArray();
-            var data = entities.Select(MapToResponse<TEntity, TResponse>).ToArray();
-
-            return Task.FromResult(new ResponsePage<TResponse>
-            {
-                Payload = data,
-                PageInfo = new PageInfoResponse
-                {
-                    PageNumber = page,
-                    PageSize = pageSize,
-                    CurrentPageSize = data.Length,
-                    TotalCount = totalCount,
-                },
-            });
-        }
-
-        /// <inheritdoc/>
-        public Task<ResponsePage<TEntity>> PageAsync<TEntity>(IOrderedQueryable<TEntity> query, int page, int pageSize, CancellationToken token = default)
-            where TEntity : class
-        {
-            token.ThrowIfCancellationRequested();
-            var totalCount = query.Count();
-            var data = query.Skip(page * pageSize).Take(pageSize).ToArray();
-
-            return Task.FromResult(new ResponsePage<TEntity>
-            {
-                Payload = data,
-                PageInfo = new PageInfoResponse
-                {
-                    PageNumber = page,
-                    PageSize = pageSize,
-                    CurrentPageSize = data.Length,
-                    TotalCount = totalCount,
-                },
-            });
-        }
-
-        /// <inheritdoc/>
-        public Task<ResponsePage<TResponse>> PageAsync<TEntity, TResponse>(IOrderedQueryable<TEntity> query, CancellationToken token = default)
-            where TEntity : class
-            where TResponse : class
-        {
-            token.ThrowIfCancellationRequested();
-            var entities = query.ToArray();
-            var data = entities.Select(MapToResponse<TEntity, TResponse>).ToArray();
-            var totalCount = data.Length;
-
-            return Task.FromResult(new ResponsePage<TResponse>
-            {
-                Payload = data,
-                PageInfo = new PageInfoResponse
-                {
-                    PageNumber = 0,
-                    PageSize = totalCount,
-                    CurrentPageSize = data.Length,
-                    TotalCount = totalCount,
-                },
-            });
-        }
-
-        /// <inheritdoc/>
-        public Task<ResponsePage<TEntity>> PageAsync<TEntity>(IOrderedQueryable<TEntity> query, CancellationToken token = default)
-            where TEntity : class
-        {
-            token.ThrowIfCancellationRequested();
-            var data = query.ToArray();
-            var totalCount = data.Length;
-
-            return Task.FromResult(new ResponsePage<TEntity>
-            {
-                Payload = data,
-                PageInfo = new PageInfoResponse
-                {
-                    PageNumber = 0,
-                    PageSize = totalCount,
-                    CurrentPageSize = data.Length,
-                    TotalCount = totalCount,
-                },
-            });
         }
         #endregion
     }

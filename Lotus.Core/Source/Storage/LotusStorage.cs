@@ -17,14 +17,14 @@ namespace Lotus.Core
     public interface ILotusStorage
     {
         /// <summary>
-        /// Данные связывания хранилища с источником.
+        /// Данные связывания хранилища с источником (строка подключения, базовый URL API и т.д.).
         /// </summary>
         string ConnectingData { get; set; }
 
         /// <summary>
-        /// Статус указывающий на то что хранилище необходимо сохранить.
+        /// Статус, указывающий на то, что в хранилище есть несохранённые изменения.
         /// </summary>
-        bool NeedSaved { get; set; }
+        bool NeedSaved { get; }
 
         /// <summary>
         /// Структура хранилища.
@@ -36,9 +36,9 @@ namespace Lotus.Core
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
         /// <typeparam name="TKey">Тип ключа сущности.</typeparam>
-        /// <returns>Репозиторий или null если указанная сущность не найдена.</returns>
+        /// <returns>Репозиторий или <c>null</c>, если указанная сущность не найдена.</returns>
         ILotusRepository<TEntity, TKey>? GetRepository<TEntity, TKey>()
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
+            where TEntity : class, ILotusIdentifierId<TKey>
             where TKey : notnull, IEquatable<TKey>;
 
         /// <summary>
@@ -48,7 +48,7 @@ namespace Lotus.Core
         int SaveChanges();
 
         /// <summary>
-        /// Сохранить все изменения в хранилище.
+        /// Асинхронно сохранить все изменения в хранилище.
         /// </summary>
         /// <param name="token">Токен отмены.</param>
         /// <returns>Количество сохранённых изменений.</returns>

@@ -418,14 +418,14 @@ namespace Lotus.Core.Storage.File
                 .Filter(new FilterByProperty
                 {
                     PropertyPath = nameof(TestEntity.Rank),
-                    Values = ["0", "4"],
+                    Values = ["1", "3"],
                     Function = TFilterFunction.Between,
                 })
                 .OrderByProperty(nameof(TestEntity.Name), isDesc: false);
 
             var page = await loaded.PageAsync<TestEntity, TestEntityDto>(query, page: 0, pageSize: 2);
 
-            // Between uses > first and < second, so ranks 1..3 remain: Alpha(3), Beta(1), Gamma(2)
+            // Between is inclusive: ranks 1..3 remain Alpha(3), Beta(1), Gamma(2).
             Assert.Equal(3, page.PageInfo.TotalCount);
             Assert.Equal(2, page.Payload.Count);
             Assert.Equal("Alpha", page.Payload.ElementAt(0).DisplayName);
@@ -471,6 +471,93 @@ namespace Lotus.Core.Storage.File
             var loaded = CreateStorage(path);
             loaded.Load();
             Assert.Equal("ViaRepo", loaded.GetById<TestEntity, Guid>(id)!.Name);
+        }
+        #endregion
+
+        #region File errors and edge cases
+        [Fact]
+        public void Load_MissingFile_DoesNothing()
+        {
+            var path = CreateTempFile();
+            var storage = CreateStorage(path);
+
+            storage.Load();
+
+            Assert.Empty(storage.Query<TestEntity>());
+            Assert.False(storage.NeedSaved);
+        }
+
+        [Fact]
+        public async ThreadingTask LoadAsync_MissingFile_DoesNothing()
+        {
+            var path = CreateTempFile();
+            var storage = CreateStorage(path);
+
+            await storage.LoadAsync();
+
+            Assert.Empty(storage.Query<TestEntity>());
+        }
+
+        [Fact]
+        public void Load_UnsupportedExtension_Throws()
+        {
+            var path = CreateTempFile(".txt");
+            System.IO.File.WriteAllText(path, "{}");
+            var storage = CreateStorage(path);
+
+            Assert.Throws<NotSupportedException>(() => storage.Load());
+        }
+
+        [Fact]
+        public void SaveChanges_UnsupportedExtension_Throws()
+        {
+            var path = CreateTempFile(".txt");
+            var storage = CreateStorage(path);
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "A", Rank = 1 });
+
+            Assert.Throws<NotSupportedException>(() => storage.SaveChanges());
+        }
+
+        [Fact]
+        public void SaveChanges_BinaryWithoutSerializer_Throws()
+        {
+            var path = CreateTempFile(".bytes");
+            var storage = CreateStorage(path);
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "A", Rank = 1 });
+
+            Assert.Throws<InvalidOperationException>(() => storage.SaveChanges());
+        }
+
+        [Fact]
+        public void SaveChanges_CreatesMissingDirectory()
+        {
+            var path = Path.Combine(_tempPath, "nested", $"{Guid.NewGuid():N}.json");
+            _tempFiles.Add(path);
+            var storage = CreateStorage(path);
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "Nested", Rank = 1 });
+
+            storage.SaveChanges();
+
+            Assert.True(System.IO.File.Exists(path));
+        }
+
+        [Fact]
+        public void ConnectingData_CanBeChangedAfterConstruction()
+        {
+            var firstPath = CreateTempFile();
+            var secondPath = CreateTempFile();
+            var storage = CreateStorage(firstPath);
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "Moved", Rank = 8 });
+
+            storage.ConnectingData = secondPath;
+            storage.SaveChanges();
+
+            Assert.False(System.IO.File.Exists(firstPath));
+            Assert.True(System.IO.File.Exists(secondPath));
+
+            var loaded = CreateStorage(secondPath);
+            loaded.Load();
+            Assert.Equal("Moved", loaded.Query<TestEntity>().Single().Name);
         }
         #endregion
     }

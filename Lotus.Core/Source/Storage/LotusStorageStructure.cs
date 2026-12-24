@@ -10,11 +10,11 @@ namespace Lotus.Core
     public interface ILotusStorageStructure
     {
         /// <summary>
-        /// Получить провайдер указанной сущности.
+        /// Получить провайдер запросов указанной сущности.
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
-        /// <returns>Провайдер указанной сущности или null если указанная сущность не найдена.</returns>
-        IQueryable<TEntity>? GetEntities<TEntity>() where TEntity : class, new();
+        /// <returns>Провайдер указанной сущности или <c>null</c>, если указанная сущность не найдена в структуре.</returns>
+        IQueryable<TEntity>? GetEntities<TEntity>() where TEntity : class;
     }
     /**@}*/
 }

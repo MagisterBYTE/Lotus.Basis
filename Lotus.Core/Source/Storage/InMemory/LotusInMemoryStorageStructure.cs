@@ -33,7 +33,7 @@ namespace Lotus.Core
     /// </summary>
     /// <remarks>
     /// Типизированные наследники могут объявить public-свойства <see cref="List{T}"/> —
-    /// они будут зарегистрированы через <see cref="RegisterFromProperties"/>.
+    /// они будут автоматически зарегистрированы через <see cref="RegisterFromProperties"/>.
     /// </remarks>
     public class StorageStructureInMemory : ILotusInMemoryStorageStructure
     {
@@ -66,7 +66,7 @@ namespace Lotus.Core
 
         #region ILotusStorageStructure methods
         /// <inheritdoc/>
-        public IQueryable<TEntity>? GetEntities<TEntity>() where TEntity : class, new()
+        public IQueryable<TEntity>? GetEntities<TEntity>() where TEntity : class
         {
             if (_lists.TryGetValue(typeof(TEntity), out var boxed) && boxed is List<TEntity> list)
             {
@@ -121,10 +121,10 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Получить зарегистрированный список по типу сущности или null.
+        /// Получить зарегистрированный список по типу сущности или <c>null</c>.
         /// </summary>
         /// <param name="entityType">Тип сущности.</param>
-        /// <returns>Список или null.</returns>
+        /// <returns>Список или <c>null</c>.</returns>
         public IList? GetList(Type entityType)
         {
             XArgumentNull.ThrowIfNull(entityType, nameof(entityType));
@@ -151,7 +151,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Заменить содержимое зарегистрированного списка данными из другого списка.
+        /// Заменить содержимое зарегистрированного списка данными из другого перечисления.
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
         /// <param name="source">Источник данных.</param>
@@ -198,7 +198,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Скопировать содержимое всех зарегистрированных списков из другой структуры того же типа.
+        /// Скопировать содержимое всех зарегистрированных списков из другой структуры.
         /// </summary>
         /// <param name="source">Источник.</param>
         public void CopyListsFrom(StorageStructureInMemory source)
@@ -209,7 +209,6 @@ namespace Lotus.Core
             {
                 if (!_lists.TryGetValue(pair.Key, out var targetBoxed) || targetBoxed is not IList targetList)
                 {
-                    // Создаём/регистрируем список того же generic-типа
                     var listType = typeof(List<>).MakeGenericType(pair.Key);
                     targetList = (IList)Activator.CreateInstance(listType)!;
                     _lists[pair.Key] = targetList;

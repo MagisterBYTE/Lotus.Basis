@@ -14,6 +14,7 @@ namespace Lotus.Core.Storage.InMemory
         {
             public Guid Id { get; set; }
             public string Name { get; set; } = string.Empty;
+            public int Rank { get; set; }
         }
 
         private class TestEntityDto
@@ -247,6 +248,158 @@ namespace Lotus.Core.Storage.InMemory
             var result = await storage.FirstOrDefaultAsync<TestEntity>(x => x.Name == "B");
 
             Assert.Equal("B", result!.Name);
+        }
+
+        [Fact]
+        public void Constructor_ThrowsWhenStructureIsNull()
+        {
+            Assert.Throws<ArgumentNullException>(() => new DataStorageInMemory(null!));
+        }
+
+        [Fact]
+        public void Add_ThrowsWhenEntityIsNull()
+        {
+            var storage = CreateStorage();
+
+            Assert.Throws<ArgumentNullException>(() => storage.Add<TestEntity>(null!));
+        }
+
+        [Fact]
+        public void AddRange_Update_RemoveRange_Work()
+        {
+            var storage = CreateStorage();
+            var first = new TestEntity { Id = Guid.NewGuid(), Name = "A", Rank = 1 };
+            var second = new TestEntity { Id = Guid.NewGuid(), Name = "B", Rank = 2 };
+
+            storage.AddRange([first, second]);
+            Assert.Equal(2, storage.Query<TestEntity>().Count());
+            Assert.True(storage.NeedSaved);
+
+            first.Name = "A2";
+            storage.Update(first);
+            storage.UpdateRange([second]);
+            Assert.Equal("A2", storage.GetById<TestEntity, Guid>(first.Id)!.Name);
+
+            storage.RemoveRange([first, second]);
+            Assert.Empty(storage.Query<TestEntity>());
+        }
+
+        [Fact]
+        public async ThreadingTask AsyncCrudAndSearch_Work()
+        {
+            var storage = CreateStorage();
+            var id = Guid.NewGuid();
+            var added = await storage.AddAsync(new TestEntity { Id = id, Name = "Async", Rank = 4 });
+
+            Assert.Equal("Async", (await storage.GetByIdAsync<TestEntity, Guid>(id))!.Name);
+            Assert.Equal(id, (await storage.GetByNameAsync<TestEntity>("Async"))!.Id);
+            Assert.Single(await storage.GetByIdsAsync<TestEntity, Guid>([id]));
+
+            var created = await storage.GetOrAddAsync<TestEntity, Guid>(Guid.NewGuid());
+            Assert.NotEqual(Guid.Empty, created.Id);
+
+            added.Name = "AsyncUpdated";
+            var updated = await storage.AddOrUpdateAsync<TestEntity, Guid>(added);
+            Assert.Equal("AsyncUpdated", updated.Name);
+
+            await storage.AddRangeAsync(
+            [
+                new TestEntity { Id = Guid.NewGuid(), Name = "Range", Rank = 1 },
+            ]);
+            Assert.Equal(3, storage.Query<TestEntity>().Count());
+
+            var saved = await storage.SaveChangesAsync();
+            Assert.True(saved >= 1);
+            Assert.False(storage.NeedSaved);
+        }
+
+        [Fact]
+        public async ThreadingTask SingleOrDefaultAsync_Works()
+        {
+            var storage = CreateStorage();
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "Only", Rank = 1 });
+
+            var single = await storage.SingleOrDefaultAsync<TestEntity>();
+            Assert.Equal("Only", single!.Name);
+
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "Second", Rank = 2 });
+            var byName = await storage.SingleOrDefaultAsync<TestEntity>(x => x.Name == "Second");
+            Assert.Equal(2, byName!.Rank);
+            Assert.Null(await storage.SingleOrDefaultAsync<TestEntity>(x => x.Name == "Missing"));
+        }
+
+        [Fact]
+        public void Filter_And_Sort_Work()
+        {
+            var storage = CreateStorage();
+            storage.AddRange(
+            [
+                new TestEntity { Id = Guid.NewGuid(), Name = "Alpha", Rank = 3 },
+                new TestEntity { Id = Guid.NewGuid(), Name = "Beta", Rank = 1 },
+                new TestEntity { Id = Guid.NewGuid(), Name = "Gamma", Rank = 2 },
+            ]);
+
+            var filtered = storage.Query<TestEntity>().Filter(new FilterByProperty
+            {
+                PropertyPath = nameof(TestEntity.Rank),
+                Value = "1",
+                Function = TFilterFunction.GreaterThan,
+            }).ToArray();
+            Assert.Equal(2, filtered.Length);
+
+            var sorted = storage.Query<TestEntity>()
+                .Sort(new SortByProperty { PropertyPath = nameof(TestEntity.Rank), IsDesc = false })
+                .Select(x => x.Name)
+                .ToArray();
+            Assert.Equal(["Beta", "Gamma", "Alpha"], sorted);
+        }
+
+        [Fact]
+        public async ThreadingTask PageAsync_WithRequest_AppliesFilterSortAndPaging()
+        {
+            var storage = CreateStorage();
+            storage.AddRange(
+            [
+                new TestEntity { Id = Guid.NewGuid(), Name = "Alpha", Rank = 3 },
+                new TestEntity { Id = Guid.NewGuid(), Name = "Beta", Rank = 1 },
+                new TestEntity { Id = Guid.NewGuid(), Name = "Gamma", Rank = 2 },
+                new TestEntity { Id = Guid.NewGuid(), Name = "Delta", Rank = 4 },
+            ]);
+
+            var request = new Request()
+                .AddFilter(new FilterByProperty(nameof(TestEntity.Rank), TFilterFunction.GreaterThanOrEqual, "2"))
+                .AddSort(nameof(TestEntity.Rank), isDesc: true)
+                .SetPage(0, 2);
+
+            var page = await storage.PageAsync(storage.Query<TestEntity>(), request);
+
+            Assert.Equal(3, page.PageInfo.TotalCount);
+            Assert.Equal(2, page.Payload.Count);
+            Assert.Equal(["Delta", "Alpha"], page.Payload.Select(x => x.Name).ToArray());
+        }
+
+        [Fact]
+        public async ThreadingTask PageAsync_EmptyQuery_ReturnsEmptyPage()
+        {
+            var storage = CreateStorage();
+
+            var page = await storage.PageAsync(storage.Query<TestEntity>(), page: 0, pageSize: 10);
+
+            Assert.Equal(0, page.PageInfo.TotalCount);
+            Assert.Empty(page.Payload);
+        }
+
+        [Fact]
+        public void IStructure_ExposesRegisteredEntities()
+        {
+            var structure = new TestStructure();
+            var storage = new DataStorageInMemory(structure);
+            storage.Add(new TestEntity { Id = Guid.NewGuid(), Name = "A", Rank = 1 });
+
+            var entities = storage.IStructure.GetEntities<TestEntity>();
+
+            Assert.NotNull(entities);
+            Assert.Equal(structure.Entities, entities!.ToArray());
         }
     }
 }

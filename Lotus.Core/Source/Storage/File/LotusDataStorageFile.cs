@@ -1,6 +1,11 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -28,46 +33,7 @@ namespace Lotus.Core
         public const string BytesExtension = ".bytes";
         #endregion
 
-        #region Fields
-        protected internal JsonSerializerOptions _serializerOptions;
-        protected internal Type _structureType;
-        #endregion
-
-        #region Constructors
-        /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
-        /// </summary>
-        /// <param name="structure">Структура хранилища.</param>
-        /// <param name="filePath">Путь к файлу.</param>
-        public DataStorageFile(StorageStructureInMemory structure, string? filePath = null)
-            : base(structure)
-        {
-            // Регистрируем List<> свойства типизированной structure для CRUD и JSON roundtrip.
-            structure.RegisterFromProperties();
-            _structureType = structure.GetType();
-            _serializerOptions = CreateDefaultSerializerOptions();
-            if (!string.IsNullOrWhiteSpace(filePath))
-            {
-                ConnectingData = filePath;
-            }
-        }
-
-        /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
-        /// </summary>
-        /// <param name="filePath">Путь к файлу.</param>
-        public DataStorageFile(string? filePath = null)
-            : this(new StorageStructureInMemory(), filePath)
-        {
-        }
-        #endregion
-
-        #region Options
-        /// <summary>
-        /// Опции JSON-сериализации.
-        /// </summary>
-        public JsonSerializerOptions SerializerOptions => _serializerOptions;
-
+        #region Static methods
         /// <summary>
         /// Создать опции сериализации по умолчанию.
         /// </summary>
@@ -83,9 +49,72 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Load
+        #region Fields
+        protected internal JsonSerializerOptions _serializerOptions;
+        protected internal JsonTypeInfo? _jsonTypeInfo;
+        protected internal Type _structureType;
+        #endregion
+
+        #region Properties
         /// <summary>
-        /// Загрузить структуру из файла, указанного в <see cref="DataStorageInMemory.ConnectingData"/>.
+        /// Опции JSON-сериализации.
+        /// </summary>
+        public JsonSerializerOptions SerializerOptions => _serializerOptions;
+
+        /// <summary>
+        /// Метаданные типа JSON для AOT/WASM-совместимой сериализации (опционально).
+        /// </summary>
+        public JsonTypeInfo? JsonTypeInfo
+        {
+            get => _jsonTypeInfo;
+            set => _jsonTypeInfo = value;
+        }
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// </summary>
+        /// <param name="structure">Структура хранилища.</param>
+        /// <param name="filePath">Путь к файлу.</param>
+        public DataStorageFile(StorageStructureInMemory structure, string? filePath = null)
+            : base(structure)
+        {
+            structure.RegisterFromProperties();
+            _structureType = structure.GetType();
+            _serializerOptions = CreateDefaultSerializerOptions();
+            if (!string.IsNullOrWhiteSpace(filePath))
+            {
+                ConnectingData = filePath;
+            }
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект класса с поддержкой AOT/WASM <see cref="System.Text.Json.Serialization.Metadata.JsonTypeInfo"/>.
+        /// </summary>
+        /// <param name="structure">Структура хранилища.</param>
+        /// <param name="jsonTypeInfo">Метаданные JSON-сериализации из <c>JsonSerializerContext</c>.</param>
+        /// <param name="filePath">Путь к файлу.</param>
+        public DataStorageFile(StorageStructureInMemory structure, JsonTypeInfo jsonTypeInfo, string? filePath = null)
+            : this(structure, filePath)
+        {
+            _jsonTypeInfo = jsonTypeInfo ?? throw new ArgumentNullException(nameof(jsonTypeInfo));
+            _serializerOptions = jsonTypeInfo.Options;
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// </summary>
+        /// <param name="filePath">Путь к файлу.</param>
+        public DataStorageFile(string? filePath = null)
+            : this(new StorageStructureInMemory(), filePath)
+        {
+        }
+        #endregion
+
+        #region Load methods
+        /// <summary>
+        /// Загрузить структуру из файла, указанного в <see cref="DataStorageBase.ConnectingData"/>.
         /// </summary>
         public virtual void Load()
         {
@@ -105,7 +134,11 @@ namespace Lotus.Core
             {
                 LoadFromBinary(ConnectingData);
                 FixupRelationships();
+                return;
             }
+
+            throw new NotSupportedException(
+                $"Неподдерживаемое расширение файла '{Path.GetExtension(ConnectingData)}'. Ожидается '{JsonExtension}' или '{BytesExtension}'.");
         }
 
         /// <summary>
@@ -121,7 +154,7 @@ namespace Lotus.Core
 
             if (ConnectingData.EndsWith(JsonExtension, StringComparison.OrdinalIgnoreCase))
             {
-                await LoadFromJsonAsync(ConnectingData, token);
+                await LoadFromJsonAsync(ConnectingData, token).ConfigureAwait(false);
                 FixupRelationships();
                 return;
             }
@@ -131,7 +164,11 @@ namespace Lotus.Core
                 token.ThrowIfCancellationRequested();
                 LoadFromBinary(ConnectingData);
                 FixupRelationships();
+                return;
             }
+
+            throw new NotSupportedException(
+                $"Неподдерживаемое расширение файла '{Path.GetExtension(ConnectingData)}'. Ожидается '{JsonExtension}' или '{BytesExtension}'.");
         }
 
         /// <summary>
@@ -140,7 +177,8 @@ namespace Lotus.Core
         protected virtual void LoadFromJson(string filePath)
         {
             var raw = File.ReadAllText(filePath);
-            ApplyLoadedStructure(JsonSerializer.Deserialize(raw, _structureType, _serializerOptions));
+            var loaded = DeserializeStructure(raw);
+            ApplyLoadedStructure(loaded);
         }
 
         /// <summary>
@@ -149,7 +187,7 @@ namespace Lotus.Core
         protected virtual async Task LoadFromJsonAsync(string filePath, CancellationToken token)
         {
             await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
-            var loaded = await JsonSerializer.DeserializeAsync(stream, _structureType, _serializerOptions, token);
+            var loaded = await DeserializeStructureAsync(stream, token).ConfigureAwait(false);
             ApplyLoadedStructure(loaded);
         }
 
@@ -161,18 +199,17 @@ namespace Lotus.Core
             if (_structure is not ILotusSerializeToBinary serializeToBinary)
             {
                 throw new InvalidOperationException(
-                    $"Structure type '{_structureType.Name}' must implement {nameof(ILotusSerializeToBinary)} for binary load.");
+                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusSerializeToBinary)} для бинарной загрузки.");
             }
 
             using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var binaryReader = new BinaryReader(fileStream);
             serializeToBinary.ReadFromBinary(binaryReader);
-            NeedSaved = false;
-            _pendingChanges = 0;
+            ResetChanges();
         }
 
         /// <summary>
-        /// Применить загруженную структуру к текущему экземпляру.
+        /// Применить загруженную структуру к текущему экземпляру, сохраняя ссылки на списки.
         /// </summary>
         protected virtual void ApplyLoadedStructure(object? loaded)
         {
@@ -184,40 +221,33 @@ namespace Lotus.Core
             if (loaded is not StorageStructureInMemory loadedStructure)
             {
                 throw new InvalidOperationException(
-                    $"Deserialized type '{loaded.GetType().Name}' is not {nameof(StorageStructureInMemory)}.");
+                    $"Десериализованный тип '{loaded.GetType().Name}' не является {nameof(StorageStructureInMemory)}.");
             }
 
             if (ReferenceEquals(loadedStructure, _structure))
             {
-                NeedSaved = false;
-                _pendingChanges = 0;
+                ResetChanges();
                 return;
             }
 
-            // После JSON-десериализации List<> лежат в свойствах — регистрируем их в словарь.
             loadedStructure.RegisterFromProperties();
-
-            // Копируем данные в уже используемый экземпляр structure (сохраняем ссылки списков у потребителей).
             _structure.CopyListsFrom(loadedStructure);
+            SyncNullListProperties(loadedStructure, _structure);
 
-            // Для типизированных structure дополнительно копируем значения List<> свойств.
-            CopyListProperties(loadedStructure, _structure);
-
-            NeedSaved = false;
-            _pendingChanges = 0;
+            ResetChanges();
         }
 
         /// <summary>
-        /// Скопировать public List&lt;T&gt; свойства между структурами одного типа.
+        /// Инициализировать <c>null</c>-свойства <see cref="List{T}"/> на целевой структуре, если они отсутствовали до загрузки.
         /// </summary>
-        protected static void CopyListProperties(StorageStructureInMemory source, StorageStructureInMemory target)
+        protected static void SyncNullListProperties(StorageStructureInMemory source, StorageStructureInMemory target)
         {
             if (source.GetType() != target.GetType())
             {
                 return;
             }
 
-            var properties = source.GetType().GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+            var properties = source.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public);
             foreach (var property in properties)
             {
                 if (!property.CanRead || !property.CanWrite)
@@ -226,82 +256,76 @@ namespace Lotus.Core
                 }
 
                 var propertyType = property.PropertyType;
-                if (!propertyType.IsGenericType || propertyType.GetGenericTypeDefinition() != typeof(System.Collections.Generic.List<>))
+                if (!propertyType.IsGenericType || propertyType.GetGenericTypeDefinition() != typeof(List<>))
                 {
                     continue;
                 }
 
-                var sourceValue = property.GetValue(source);
-                var targetValue = property.GetValue(target);
-                if (sourceValue is null)
+                if (property.GetValue(target) is null && property.GetValue(source) is IList sourceList)
                 {
-                    continue;
-                }
-
-                if (targetValue is null)
-                {
-                    property.SetValue(target, sourceValue);
-                    continue;
-                }
-
-                if (targetValue is System.Collections.IList targetList && sourceValue is System.Collections.IList sourceList)
-                {
-                    targetList.Clear();
-                    foreach (var item in sourceList)
+                    var entityType = propertyType.GetGenericArguments()[0];
+                    property.SetValue(target, target.GetOrCreateList(entityType));
+                    if (sourceList.Count > 0 && target.GetList(entityType) is IList targetList && targetList.Count == 0)
                     {
-                        targetList.Add(item);
+                        foreach (var item in sourceList)
+                        {
+                            targetList.Add(item);
+                        }
                     }
                 }
             }
         }
         #endregion
 
-        #region Save
+        #region Save methods
         /// <inheritdoc/>
         public override int SaveChanges()
         {
             if (string.IsNullOrWhiteSpace(ConnectingData))
             {
-                return base.SaveChanges();
+                return ResetChanges();
             }
 
             if (ConnectingData.EndsWith(JsonExtension, StringComparison.OrdinalIgnoreCase))
             {
                 SaveToJson(ConnectingData);
-                return base.SaveChanges();
+                return ResetChanges();
             }
 
             if (ConnectingData.EndsWith(BytesExtension, StringComparison.OrdinalIgnoreCase))
             {
                 SaveToBinary(ConnectingData);
-                return base.SaveChanges();
+                return ResetChanges();
             }
 
-            return 0;
+            throw new NotSupportedException(
+                $"Неподдерживаемое расширение файла '{Path.GetExtension(ConnectingData)}'. Ожидается '{JsonExtension}' или '{BytesExtension}'.");
         }
 
         /// <inheritdoc/>
         public override async ValueTask<int> SaveChangesAsync(CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
+
             if (string.IsNullOrWhiteSpace(ConnectingData))
             {
-                return await base.SaveChangesAsync(token);
+                return ResetChanges();
             }
 
             if (ConnectingData.EndsWith(JsonExtension, StringComparison.OrdinalIgnoreCase))
             {
-                await SaveToJsonAsync(ConnectingData, token);
-                return await base.SaveChangesAsync(token);
+                await SaveToJsonAsync(ConnectingData, token).ConfigureAwait(false);
+                return ResetChanges();
             }
 
             if (ConnectingData.EndsWith(BytesExtension, StringComparison.OrdinalIgnoreCase))
             {
-                token.ThrowIfCancellationRequested();
                 SaveToBinary(ConnectingData);
-                return await base.SaveChangesAsync(token);
+                return ResetChanges();
             }
 
-            return 0;
+            throw new NotSupportedException(
+                $"Неподдерживаемое расширение файла '{Path.GetExtension(ConnectingData)}'. Ожидается '{JsonExtension}' или '{BytesExtension}'.");
         }
 
         /// <summary>
@@ -311,7 +335,7 @@ namespace Lotus.Core
         {
             EnsureDirectoryExists(filePath);
             var tempPath = filePath + ".tmp";
-            var raw = JsonSerializer.Serialize(_structure, _structureType, _serializerOptions);
+            var raw = SerializeStructure();
             File.WriteAllText(tempPath, raw);
             ReplaceFile(tempPath, filePath);
         }
@@ -325,7 +349,7 @@ namespace Lotus.Core
             var tempPath = filePath + ".tmp";
             await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
             {
-                await JsonSerializer.SerializeAsync(stream, _structure, _structureType, _serializerOptions, token);
+                await SerializeStructureAsync(stream, token).ConfigureAwait(false);
             }
 
             ReplaceFile(tempPath, filePath);
@@ -339,7 +363,7 @@ namespace Lotus.Core
             if (_structure is not ILotusSerializeToBinary serializeToBinary)
             {
                 throw new InvalidOperationException(
-                    $"Structure type '{_structureType.Name}' must implement {nameof(ILotusSerializeToBinary)} for binary save.");
+                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusSerializeToBinary)} для бинарного сохранения.");
             }
 
             EnsureDirectoryExists(filePath);
@@ -370,12 +394,78 @@ namespace Lotus.Core
         /// </summary>
         protected static void ReplaceFile(string tempPath, string targetPath)
         {
-            if (File.Exists(targetPath))
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        #endregion
+
+        #region Serialization helpers
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        /// <summary>
+        /// Сериализовать структуру в JSON.
+        /// </summary>
+        /// <returns>JSON-строка.</returns>
+        private string SerializeStructure()
+        {
+            if (_jsonTypeInfo is not null)
             {
-                File.Delete(targetPath);
+                return JsonSerializer.Serialize(_structure, _jsonTypeInfo);
             }
 
-            File.Move(tempPath, targetPath);
+            return JsonSerializer.Serialize(_structure, _structureType, _serializerOptions);
+        }
+
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        /// <summary>
+        /// Асинхронно сериализовать структуру в JSON.
+        /// </summary>
+        /// <param name="stream">Поток для записи.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        private Task SerializeStructureAsync(Stream stream, CancellationToken token)
+        {
+            if (_jsonTypeInfo is not null)
+            {
+                return JsonSerializer.SerializeAsync(stream, _structure, _jsonTypeInfo, token);
+            }
+
+            return JsonSerializer.SerializeAsync(stream, _structure, _structureType, _serializerOptions, token);
+        }
+
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        /// <summary>
+        /// Десериализовать структуру из JSON.
+        /// </summary>
+        /// <param name="raw">JSON-строка.</param>
+        /// <returns>Объект.</returns>
+        private object? DeserializeStructure(string raw)
+        {
+            if (_jsonTypeInfo is not null)
+            {
+                return JsonSerializer.Deserialize(raw, _jsonTypeInfo);
+            }
+
+            return JsonSerializer.Deserialize(raw, _structureType, _serializerOptions);
+        }
+
+        [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Используется JsonTypeInfo при AOT/WASM или рефлексия в стандартных окружениях.")]
+        /// <summary>
+        /// Асинхронно десериализовать структуру из JSON.
+        /// </summary>
+        /// <param name="stream">Поток для чтения.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        private ValueTask<object?> DeserializeStructureAsync(Stream stream, CancellationToken token)
+        {
+            if (_jsonTypeInfo is not null)
+            {
+                return JsonSerializer.DeserializeAsync(stream, _jsonTypeInfo, token);
+            }
+
+            return JsonSerializer.DeserializeAsync(stream, _structureType, _serializerOptions, token);
         }
         #endregion
     }

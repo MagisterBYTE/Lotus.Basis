@@ -16,7 +16,7 @@ namespace Lotus.Core
     /// <typeparam name="TEntity">Тип сущности.</typeparam>
     /// <typeparam name="TKey">Тип ключа.</typeparam>
     public class RepositoryList<TEntity, TKey> : ILotusRepository<TEntity, TKey>, IDisposable
-        where TEntity : class, ILotusIdentifierId<TKey>, new()
+        where TEntity : class, ILotusIdentifierId<TKey>
         where TKey : notnull, IEquatable<TKey>
     {
         #region Fields
@@ -285,11 +285,9 @@ namespace Lotus.Core
                         return existing;
                     }
 
-                    var created = new TEntity
-                    {
-                        Id = id
-                    };
-
+                    var created = (TEntity)Activator.CreateInstance(typeof(TEntity), id)!;
+                    created.Id = id;
+                    
                     _list.Add(created);
                     _index.Add(id, created);
 

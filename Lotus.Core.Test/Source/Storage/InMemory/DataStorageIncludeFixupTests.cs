@@ -164,5 +164,51 @@ namespace Lotus.Core.Storage.InMemory
                 }
             }
         }
+
+        [Fact]
+        public void Query_Include_StringPath_HydratesReference()
+        {
+            var storage = new DataStorageInMemory(new DomainStructure());
+            Seed(storage);
+
+            var users = storage.Query<UserEntity>(q => q.Include("Role")).ToArray();
+
+            Assert.Equal("Admin", users.Single(x => x.Id == 10).Role!.Name);
+            Assert.Equal("User", users.Single(x => x.Id == 11).Role!.Name);
+        }
+
+        [Fact]
+        public void Query_Include_ThenInclude_HydratesNestedReference()
+        {
+            var storage = new DataStorageInMemory(new DomainStructure());
+            Seed(storage);
+
+            var roles = storage.Query<RoleEntity>(q => q.Include(r => r.Users).ThenInclude(u => u.Role)).ToArray();
+
+            var adminUsers = roles.Single(x => x.Id == 1).Users;
+            Assert.Equal(2, adminUsers.Count);
+            Assert.All(adminUsers, user =>
+            {
+                Assert.NotNull(user.Role);
+                Assert.Equal("Admin", user.Role!.Name);
+            });
+        }
+
+        [Fact]
+        public void Query_Include_ThrowsWhenIncludeIsNull()
+        {
+            var storage = new DataStorageInMemory(new DomainStructure());
+
+            Assert.Throws<ArgumentNullException>(() => storage.Query<UserEntity>(null!));
+        }
+
+        [Fact]
+        public void Query_Include_ThrowsWhenNavigationPathIsInvalid()
+        {
+            var storage = new DataStorageInMemory(new DomainStructure());
+
+            Assert.Throws<ArgumentException>(() => storage.Query<UserEntity>(q => q.Include("Missing")));
+            Assert.Throws<ArgumentException>(() => storage.Query<UserEntity>(q => q.Include(" ")));
+        }
     }
 }

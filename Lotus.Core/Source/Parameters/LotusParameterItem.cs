@@ -12,9 +12,9 @@ namespace Lotus.Core
      * \ingroup Core
      * \brief Подсистема параметрических объектов обеспечивает представление и хранение информации в документоориентированном 
      * стиле.
-     * \details Основной объект подсистемы — это параметрический объект который хранит список записей в формате
-     * имя=значения. При этом сама запись также может представлена в виде параметрического объекта. Это обеспечивает 
-     * представления иерархических структур данных.
+     * \details Основной объект подсистемы — это параметрический объект, который хранит список записей в формате
+     * имя=значение. При этом сама запись также может быть представлена в виде параметрического объекта. Это обеспечивает
+     * представление иерархических структур данных.
      * @{
      */
     /// <summary>
@@ -27,7 +27,7 @@ namespace Lotus.Core
     public enum TParameterValueType
     {
         //
-        // ОСНОВНЫЕ ТИПЫ ДАННЫХ
+        // Основные типы данных.
         //
         /// <summary>
         /// Отсутствие определенного значения.
@@ -80,7 +80,7 @@ namespace Lotus.Core
         Parameters,
 
         //
-        // ДОПОЛНИТЕЛЬНЫЕ ТИПЫ ДАННЫХ 
+        // Дополнительные типы данных.
         //
         /// <summary>
         /// Цвет.
@@ -104,13 +104,13 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Определение интерфейса для представления параметра - объекта который содержит данные в формате имя=значения.
+    /// Определение интерфейса для представления параметра — объекта, который содержит данные в формате имя=значение.
     /// </summary>
     public interface IParameterItem : ICloneable, ILotusNameable, ILotusIdentifierLong, ILotusOwnedObject, IComparable<IParameterItem>
     {
         #region Properties
         //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
+        // Основные параметры.
         //
         /// <summary>
         /// Тип данных значения.
@@ -131,7 +131,7 @@ namespace Lotus.Core
         bool IsActive { get; set; }
 
         /// <summary>
-        /// Пользовательский тэг данных.
+        /// Пользовательский тег данных.
         /// </summary>
         byte UserTag { get; set; }
 
@@ -153,8 +153,7 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Определение интерфейса для представления параметра - объекта который содержит данные в формате имя=значения.
-    /// с конкретным типом данных.
+    /// Определение интерфейса для представления параметра — объекта, который содержит данные в формате имя=значение с конкретным типом данных.
     /// </summary>
     /// <typeparam name="TValue">Тип значения.</typeparam>
     public interface IParameterItem<TValue> : IParameterItem
@@ -168,7 +167,7 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Базовый класс для представления параметра - объекта который содержит данные в формате имя=значения.
+    /// Базовый класс для представления параметра — объекта, который содержит данные в формате имя=значение.
     /// </summary>
     /// <typeparam name="TValue">Тип значения.</typeparam>
     [Serializable]
@@ -177,19 +176,19 @@ namespace Lotus.Core
     {
         #region Static fields
         //
-        // Константы для информирования об изменении свойств
-        //
-        // Основные параметры
-        protected static readonly PropertyChangedEventArgs PropertyArgsName = new(nameof(Name));
-        protected static readonly PropertyChangedEventArgs PropertyArgsId = new(nameof(Id));
-        protected static readonly PropertyChangedEventArgs PropertyArgsValue = new(nameof(Value));
-        protected static readonly PropertyChangedEventArgs PropertyArgsIsActive = new(nameof(IsActive));
-        protected static readonly PropertyChangedEventArgs PropertyArgsUserTag = new(nameof(UserTag));
-        protected static readonly PropertyChangedEventArgs PropertyArgsUserData = new(nameof(UserData));
+        // Константы для информирования об изменении свойств.
+
+        // Основные параметры.
+        protected static readonly PropertyChangedEventArgs _propertyArgsName = new(nameof(Name));
+        protected static readonly PropertyChangedEventArgs _propertyArgsId = new(nameof(Id));
+        protected static readonly PropertyChangedEventArgs _propertyArgsValue = new(nameof(Value));
+        protected static readonly PropertyChangedEventArgs _propertyArgsIsActive = new(nameof(IsActive));
+        protected static readonly PropertyChangedEventArgs _propertyArgsUserTag = new(nameof(UserTag));
+        protected static readonly PropertyChangedEventArgs _propertyArgsUserData = new(nameof(UserData));
         #endregion
 
         #region Fields
-        // Основные параметры
+        // Основные параметры.
         protected internal string _name;
         protected internal TValue? _value;
         protected internal long _id;
@@ -197,13 +196,13 @@ namespace Lotus.Core
         protected internal byte _userTag;
         protected internal byte _userData;
 
-        // Владелец
+        // Владелец.
         protected internal ILotusOwnerObject? _owner;
         #endregion
 
         #region Properties
         //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
+        // Основные параметры.
         //
         /// <summary>
         /// Наименование параметра.
@@ -226,7 +225,7 @@ namespace Lotus.Core
                 }
 
                 _name = newName;
-                OnPropertyChanged(PropertyArgsName);
+                OnPropertyChanged(_propertyArgsName);
                 _owner?.OnNotifyUpdated(this, _name, nameof(Name));
             }
         }
@@ -281,7 +280,7 @@ namespace Lotus.Core
                 }
 
                 _value = value;
-                OnPropertyChanged(PropertyArgsValue);
+                OnPropertyChanged(_propertyArgsValue);
                 _owner?.OnNotifyUpdated(this, _value, nameof(Value));
             }
         }
@@ -303,7 +302,7 @@ namespace Lotus.Core
                 }
 
                 _id = value;
-                OnPropertyChanged(PropertyArgsId);
+                OnPropertyChanged(_propertyArgsId);
                 _owner?.OnNotifyUpdated(this, _id, nameof(Id));
             }
         }
@@ -328,13 +327,13 @@ namespace Lotus.Core
                 }
 
                 _isActive = value;
-                OnPropertyChanged(PropertyArgsIsActive);
+                OnPropertyChanged(_propertyArgsIsActive);
                 _owner?.OnNotifyUpdated(this, _isActive, nameof(IsActive));
             }
         }
 
         /// <summary>
-        /// Пользовательский тэг данных.
+        /// Пользовательский тег данных.
         /// </summary>
         [XmlAttribute]
         public byte UserTag
@@ -350,7 +349,7 @@ namespace Lotus.Core
                 }
 
                 _userTag = value;
-                OnPropertyChanged(PropertyArgsUserTag);
+                OnPropertyChanged(_propertyArgsUserTag);
                 _owner?.OnNotifyUpdated(this, _userTag, nameof(UserTag));
             }
         }
@@ -372,7 +371,7 @@ namespace Lotus.Core
                 }
 
                 _userData = value;
-                OnPropertyChanged(PropertyArgsUserData);
+                OnPropertyChanged(_propertyArgsUserData);
                 _owner?.OnNotifyUpdated(this, _userData, nameof(UserData));
             }
         }
@@ -403,7 +402,7 @@ namespace Lotus.Core
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
-        protected ParameterItem(string parameterName)
+        protected ParameterItem(string? parameterName)
         {
             _name = parameterName ?? string.Empty;
             _id = XGenerateId.Generate(this);
@@ -515,7 +514,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Main methods
+        #region Serialization methods
         /// <summary>
         /// Запись параметра в формате JSON через <see cref="Utf8JsonWriter"/>.
         /// </summary>
@@ -534,3 +533,4 @@ namespace Lotus.Core
     }
     /**@}*/
 }
+

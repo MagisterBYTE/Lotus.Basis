@@ -22,21 +22,23 @@ namespace Lotus.Core
         /// Базовая однобайтовая маска для простой обфускации.
         /// </summary>
         public const byte XOR_MASK = 0x53;
+        #endregion
 
+        #region Static fields
         /// <summary>
         /// Многобайтовый ключ по умолчанию для усиленной обфускации.
         /// </summary>
-        private static readonly byte[] DefaultKey = { 0x53, 0xA7, 0x3C, 0x91, 0xE4, 0x2F, 0x68, 0xD5 };
+        private static readonly byte[] _defaultKey = { 0x53, 0xA7, 0x3C, 0x91, 0xE4, 0x2F, 0x68, 0xD5 };
         #endregion
 
-        #region Main methods
+        #region Static methods
         /// <summary>
         /// Закодировать строку с использованием многобайтового ключа с позиционным сдвигом.
         /// </summary>
         /// <param name="original">Оригинальная строка.</param>
         /// <param name="key">Ключ обфускации (если не задан, используется ключ по умолчанию).</param>
         /// <returns>Закодированная строка в формате Base64.</returns>
-        public static string Encode(string original, ReadOnlySpan<byte> key = default)
+        public static string Encode(string? original, ReadOnlySpan<byte> key = default)
         {
             if (string.IsNullOrEmpty(original))
             {
@@ -45,7 +47,7 @@ namespace Lotus.Core
 
             if (key.IsEmpty)
             {
-                key = DefaultKey;
+                key = _defaultKey;
             }
 
             var maxByteCount = Encoding.UTF8.GetMaxByteCount(original.Length);
@@ -74,19 +76,21 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Раскодировать строку, закодированную методом <see cref="Encode(string, ReadOnlySpan{byte})"/>.
+        /// Раскодировать строку, закодированную методом <see cref="Encode(string?, ReadOnlySpan{byte})"/>.
         /// </summary>
         /// <param name="encoded">Закодированная строка в формате Base64.</param>
         /// <param name="key">Ключ обфускации (должен совпадать с ключом при кодировании).</param>
         /// <returns>Оригинальная строка.</returns>
-        public static string Decode(string encoded, ReadOnlySpan<byte> key = default)
+        /// <exception cref="FormatException">Выбрасывается, если входная строка имеет некорректный формат Base64 или повреждена.</exception>
+        public static string Decode(string? encoded, ReadOnlySpan<byte> key = default)
         {
             if (TryDecode(encoded, out var result, key))
             {
                 return result;
             }
 
-            throw new FormatException("Входная строка имеет некорректный формат Base64 или повреждена.");
+            throw new FormatException(
+                "Input string has an invalid Base64 format or is corrupted. Code: XObfuscator.Decode.InvalidBase64.");
         }
 
         /// <summary>
@@ -106,7 +110,7 @@ namespace Lotus.Core
 
             if (key.IsEmpty)
             {
-                key = DefaultKey;
+                key = _defaultKey;
             }
 
             var maxDecodedLength = (encoded.Length * 3) / 4 + 4;
@@ -150,7 +154,7 @@ namespace Lotus.Core
         /// <param name="original">Оригинальная строка.</param>
         /// <param name="password">Строковый ключ.</param>
         /// <returns>Закодированная строка в формате Base64.</returns>
-        public static string EncodeWithPassword(string original, string password)
+        public static string EncodeWithPassword(string? original, string? password)
         {
             if (string.IsNullOrEmpty(password))
             {
@@ -167,7 +171,7 @@ namespace Lotus.Core
         /// <param name="encoded">Закодированная строка в формате Base64.</param>
         /// <param name="password">Строковый ключ.</param>
         /// <returns>Оригинальная строка.</returns>
-        public static string DecodeWithPassword(string encoded, string password)
+        public static string DecodeWithPassword(string? encoded, string? password)
         {
             if (string.IsNullOrEmpty(password))
             {
@@ -185,7 +189,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="original">Оригинальная строка.</param>
         /// <returns>Закодированная строка в формате Base64.</returns>
-        public static string EncodeSimple(string original)
+        public static string EncodeSimple(string? original)
         {
             if (string.IsNullOrEmpty(original))
             {
@@ -202,7 +206,8 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="encoded">Закодированная строка в формате Base64.</param>
         /// <returns>Оригинальная строка.</returns>
-        public static string DecodeSimple(string encoded)
+        /// <exception cref="FormatException">Выбрасывается, если входная строка имеет некорректный формат Base64.</exception>
+        public static string DecodeSimple(string? encoded)
         {
             if (string.IsNullOrEmpty(encoded))
             {
@@ -224,7 +229,7 @@ namespace Lotus.Core
         {
             if (key.IsEmpty)
             {
-                key = DefaultKey;
+                key = _defaultKey;
             }
 
             var keyLength = key.Length;

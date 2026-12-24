@@ -14,7 +14,7 @@ namespace Lotus.Core
     public interface ILotusFilterProperty
     {
         /// <summary>
-        /// Имя/путь свойства/поля по которому осуществляется фильтрация.
+        /// Имя/путь свойства/поля, по которому осуществляется фильтрация.
         /// </summary>
         string PropertyPath { get; set; }
 
@@ -25,13 +25,14 @@ namespace Lotus.Core
     }
 
     /// <summary>
-    /// Класс для фильтрации по свойству/полю объекта поддерживающего интерфейс <see cref="IComparable"/>.
+    /// Класс для фильтрации по свойству/полю объекта, поддерживающего интерфейс <see cref="IComparable"/>.
     /// </summary>
     /// <typeparam name="TPropertyType">Тип свойства.</typeparam>
     public class Filter<TPropertyType> : ILotusFilterProperty where TPropertyType : IComparable<TPropertyType>
     {
+        #region Properties
         /// <summary>
-        /// Имя/путь свойства/поля по которому осуществляется фильтрация.
+        /// Имя/путь свойства/поля, по которому осуществляется фильтрация.
         /// </summary>
         public string PropertyPath { get; set; } = default!;
 
@@ -44,6 +45,7 @@ namespace Lotus.Core
         /// Значение для фильтрации.
         /// </summary>
         public TPropertyType? Value { get; set; }
+        #endregion
     }
 
     /// <summary>
@@ -60,7 +62,7 @@ namespace Lotus.Core
     {
         #region Properties
         /// <summary>
-        /// Имя/путь свойства/поля по которому осуществляется фильтрация.
+        /// Имя/путь свойства/поля, по которому осуществляется фильтрация.
         /// </summary>
         public string PropertyPath { get; set; } = default!;
 
@@ -182,8 +184,10 @@ namespace Lotus.Core
         /// Получить константу дерева выражения для искомого значения.
         /// </summary>
         /// <param name="propertyType">Тип свойства.</param>
-        /// <param name="index">Индекс искомого значения. -1 значения по умолчанию.</param>
+        /// <param name="index">Индекс искомого значения; -1 означает значение по умолчанию.</param>
         /// <returns>Константа выражения.</returns>
+        /// <exception cref="InvalidOperationException">Выбрасывается, если значение фильтра не задано или константу нельзя создать.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Выбрасывается, если индекс выходит за границы массива значений.</exception>
         public ConstantExpression GetConstantExpression(Type propertyType, int index = -1)
         {
             string? value;
@@ -194,19 +198,23 @@ namespace Lotus.Core
                     return Expression.Constant(null, propertyType);
                 }
 
-                value = Value ?? throw new InvalidOperationException("Value is required for this filter.");
+                value = Value ?? throw new InvalidOperationException(
+                    "Filter <Value> is required. Code: FilterByProperty.GetConstantExpression.ValueRequired.");
             }
             else
             {
                 if (Values == null || index < 0 || index >= Values.Length)
                 {
-                    throw new ArgumentOutOfRangeException(nameof(index), "Index is out of range for Values.");
+                    throw new ArgumentOutOfRangeException(
+                        nameof(index),
+                        $"Index <{index}> is out of range for <Values>. Code: FilterByProperty.GetConstantExpression.IndexOutOfRange.");
                 }
                 value = Values[index];
             }
 
             var constant = GetConstantExpression(propertyType, value);
-            return constant ?? throw new InvalidOperationException($"Unable to create constant expression for value '{value}' and type {propertyType}.");
+            return constant ?? throw new InvalidOperationException(
+                $"Unable to create constant expression for value <{value}> and type <{propertyType}>. Code: FilterByProperty.GetConstantExpression.ConstantCreateFailed.");
         }
 
         /// <summary>
@@ -214,11 +222,13 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="propertyType">Тип свойства.</param>
         /// <returns>Константа массива выражения.</returns>
+        /// <exception cref="InvalidOperationException">Выбрасывается, если массив значений не задан.</exception>
         public NewArrayExpression GetArrayExpression(Type propertyType)
         {
             if (Values == null || Values.Length == 0)
             {
-                throw new InvalidOperationException("Values are required for this filter.");
+                throw new InvalidOperationException(
+                    "Filter <Values> are required. Code: FilterByProperty.GetArrayExpression.ValuesRequired.");
             }
 
             var constants = new List<Expression>(Values.Length);
@@ -265,7 +275,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="propertyType">Тип свойства p.</param>
         /// <param name="propertyNameId">Имя свойства Id.</param>
-        /// <returns>Лямбда выражения.</returns>
+        /// <returns>Лямбда-выражения.</returns>
         public LambdaExpression GetContainsInPropertyExpression(Type propertyType, string propertyNameId = "Id")
         {
             var parameterExpression = Expression.Parameter(propertyType, "o");
@@ -284,7 +294,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="propertyType">Тип свойства p.</param>
         /// <param name="propertyNameId">Имя свойства Id.</param>
-        /// <returns>Лямбда выражения.</returns>
+        /// <returns>Лямбда-выражения.</returns>
         public LambdaExpression GetNotContainsInPropertyExpression(Type propertyType, string propertyNameId = "Id")
         {
             var parameterExpression = Expression.Parameter(propertyType, "o");

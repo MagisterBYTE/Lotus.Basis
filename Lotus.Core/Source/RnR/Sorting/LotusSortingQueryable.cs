@@ -16,24 +16,25 @@ namespace Lotus.Core
         /// <summary>
         /// Имя метода сортировки для первого свойства по возрастанию.
         /// </summary>
-        private const string _OrderBy = nameof(Queryable.OrderBy);
+        private const string _orderBy = nameof(Queryable.OrderBy);
 
         /// <summary>
         /// Имя метода сортировки для первого свойства по убыванию.
         /// </summary>
-        private const string _OrderByDescending = nameof(Queryable.OrderByDescending);
+        private const string _orderByDescending = nameof(Queryable.OrderByDescending);
 
         /// <summary>
         /// Имя метода сортировки для последующего свойства по возрастанию.
         /// </summary>
-        private const string _ThenBy = nameof(Queryable.ThenBy);
+        private const string _thenBy = nameof(Queryable.ThenBy);
 
         /// <summary>
         /// Имя метода сортировки для последующего свойства по убыванию.
         /// </summary>
-        private const string _ThenByDescending = nameof(Queryable.ThenByDescending);
+        private const string _thenByDescending = nameof(Queryable.ThenByDescending);
         #endregion
 
+        #region Static methods
         /// <summary>
         /// Сортировка данных запроса по указанному свойству (включая вложенные пути).
         /// </summary>
@@ -51,12 +52,13 @@ namespace Lotus.Core
             var prop = XFilterExpression.ResolvePropertyExpression(param, propertyPath);
             var exp = Expression.Lambda(prop, param);
 
-            var method = isDesc ? _OrderByDescending : _OrderBy;
+            var method = isDesc ? _orderByDescending : _orderBy;
             var types = new[] { query.ElementType, exp.Body.Type };
             var mce = Expression.Call(typeof(Queryable), method, types, query.Expression, exp);
 
             var orderedQuery = query.Provider.CreateQuery<TEntity>(mce) as IOrderedQueryable<TEntity>;
-            return orderedQuery ?? throw new InvalidOperationException("CreateQuery did not return IOrderedQueryable.");
+            return orderedQuery ?? throw new InvalidOperationException(
+                "CreateQuery did not return <IOrderedQueryable>. Code: XSortingQueryableExtension.OrderByProperty.CreateQueryFailed.");
         }
 
         /// <summary>
@@ -76,12 +78,13 @@ namespace Lotus.Core
             var prop = XFilterExpression.ResolvePropertyExpression(param, propertyPath);
             var exp = Expression.Lambda(prop, param);
 
-            var method = isDesc ? _ThenByDescending : _ThenBy;
+            var method = isDesc ? _thenByDescending : _thenBy;
             var types = new[] { query.ElementType, exp.Body.Type };
             var mce = Expression.Call(typeof(Queryable), method, types, query.Expression, exp);
 
             var orderedQuery = query.Provider.CreateQuery<TEntity>(mce) as IOrderedQueryable<TEntity>;
-            return orderedQuery ?? throw new InvalidOperationException("CreateQuery did not return IOrderedQueryable.");
+            return orderedQuery ?? throw new InvalidOperationException(
+                "CreateQuery did not return <IOrderedQueryable>. Code: XSortingQueryableExtension.ThenByProperty.CreateQueryFailed.");
         }
 
         /// <summary>
@@ -206,6 +209,7 @@ namespace Lotus.Core
 
             return query.Sort(request?.Sorting, keySelector, isKeyDesc);
         }
+        #endregion
     }
     /**@}*/
 }

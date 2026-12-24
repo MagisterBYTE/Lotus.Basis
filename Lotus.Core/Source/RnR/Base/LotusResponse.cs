@@ -33,19 +33,14 @@ namespace Lotus.Core
     /// </summary>
     public class Response : ILotusResponse
     {
-        #region Const
+        #region Static fields
         /// <summary>
         /// Результат успешного выполнения.
         /// </summary>
         public static readonly Response Ok = new(Lotus.Core.Result.Ok) { _isReadOnly = true };
         #endregion
 
-        #region Fields
-        private ILotusResult? _result;
-        private protected bool _isReadOnly;
-        #endregion
-
-        #region Failed methods 
+        #region Static methods
         /// <summary>
         /// Формирование данных в случае неуспешности выполнения метода/операции.
         /// </summary>
@@ -78,9 +73,7 @@ namespace Lotus.Core
         {
             return new Response(false, message, code, value);
         }
-        #endregion
 
-        #region Succeed methods 
         /// <summary>
         /// Формирование данных в случае успешности выполнения метода/операции.
         /// </summary>
@@ -115,10 +108,16 @@ namespace Lotus.Core
         }
         #endregion
 
+        #region Fields
+        private ILotusResult? _result;
+        private protected bool _isReadOnly;
+        #endregion
+
         #region Properties
         /// <summary>
         /// Результат получения данных.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается при попытке изменить статический read-only экземпляр.</exception>
         public ILotusResult? Result
         {
             get => _result;
@@ -126,7 +125,8 @@ namespace Lotus.Core
             {
                 if (_isReadOnly)
                 {
-                    throw new InvalidOperationException("Cannot modify a static read-only Response instance.");
+                    throw new InvalidOperationException(
+                        "Cannot modify a static read-only <Response> instance. Code: Response.Result.ReadOnly.");
                 }
                 _result = value;
             }
@@ -187,18 +187,14 @@ namespace Lotus.Core
     /// <typeparam name="TPayload">Тип данных.</typeparam>
     public class Response<TPayload> : Response, ILotusResponse<TPayload>
     {
-        #region Const
+        #region Static fields
         /// <summary>
         /// Результат успешного выполнения.
         /// </summary>
         public new static readonly Response<TPayload> Ok = new(Lotus.Core.Result.Ok) { _isReadOnly = true };
         #endregion
 
-        #region Fields
-        private TPayload _payload = default!;
-        #endregion
-
-        #region Failed methods 
+        #region Static methods
         /// <summary>
         /// Формирование данных в случае неуспешности выполнения метода/операции.
         /// </summary>
@@ -231,9 +227,7 @@ namespace Lotus.Core
         {
             return new Response<TPayload>(false, message, code, value);
         }
-        #endregion
 
-        #region Succeed methods 
         /// <summary>
         /// Формирование данных в случае успешности выполнения метода/операции.
         /// </summary>
@@ -278,10 +272,15 @@ namespace Lotus.Core
         }
         #endregion
 
+        #region Fields
+        private TPayload _payload = default!;
+        #endregion
+
         #region Properties
         /// <summary>
         /// Данные.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается при попытке изменить статический read-only экземпляр.</exception>
         public TPayload Payload
         {
             get => _payload;
@@ -289,7 +288,8 @@ namespace Lotus.Core
             {
                 if (_isReadOnly)
                 {
-                    throw new InvalidOperationException("Cannot modify a static read-only Response instance.");
+                    throw new InvalidOperationException(
+                        "Cannot modify a static read-only <Response> instance. Code: ResponseT.Payload.ReadOnly.");
                 }
                 _payload = value;
             }

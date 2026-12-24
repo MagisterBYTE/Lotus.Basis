@@ -6,15 +6,15 @@ using UnityEditor;
 namespace Lotus.Core.Parameters
 {
     /// <summary>
-    /// Статический класс для тестирования подсистемы параметрических объектов модуля базового ядра.
+    /// Класс для тестирования подсистемы параметрических объектов модуля базового ядра.
     /// </summary>
-    public static class ParametersTests
+    public class ParametersTests
     {
         /// <summary>
         /// Тестирование подсистемы параметрических объектов.
         /// </summary>
         [Fact]
-        public static void Create()
+        public void Create()
         {
             // Просто объект
             // "Человек":

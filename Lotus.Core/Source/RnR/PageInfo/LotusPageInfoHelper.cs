@@ -9,17 +9,21 @@ namespace Lotus.Core
     /// </summary>
     public static class XPageInfoHelpers
     {
+        #region Static methods
         /// <summary>
         /// Получение массива постраничного запроса данных.
         /// </summary>
         /// <param name="totalSize">Общее количество данных.</param>
         /// <param name="pageSize">Размер страницы.</param>
         /// <returns>Массив для постраничного запроса данных.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Выбрасывается, если размер страницы не больше нуля.</exception>
         public static PageInfoRequest[] ToPageInfo(int totalSize, int pageSize)
         {
             if (pageSize <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(pageSize), "PageSize must be greater than zero.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(pageSize),
+                    $"Page size <{pageSize}> must be greater than zero. Code: XPageInfoHelpers.ToPageInfo.PageSizeMustBePositive.");
             }
 
             if (totalSize <= 0)
@@ -44,6 +48,7 @@ namespace Lotus.Core
 
             return pageInfoRequests;
         }
+        #endregion
     }
     /**@}*/
 }

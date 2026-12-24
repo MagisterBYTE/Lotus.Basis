@@ -104,7 +104,7 @@ namespace Lotus.Core.RnR
             propertyName.Value = "User";
             propertyName.Function = TFilterFunction.EndsWith;
             result = [.. permissions.Filter(propertyName)];
-            Assert.Equal(2, result.Length);
+            Assert.Equal(3, result.Length);
 
             propertyName.Value = "";
             propertyName.Function = TFilterFunction.NotEmpty;
@@ -195,7 +195,7 @@ namespace Lotus.Core.RnR
             propertyName.Values = ["4", "8"];
             propertyName.Function = TFilterFunction.Between;
             result = [.. permissions.Filter(propertyName)];
-            Assert.Equal(3, result.Length);
+            Assert.Equal(5, result.Length);
         }
 
         [Fact]

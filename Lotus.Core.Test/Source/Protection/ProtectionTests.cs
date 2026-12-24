@@ -6,15 +6,15 @@ using UnityEditor;
 namespace Lotus.Core.Protection
 {
     /// <summary>
-    /// Статический класс для тестирования методов защиты модуля базового ядра.
+    /// Класс для тестирования методов защиты модуля базового ядра.
     /// </summary>
-    public static class ProtectionTests
+    public class ProtectionTests
     {
         /// <summary>
         /// Тестирование методов защиты.
         /// </summary>
         [Fact]
-        public static void Encrypted_Decrypted()
+        public void Encrypted_Decrypted()
         {
             TProtectionInt protectInd = 6566;
             var encryptedValue = protectInd.EncryptedValue;

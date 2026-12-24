@@ -12,6 +12,7 @@ namespace Lotus.Core
     /// </summary>
     public static class XPageQueryableExtension
     {
+        #region Static methods
         /// <summary>
         /// Применение постраничного ограничения к запросу данных.
         /// </summary>
@@ -40,7 +41,7 @@ namespace Lotus.Core
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
         /// <param name="query">Запрос.</param>
-        /// <param name="pageNumber">Номер страницы (отсчет от нуля).</param>
+        /// <param name="pageNumber">Номер страницы (отсчёт от нуля).</param>
         /// <param name="pageSize">Размер страницы.</param>
         /// <returns>Запрос с применёнными Skip и Take.</returns>
         public static IQueryable<TEntity> Paginate<TEntity>(this IQueryable<TEntity> query,
@@ -169,6 +170,7 @@ namespace Lotus.Core
                         .Sort(request?.Sorting, keySelector, isKeyDesc)
                         .ToResponsePage(request?.PageInfo);
         }
+        #endregion
     }
     /**@}*/
 }

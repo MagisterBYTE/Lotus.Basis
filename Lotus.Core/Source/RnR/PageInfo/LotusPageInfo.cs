@@ -11,7 +11,7 @@ namespace Lotus.Core
     public interface ILotusPageInfoRequest
     {
         /// <summary>
-        /// Номер страницы, отсчет от нуля.
+        /// Номер страницы, отсчёт от нуля.
         /// </summary>
         int PageNumber { get; set; }
 
@@ -28,7 +28,7 @@ namespace Lotus.Core
     {
         #region Properties
         /// <summary>
-        /// Номер страницы, отсчет от нуля.
+        /// Номер страницы, отсчёт от нуля.
         /// </summary>
         public int PageNumber { get; set; }
 
@@ -55,7 +55,7 @@ namespace Lotus.Core
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
-        /// <param name="pageNumber">Номер страницы (отсчет от нуля).</param>
+        /// <param name="pageNumber">Номер страницы (отсчёт от нуля).</param>
         /// <param name="pageSize">Размер страницы.</param>
         public PageInfoRequest(int pageNumber, int pageSize)
         {
@@ -82,7 +82,7 @@ namespace Lotus.Core
     public interface ILotusPageInfoResponse
     {
         /// <summary>
-        /// Номер страницы, отсчет от нуля.
+        /// Номер страницы, отсчёт от нуля.
         /// </summary>
         int PageNumber { get; set; }
 
@@ -109,7 +109,7 @@ namespace Lotus.Core
     {
         #region Properties
         /// <summary>
-        /// Номер страницы, отсчет от нуля.
+        /// Номер страницы, отсчёт от нуля.
         /// </summary>
         public int PageNumber { get; set; }
 
@@ -160,7 +160,7 @@ namespace Lotus.Core
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
-        /// <param name="pageNumber">Номер страницы (отсчет от нуля).</param>
+        /// <param name="pageNumber">Номер страницы (отсчёт от нуля).</param>
         /// <param name="pageSize">Размер страницы.</param>
         /// <param name="currentPageSize">Количество данных на текущей странице.</param>
         /// <param name="totalCount">Общее количество данных по запросу.</param>
@@ -178,6 +178,7 @@ namespace Lotus.Core
         /// <param name="pageRequest">Параметры запрашиваемой страницы.</param>
         /// <param name="currentPageSize">Количество данных на текущей странице.</param>
         /// <param name="totalCount">Общее количество данных по запросу.</param>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="pageRequest"/> равен <see langword="null"/>.</exception>
         public PageInfoResponse(ILotusPageInfoRequest pageRequest, int currentPageSize, int totalCount)
         {
             ArgumentNullException.ThrowIfNull(pageRequest);

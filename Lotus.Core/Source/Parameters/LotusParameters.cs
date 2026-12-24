@@ -11,20 +11,20 @@ namespace Lotus.Core
      * @{
      */
     /// <summary>
-    /// Класс для представления параметра значения которого представляет список параметров.
+    /// Класс для представления параметра, значение которого представляет список параметров.
     /// </summary>
     [Serializable]
     public class CParameters : ParameterItem<ListArray<IParameterItem>>, ILotusOwnerObject
     {
         #region Fields
-        // Индекс параметров по имени для быстрого поиска и контроля уникальности
+        // Индекс параметров по имени для быстрого поиска и контроля уникальности.
         [NonSerialized]
         private Dictionary<string, IParameterItem>? _nameIndex;
         #endregion
 
         #region Properties
         //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
+        // Основные параметры.
         //
         /// <summary>
         /// Тип данных значения.
@@ -42,26 +42,6 @@ namespace Lotus.Core
         public int Count
         {
             get { return _value?.Count ?? 0; }
-        }
-
-        /// <summary>
-        /// Доступ к параметру по индексу.
-        /// </summary>
-        /// <param name="index">Индекс параметра.</param>
-        /// <returns>Параметр.</returns>
-        public IParameterItem this[int index]
-        {
-            get { return _value![index]; }
-        }
-
-        /// <summary>
-        /// Доступ к параметру по имени.
-        /// </summary>
-        /// <param name="parameterName">Имя параметра.</param>
-        /// <returns>Параметр или <c>null</c>, если не найден.</returns>
-        public IParameterItem? this[string parameterName]
-        {
-            get { return GetParameter(parameterName); }
         }
         #endregion
 
@@ -144,7 +124,9 @@ namespace Lotus.Core
 
             return clonedList;
         }
+        #endregion
 
+        #region System methods
         /// <summary>
         /// Получение дубликата объекта с восстановлением связей владельца.
         /// </summary>
@@ -159,7 +141,29 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region ILotusOwnerObject methods
+        #region Indexer
+        /// <summary>
+        /// Доступ к параметру по индексу.
+        /// </summary>
+        /// <param name="index">Индекс параметра.</param>
+        /// <returns>Параметр.</returns>
+        public IParameterItem this[int index]
+        {
+            get { return _value![index]; }
+        }
+
+        /// <summary>
+        /// Доступ к параметру по имени.
+        /// </summary>
+        /// <param name="parameterName">Имя параметра.</param>
+        /// <returns>Параметр или <c>null</c>, если не найден.</returns>
+        public IParameterItem? this[string parameterName]
+        {
+            get { return GetParameter(parameterName); }
+        }
+        #endregion
+
+        #region Interface ILotusOwnerObject
         /// <summary>
         /// Присоединение указанного зависимого объекта.
         /// </summary>
@@ -263,7 +267,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Информирование данного объекта об окончании изменении данных указанного объекта.
+        /// Информирование данного объекта об окончании изменения данных указанного объекта.
         /// </summary>
         /// <param name="ownedObject">Зависимый объект.</param>
         /// <param name="data">Объект, данные которого изменились.</param>
@@ -323,6 +327,7 @@ namespace Lotus.Core
         /// <param name="parameter">Добавляемый параметр.</param>
         /// <param name="replaceExisting">Заменять существующий параметр с тем же именем.</param>
         /// <returns><c>true</c>, если параметр добавлен или заменён.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="parameter"/> равен <see langword="null"/>.</exception>
         public bool AddParameter(IParameterItem parameter, bool replaceExisting = false)
         {
             ArgumentNullException.ThrowIfNull(parameter);
@@ -390,7 +395,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="parameter">Удаляемый параметр.</param>
         /// <returns><c>true</c>, если параметр был удалён.</returns>
-        public bool RemoveParameter(IParameterItem parameter)
+        public bool RemoveParameter(IParameterItem? parameter)
         {
             if (parameter == null || _value == null) return false;
 
@@ -494,10 +499,10 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Получение первого параметра имеющего указанный тип или значение по умолчанию.
+        /// Получение первого параметра, имеющего указанный тип, или значение по умолчанию.
         /// </summary>
         /// <typeparam name="TType">Тип значения.</typeparam>
-        /// <param name="defaultValue">Значение по умолчанию если элемент не найден.</param>
+        /// <param name="defaultValue">Значение по умолчанию, если элемент не найден.</param>
         /// <returns>Первый найденный параметр с указанным типом или значение по умолчанию.</returns>
         public TType GetValueOfType<TType>(TType? defaultValue = default)
         {
@@ -570,14 +575,14 @@ namespace Lotus.Core
         /// <param name="parameterName">Имя параметра.</param>
         /// <param name="parameterValue">Значение параметра.</param>
         /// <returns>Текущий список параметров.</returns>
-        public CParameters AddString(string parameterName, string parameterValue)
+        public CParameters AddString(string parameterName, string? parameterValue)
         {
             AddParameter(new CParameterString(parameterName, parameterValue), replaceExisting: true);
             return this;
         }
 
         /// <summary>
-        /// Добавить параметр перечисление.
+        /// Добавить параметр-перечисление.
         /// </summary>
         /// <typeparam name="TEnum">Тип перечисления.</typeparam>
         /// <param name="parameterName">Имя параметра.</param>
@@ -590,13 +595,13 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавить параметр имеющий тип значения базового объекта.
+        /// Добавить параметр, имеющий тип значения базового объекта.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
         /// <param name="parameterValue">Значение параметра.</param>
         /// <param name="allowDuplicates">Разрешить дубликаты объектов.</param>
         /// <returns>Текущий список параметров.</returns>
-        public CParameters AddObject(string parameterName, object parameterValue, bool allowDuplicates = false)
+        public CParameters AddObject(string parameterName, object? parameterValue, bool allowDuplicates = false)
         {
             if (allowDuplicates)
             {
@@ -639,7 +644,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавить параметр имеющий тип списка параметра.
+        /// Добавить параметр, имеющий тип списка параметра.
         /// </summary>
         /// <param name="parameterName">Имя параметра.</param>
         /// <returns>Список.</returns>
@@ -651,7 +656,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавить параметр имеющий тип шаблонного списка.
+        /// Добавить параметр, имеющий тип шаблонного списка.
         /// </summary>
         /// <typeparam name="TItem">Тип элемента списка.</typeparam>
         /// <param name="parameterName">Имя параметра.</param>
@@ -838,7 +843,7 @@ namespace Lotus.Core
         /// <param name="parameterName">Имя параметра.</param>
         /// <param name="newValue">Новое значение параметра.</param>
         /// <returns>Статус обновления значения параметра.</returns>
-        public bool UpdateStringValue(string parameterName, string newValue)
+        public bool UpdateStringValue(string parameterName, string? newValue)
         {
             var parameter = GetString(parameterName);
             if (parameter == null) return false;
@@ -967,7 +972,7 @@ namespace Lotus.Core
                     nestedParams.WriteToJson(writer, isArray: false);
                     break;
                 default:
-                    // Поддержка generic-наследников (CParameterEnum<T>, CParameterList<T>) и пользовательских реализаций
+                    // Поддержка generic-наследников (CParameterEnum<T>, CParameterList<T>) и пользовательских реализаций.
                     var writeMethod = item.GetType().GetMethod(
                         nameof(WriteToJson),
                         [typeof(Utf8JsonWriter), typeof(bool)]);

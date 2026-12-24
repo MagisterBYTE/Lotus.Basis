@@ -21,7 +21,7 @@ namespace Lotus.Core.Protection
             int decrypted = protectedValue;
 
             // Assert
-            Assert.NotEqual(12345, encrypted);
+            Assert.NotEqual(12345u, encrypted);
             Assert.Equal(12345, decrypted);
         }
 
@@ -99,11 +99,11 @@ namespace Lotus.Core.Protection
             TProtectionLong protectedValue = 123456789012345L;
 
             // Act
-            long encrypted = protectedValue.EncryptedValue;
+            ulong encrypted = protectedValue.EncryptedValue;
             long decrypted = protectedValue;
 
             // Assert
-            Assert.NotEqual(123456789012345L, encrypted);
+            Assert.NotEqual(123456789012345UL, encrypted);
             Assert.Equal(123456789012345L, decrypted);
         }
 
@@ -117,7 +117,7 @@ namespace Lotus.Core.Protection
             TProtectionSingle protectedValue = 123.45f;
 
             // Act
-            float encrypted = protectedValue.EncryptedValue;
+            uint encrypted = protectedValue.EncryptedValue;
             float decrypted = protectedValue;
 
             // Assert

@@ -11,6 +11,7 @@ namespace Lotus.Core
     /// </summary>
     public static class XFilterQueryableExtension
     {
+        #region Static methods
         /// <summary>
         /// Фильтрация данных запроса по указанным параметрам.
         /// </summary>
@@ -112,6 +113,7 @@ namespace Lotus.Core
 
             return query.Filter(request.Filtering);
         }
+        #endregion
     }
     /**@}*/
 }

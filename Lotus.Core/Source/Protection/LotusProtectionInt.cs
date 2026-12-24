@@ -9,7 +9,7 @@ namespace Lotus.Core
     /// <summary>
     /// Неизменяемая структура-оболочка для защиты целого числа (32 бит) в памяти от поиска и подмены.
     /// </summary>
-    public readonly struct TProtectionInt : IEquatable<TProtectionInt>, IEquatable<int>, 
+    public readonly struct TProtectionInt : IEquatable<TProtectionInt>, IEquatable<int>,
         IComparable<TProtectionInt>, IComparable<int>, IFormattable
     {
         #region Const
@@ -17,7 +17,9 @@ namespace Lotus.Core
         /// Статическая маска по умолчанию (для обратной совместимости и сохранения с фиксированным ключом).
         /// </summary>
         public const uint XOR_MASK = 0xAAAAAAAA;
+        #endregion
 
+        #region Static fields
         private static int _seed = Environment.TickCount ^ 0x5A3C96E1;
         #endregion
 
@@ -79,103 +81,6 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Factory & Serialization methods
-        /// <summary>
-        /// Восстановить структуру из ранее сохранённых зашифрованного значения и маски.
-        /// </summary>
-        /// <param name="encryptedValue">Зашифрованное значение.</param>
-        /// <param name="mask">Маска, с которой было зашифровано значение.</param>
-        /// <returns>Восстановленная защищённая структура.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static TProtectionInt FromEncrypted(uint encryptedValue, uint mask)
-        {
-            return new TProtectionInt(encryptedValue, mask, isRaw: true);
-        }
-
-        /// <summary>
-        /// Упаковать зашифрованное значение и маску в одно 64-битное число для сохранения.
-        /// </summary>
-        /// <returns>Упакованное 64-битное значение.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public long PackToLong()
-        {
-            var packed = ((ulong)_mask << 32) | _encryptedValue;
-            return unchecked((long)packed);
-        }
-
-        /// <summary>
-        /// Распаковать защищённое число из 64-битного значения, полученного через <see cref="PackToLong"/>.
-        /// </summary>
-        /// <param name="packed">Упакованное 64-битное значение.</param>
-        /// <returns>Восстановленная защищённая структура.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static TProtectionInt UnpackFromLong(long packed)
-        {
-            var raw = unchecked((ulong)packed);
-            var encryptedValue = (uint)(raw & 0xFFFFFFFFUL);
-            var mask = (uint)(raw >> 32);
-            return new TProtectionInt(encryptedValue, mask, isRaw: true);
-        }
-
-        /// <summary>
-        /// Получить зашифрованное значение с использованием фиксированной маски (для сохранения без хранения маски).
-        /// </summary>
-        /// <param name="staticMask">Фиксированная маска.</param>
-        /// <returns>Зашифрованное 32-битное число.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public uint GetEncryptedWithStaticMask(uint staticMask = XOR_MASK)
-        {
-            return unchecked((uint)Value) ^ staticMask;
-        }
-
-        /// <summary>
-        /// Восстановить защищённое число (с новой случайной маской в памяти) из значения, зашифрованного статической маской.
-        /// </summary>
-        /// <param name="encryptedValue">Зашифрованное значение.</param>
-        /// <param name="staticMask">Фиксированная маска, использованная при сохранении.</param>
-        /// <returns>Защищённая структура со случайной маской в памяти.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static TProtectionInt FromStaticMask(uint encryptedValue, uint staticMask = XOR_MASK)
-        {
-            var originalValue = unchecked((int)(encryptedValue ^ staticMask));
-            return new TProtectionInt(originalValue);
-        }
-        #endregion
-
-        #region Operators conversion
-        /// <summary>
-        /// Неявное преобразование в обычное целое число.
-        /// </summary>
-        /// <param name="value">Структура-оболочка для защиты целого числа.</param>
-        /// <returns>Расшифрованное целое число.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static implicit operator int(TProtectionInt value)
-        {
-            return unchecked((int)(value._encryptedValue ^ value._mask));
-        }
-
-        /// <summary>
-        /// Неявное преобразование из обычного целого числа в защищённую структуру со случайной маской.
-        /// </summary>
-        /// <param name="value">Целое число.</param>
-        /// <returns>Структура-оболочка для защиты целого числа.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static implicit operator TProtectionInt(int value)
-        {
-            return new TProtectionInt(value);
-        }
-
-        /// <summary>
-        /// Проверка на равенство двух защищённых значений.
-        /// </summary>
-        public static bool operator ==(TProtectionInt left, TProtectionInt right) => left.Value == right.Value;
-
-        /// <summary>
-        /// Проверка на неравенство двух защищённых значений.
-        /// </summary>
-        public static bool operator !=(TProtectionInt left, TProtectionInt right) => left.Value != right.Value;
-        #endregion
-
         #region System methods
         /// <inheritdoc/>
         public bool Equals(TProtectionInt other) => Value == other.Value;
@@ -206,13 +111,109 @@ namespace Lotus.Core
         /// <summary>
         /// Преобразование значения в строку с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат преобразования.</param>
+        /// <returns>Строковое представление значения.</returns>
         public string ToString(string? format) => Value.ToString(format);
 
         /// <inheritdoc/>
         public string ToString(string? format, IFormatProvider? formatProvider) => Value.ToString(format, formatProvider);
         #endregion
 
-        #region Helper methods
+        #region Operators
+        /// <summary>
+        /// Проверка на равенство двух защищённых значений.
+        /// </summary>
+        /// <param name="left">Левый операнд.</param>
+        /// <param name="right">Правый операнд.</param>
+        /// <returns>Возвращает <see langword="true"/>, если значения равны.</returns>
+        public static bool operator ==(TProtectionInt left, TProtectionInt right) => left.Value == right.Value;
+
+        /// <summary>
+        /// Проверка на неравенство двух защищённых значений.
+        /// </summary>
+        /// <param name="left">Левый операнд.</param>
+        /// <param name="right">Правый операнд.</param>
+        /// <returns>Возвращает <see langword="true"/>, если значения не равны.</returns>
+        public static bool operator !=(TProtectionInt left, TProtectionInt right) => left.Value != right.Value;
+        #endregion
+
+        #region Operators conversion
+        /// <summary>
+        /// Неявное преобразование в обычное целое число.
+        /// </summary>
+        /// <param name="value">Структура-оболочка для защиты целого числа.</param>
+        /// <returns>Расшифрованное целое число.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static implicit operator int(TProtectionInt value)
+        {
+            return unchecked((int)(value._encryptedValue ^ value._mask));
+        }
+
+        /// <summary>
+        /// Неявное преобразование из обычного целого числа в защищённую структуру со случайной маской.
+        /// </summary>
+        /// <param name="value">Целое число.</param>
+        /// <returns>Структура-оболочка для защиты целого числа.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static implicit operator TProtectionInt(int value)
+        {
+            return new TProtectionInt(value);
+        }
+        #endregion
+
+        #region Static methods
+        /// <summary>
+        /// Восстановить структуру из ранее сохранённых зашифрованного значения и маски.
+        /// </summary>
+        /// <param name="encryptedValue">Зашифрованное значение.</param>
+        /// <param name="mask">Маска, с которой было зашифровано значение.</param>
+        /// <returns>Восстановленная защищённая структура.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static TProtectionInt FromEncrypted(uint encryptedValue, uint mask)
+        {
+            return new TProtectionInt(encryptedValue, mask, isRaw: true);
+        }
+
+        /// <summary>
+        /// Распаковать защищённое число из 64-битного значения, полученного через <see cref="PackToLong"/>.
+        /// </summary>
+        /// <param name="packed">Упакованное 64-битное значение.</param>
+        /// <returns>Восстановленная защищённая структура.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static TProtectionInt UnpackFromLong(long packed)
+        {
+            var raw = unchecked((ulong)packed);
+            var encryptedValue = (uint)(raw & 0xFFFFFFFFUL);
+            var mask = (uint)(raw >> 32);
+            return new TProtectionInt(encryptedValue, mask, isRaw: true);
+        }
+
+        /// <summary>
+        /// Восстановить защищённое число (с новой случайной маской в памяти) из значения, зашифрованного статической маской.
+        /// </summary>
+        /// <param name="encryptedValue">Зашифрованное значение.</param>
+        /// <param name="staticMask">Фиксированная маска, использованная при сохранении.</param>
+        /// <returns>Защищённая структура со случайной маской в памяти.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static TProtectionInt FromStaticMask(uint encryptedValue, uint staticMask = XOR_MASK)
+        {
+            var originalValue = unchecked((int)(encryptedValue ^ staticMask));
+            return new TProtectionInt(originalValue);
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Получить зашифрованное значение с использованием фиксированной маски (для сохранения без хранения маски).
+        /// </summary>
+        /// <param name="staticMask">Фиксированная маска.</param>
+        /// <returns>Зашифрованное 32-битное число.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public uint GetEncryptedWithStaticMask(uint staticMask = XOR_MASK)
+        {
+            return unchecked((uint)Value) ^ staticMask;
+        }
+
         /// <summary>
         /// Перешифровать текущее значение с новой случайной маской в памяти.
         /// </summary>
@@ -222,7 +223,22 @@ namespace Lotus.Core
         {
             return new TProtectionInt(Value);
         }
+        #endregion
 
+        #region Serialization methods
+        /// <summary>
+        /// Упаковать зашифрованное значение и маску в одно 64-битное число для сохранения.
+        /// </summary>
+        /// <returns>Упакованное 64-битное значение.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public long PackToLong()
+        {
+            var packed = ((ulong)_mask << 32) | _encryptedValue;
+            return unchecked((long)packed);
+        }
+        #endregion
+
+        #region Helper methods
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static uint GenerateRandomMask()
         {

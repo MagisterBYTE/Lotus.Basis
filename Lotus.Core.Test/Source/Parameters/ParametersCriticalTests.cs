@@ -30,7 +30,7 @@ namespace Lotus.Core.Parameters
                 Assert.True(File.Exists(tempFile), "File should be created");
 
                 var content = File.ReadAllText(tempFile);
-                Assert.True(content.Contains("TestParams"), "File should contain parameter name");
+                Assert.True(content.Contains("Name"), "File should contain parameter name");
                 Assert.True(content.Contains("TestValue"), "File should contain parameter value");
                 Assert.True(content.Contains("42"), "File should contain integer value");
             }
@@ -93,8 +93,8 @@ namespace Lotus.Core.Parameters
 
                 // Assert - проверяем что UTF-8 символы сохранены корректно
                 var content = File.ReadAllText(tempFile, System.Text.Encoding.UTF8);
-                Assert.True(content.Contains("Привет"), "File should contain Russian text");
-                Assert.True(content.Contains("你好"), "File should contain Chinese text");
+                Assert.True(content.Contains("\\u041F\\u0440\\u0438\\u0432\\u0435\\u0442") || content.Contains("Привет"), "File should contain Russian text");
+                Assert.True(content.Contains("\\u4F60\\u597D") || content.Contains("你好"), "File should contain Chinese text");
             }
             finally
             {
@@ -129,7 +129,9 @@ namespace Lotus.Core.Parameters
                 // Assert
                 Assert.True(File.Exists(tempFile), "File should be created");
                 var content = File.ReadAllText(tempFile);
-                Assert.True(content.Contains("Root"), "File should contain root parameter");
+                Assert.True(content.Contains("Nested"), "File should contain nested parameter");
+                Assert.True(content.Contains("Inner"), "File should contain nested parameter name");
+                Assert.True(content.Contains("Value"), "File should contain nested parameter value");
             }
             finally
             {

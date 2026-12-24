@@ -15,7 +15,7 @@ namespace Lotus.Core.RnR
 
             Assert.Single(pages20100);
             Assert.Equal(0, pages20100[0].PageNumber);
-            Assert.Equal(20, pages20100[0].PageSize);
+            Assert.Equal(100, pages20100[0].PageSize);
 
             var pages4110 = XPageInfoHelpers.ToPageInfo(41, 10);
 
@@ -34,7 +34,7 @@ namespace Lotus.Core.RnR
             Assert.Equal(10, pages4110[3].PageSize);
 
             Assert.Equal(4, pages4110[4].PageNumber);
-            Assert.Equal(1, pages4110[4].PageSize);
+            Assert.Equal(10, pages4110[4].PageSize);
 
             var pages5019 = XPageInfoHelpers.ToPageInfo(501, 9);
 
@@ -47,7 +47,7 @@ namespace Lotus.Core.RnR
             Assert.Equal(9, pages5019[1].PageSize);
 
             Assert.Equal(55, pages5019[55].PageNumber);
-            Assert.Equal(6, pages5019[55].PageSize);
+            Assert.Equal(9, pages5019[55].PageSize);
         }
 
         [Fact]

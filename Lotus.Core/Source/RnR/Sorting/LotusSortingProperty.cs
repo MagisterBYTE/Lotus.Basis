@@ -8,7 +8,7 @@ namespace Lotus.Core
     public interface ILotusSortProperty
     {
         /// <summary>
-        /// Имя/путь свойства/поля по которому идет сортировка.
+        /// Имя/путь свойства/поля, по которому идёт сортировка.
         /// </summary>
         string PropertyPath { get; set; }
 
@@ -16,7 +16,7 @@ namespace Lotus.Core
         /// Статус сортировки по убыванию.
         /// </summary>
         /// <remarks>
-        /// По умолчанию, сортировка всегда идет по возрастанию.
+        /// По умолчанию сортировка всегда идёт по возрастанию.
         /// </remarks>
         bool? IsDesc { get; set; }
     }
@@ -26,8 +26,9 @@ namespace Lotus.Core
     /// </summary>
     public class SortByProperty : ILotusSortProperty
     {
+        #region Properties
         /// <summary>
-        /// Имя/путь свойства/поля по которому идет сортировка.
+        /// Имя/путь свойства/поля, по которому идёт сортировка.
         /// </summary>
         public string PropertyPath { get; set; } = default!;
 
@@ -35,9 +36,10 @@ namespace Lotus.Core
         /// Статус сортировки по убыванию.
         /// </summary>
         /// <remarks>
-        /// По умолчанию, сортировка всегда идет по возрастанию.
+        /// По умолчанию сортировка всегда идёт по возрастанию.
         /// </remarks>
         public bool? IsDesc { get; set; }
+        #endregion
     }
     /**@}*/
 }

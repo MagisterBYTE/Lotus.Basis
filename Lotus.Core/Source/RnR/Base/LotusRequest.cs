@@ -203,6 +203,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="filter">Параметр фильтрации.</param>
         /// <returns>Текущий экземпляр запроса.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="filter"/> равен <see langword="null"/>.</exception>
         public Request AddFilter(FilterByProperty filter)
         {
             ArgumentNullException.ThrowIfNull(filter);

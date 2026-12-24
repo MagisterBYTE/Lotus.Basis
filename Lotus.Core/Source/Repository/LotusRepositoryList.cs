@@ -11,7 +11,7 @@ namespace Lotus.Core
 	*@{*/
     /// <summary>
     /// Потокобезопасная реализация репозитория <see cref="ILotusRepository{TEntity, TKey}"/> в памяти
-    /// на основе списка <see cref="List{T}"/> и индекса ключей <see cref="Dictionary{TKey, TValue}"/>.
+    /// на основе списка <see cref="List{T}"/> и индекса ключей <see cref="Dictionary{TKey, TEntity}"/>.
     /// </summary>
     /// <typeparam name="TEntity">Тип сущности.</typeparam>
     /// <typeparam name="TKey">Тип ключа.</typeparam>
@@ -19,14 +19,31 @@ namespace Lotus.Core
         where TEntity : class, ILotusIdentifierId<TKey>, new()
         where TKey : notnull, IEquatable<TKey>
     {
+        #region Fields
+        /// <summary>
+        /// Блокировка чтения/записи для потокобезопасного доступа.
+        /// </summary>
         protected internal readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.NoRecursion);
-        protected internal readonly Dictionary<TKey, TEntity> _index;
-        protected internal List<TEntity> _list;
-        private bool _disposed;
 
+        /// <summary>
+        /// Индекс сущностей по идентификатору.
+        /// </summary>
+        protected internal readonly Dictionary<TKey, TEntity> _index;
+
+        /// <summary>
+        /// Список сущностей репозитория.
+        /// </summary>
+        protected internal List<TEntity> _list;
+
+        private bool _disposed;
+        #endregion
+
+        #region Properties
         /// <inheritdoc/>
         public bool SaveEachOperation { get; set; } = true;
+        #endregion
 
+        #region Constructors
         /// <summary>
         /// Конструктор по умолчанию.
         /// </summary>
@@ -40,17 +57,51 @@ namespace Lotus.Core
         /// Конструктор с инициализацией существующим списком сущностей.
         /// </summary>
         /// <param name="list">Список сущностей.</param>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="list"/> равен <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Выбрасывается, если исходный список содержит <see langword="null"/>-элемент, сущность с <see langword="null"/>-идентификатором или дубликат идентификатора.</exception>
         public RepositoryList(List<TEntity> list)
         {
             _list = list ?? throw new ArgumentNullException(nameof(list));
             _index = new Dictionary<TKey, TEntity>(_list.Count);
             RebuildIndexUnsafe();
         }
+        #endregion
 
+        #region IDisposable methods
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Освобождение управляемых ресурсов репозитория.
+        /// </summary>
+        /// <param name="disposing"><see langword="true"/>, если вызов выполнен из <see cref="Dispose()"/>; иначе <see langword="false"/>.</param>
+        protected virtual void Dispose(bool disposing)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (disposing)
+            {
+                _lock.Dispose();
+            }
+
+            _disposed = true;
+        }
+        #endregion
+
+        #region Main methods
         /// <summary>
         /// Установка нового списка сущностей и перестроение внутреннего индекса.
         /// </summary>
         /// <param name="list">Список сущностей.</param>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="list"/> равен <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Выбрасывается, если исходный список содержит <see langword="null"/>-элемент, сущность с <see langword="null"/>-идентификатором или дубликат идентификатора.</exception>
         public void SetList(List<TEntity> list)
         {
             if (list is null) throw new ArgumentNullException(nameof(list));
@@ -66,7 +117,9 @@ namespace Lotus.Core
                 _lock.ExitWriteLock();
             }
         }
+        #endregion
 
+        #region Query methods
         /// <inheritdoc/>
         public IQueryable<TEntity> Query()
         {
@@ -121,7 +174,9 @@ namespace Lotus.Core
             token.ThrowIfCancellationRequested();
             return new ValueTask<TEntity?>(FirstOrDefault(predicate));
         }
+        #endregion
 
+        #region Search methods
         /// <inheritdoc/>
         public TEntity? GetById(TKey id)
         {
@@ -262,19 +317,28 @@ namespace Lotus.Core
             token.ThrowIfCancellationRequested();
             return new ValueTask<TEntity>(GetOrAdd(id));
         }
+        #endregion
 
+        #region Add methods
         /// <inheritdoc/>
         public TEntity Add(TEntity entity)
         {
             if (entity is null) throw new ArgumentNullException(nameof(entity));
-            if (entity.Id is null) throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entity));
+            if (entity.Id is null)
+            {
+                throw new ArgumentException(
+                    "Entity <Id> cannot be null. Code: RepositoryList.Add.IdRequired.",
+                    nameof(entity));
+            }
 
             _lock.EnterWriteLock();
             try
             {
                 if (_index.ContainsKey(entity.Id))
                 {
-                    throw new ArgumentException($"Сущность с идентификатором '{entity.Id}' уже существует в репозитории.", nameof(entity));
+                    throw new ArgumentException(
+                        $"Entity with identifier <{entity.Id}> already exists in the repository. Code: RepositoryList.Add.DuplicateId.",
+                        nameof(entity));
                 }
 
                 _list.Add(entity);
@@ -317,15 +381,21 @@ namespace Lotus.Core
                 var batchKeys = new HashSet<TKey>();
                 for (var i = 0; i < items.Count; i++)
                 {
-                    var item = items[i] ?? throw new ArgumentException("Коллекция содержит null-элемент.", nameof(entities));
+                    var item = items[i] ?? throw new ArgumentException(
+                        "Collection contains a <null> element. Code: RepositoryList.AddRange.NullItem.",
+                        nameof(entities));
                     if (item.Id is null)
                     {
-                        throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entities));
+                        throw new ArgumentException(
+                            "Entity <Id> cannot be null. Code: RepositoryList.AddRange.IdRequired.",
+                            nameof(entities));
                     }
 
                     if (_index.ContainsKey(item.Id) || !batchKeys.Add(item.Id))
                     {
-                        throw new ArgumentException($"Обнаружен дубликат идентификатора '{item.Id}'.", nameof(entities));
+                        throw new ArgumentException(
+                            $"Duplicate identifier <{item.Id}> was found. Code: RepositoryList.AddRange.DuplicateId.",
+                            nameof(entities));
                     }
                 }
 
@@ -354,19 +424,27 @@ namespace Lotus.Core
             AddRange(entities);
             return Task.CompletedTask;
         }
+        #endregion
 
+        #region Update methods
         /// <inheritdoc/>
         public TEntity Update(TEntity entity)
         {
             if (entity is null) throw new ArgumentNullException(nameof(entity));
-            if (entity.Id is null) throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entity));
+            if (entity.Id is null)
+            {
+                throw new ArgumentException(
+                    "Entity <Id> cannot be null. Code: RepositoryList.Update.IdRequired.",
+                    nameof(entity));
+            }
 
             _lock.EnterWriteLock();
             try
             {
                 if (!_index.TryGetValue(entity.Id, out var existing))
                 {
-                    throw new KeyNotFoundException($"Сущность с идентификатором '{entity.Id}' не найдена в репозитории.");
+                    throw new KeyNotFoundException(
+                        $"Entity with identifier <{entity.Id}> was not found in the repository. Code: RepositoryList.Update.NotFound.");
                 }
 
                 if (!ReferenceEquals(existing, entity))
@@ -415,10 +493,13 @@ namespace Lotus.Core
             {
                 for (var i = 0; i < items.Count; i++)
                 {
-                    var item = items[i] ?? throw new ArgumentException("Коллекция содержит null-элемент.", nameof(entities));
+                    var item = items[i] ?? throw new ArgumentException(
+                        "Collection contains a <null> element. Code: RepositoryList.UpdateRange.NullItem.",
+                        nameof(entities));
                     if (item.Id is null || !_index.ContainsKey(item.Id))
                     {
-                        throw new KeyNotFoundException($"Сущность с идентификатором '{item.Id}' не найдена в репозитории.");
+                        throw new KeyNotFoundException(
+                            $"Entity with identifier <{item.Id}> was not found in the repository. Code: RepositoryList.UpdateRange.NotFound.");
                     }
                 }
 
@@ -455,7 +536,9 @@ namespace Lotus.Core
             UpdateRange(entities);
             return Task.CompletedTask;
         }
+        #endregion
 
+        #region Remove methods
         /// <inheritdoc/>
         public void Remove(TEntity entity)
         {
@@ -577,7 +660,9 @@ namespace Lotus.Core
             RemoveIdsRange(ids);
             return Task.CompletedTask;
         }
+        #endregion
 
+        #region Save methods
         /// <inheritdoc/>
         public void Flush()
         {
@@ -610,12 +695,15 @@ namespace Lotus.Core
         /// Виртуальный метод асинхронного сохранения изменений.
         /// </summary>
         /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача сохранения.</returns>
         protected virtual Task OnFlushAsync(CancellationToken token = default)
         {
             Flush();
             return Task.CompletedTask;
         }
+        #endregion
 
+        #region Private methods
         /// <summary>
         /// Перестроение словаря индексов по текущему списку (вызывать только под WriteLock).
         /// </summary>
@@ -624,29 +712,22 @@ namespace Lotus.Core
             _index.Clear();
             for (var i = 0; i < _list.Count; i++)
             {
-                var entity = _list[i] ?? throw new ArgumentException("Исходный список содержит null-элемент.");
+                var entity = _list[i] ?? throw new ArgumentException(
+                    "Source list contains a <null> element. Code: RepositoryList.RebuildIndexUnsafe.NullItem.");
                 if (entity.Id is null)
                 {
-                    throw new ArgumentException("Исходный список содержит сущность с null-идентификатором.");
+                    throw new ArgumentException(
+                        "Source list contains an entity with a <null> identifier. Code: RepositoryList.RebuildIndexUnsafe.IdRequired.");
                 }
 
                 if (!_index.TryAdd(entity.Id, entity))
                 {
-                    throw new ArgumentException($"Исходный список содержит дубликат идентификатора '{entity.Id}'.");
+                    throw new ArgumentException(
+                        $"Source list contains a duplicate identifier <{entity.Id}>. Code: RepositoryList.RebuildIndexUnsafe.DuplicateId.");
                 }
             }
         }
-
-        /// <inheritdoc/>
-        public void Dispose()
-        {
-            if (!_disposed)
-            {
-                _lock.Dispose();
-                _disposed = true;
-            }
-            GC.SuppressFinalize(this);
-        }
+        #endregion
     }
     /**@}*/
 }

@@ -14,15 +14,16 @@ namespace Lotus.Core
     public static class XHashHelper
     {
         #region Const
-        private const string HexAlphabetLower = "0123456789abcdef";
+        private const string _hexAlphabetLower = "0123456789abcdef";
         #endregion
 
-        #region Main methods
+        #region Static methods
         /// <summary>
         /// Вычисление хеша строки с использованием алгоритма SHA256.
         /// </summary>
         /// <param name="input">Входная строка.</param>
         /// <returns>Хеш строки в шестнадцатеричном формате (нижний регистр).</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="input"/> равен <see langword="null"/>.</exception>
         public static string GetHash(string input)
         {
             return GetSha256Hash(input);
@@ -43,6 +44,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="stream">Поток данных.</param>
         /// <returns>Хеш потока в шестнадцатеричном формате.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="stream"/> равен <see langword="null"/>.</exception>
         public static string GetHash(Stream stream)
         {
             if (stream == null) throw new ArgumentNullException(nameof(stream));
@@ -60,7 +62,7 @@ namespace Lotus.Core
         /// <param name="input">Входная строка.</param>
         /// <param name="hash">Ожидаемый хеш строки.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool VerifyHash(string input, string hash)
+        public static bool VerifyHash(string? input, string? hash)
         {
             if (input == null || hash == null)
             {
@@ -78,6 +80,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="input">Входная строка.</param>
         /// <returns>Хеш строки.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="input"/> равен <see langword="null"/>.</exception>
         public static string GetSha256Hash(string input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -122,6 +125,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="input">Входная строка.</param>
         /// <returns>Хеш строки.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="input"/> равен <see langword="null"/>.</exception>
         public static string GetSha512Hash(string input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -145,6 +149,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="input">Входная строка.</param>
         /// <returns>Хеш строки.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="input"/> равен <see langword="null"/>.</exception>
         public static string GetSha1Hash(string input)
         {
             if (input == null) throw new ArgumentNullException(nameof(input));
@@ -169,7 +174,7 @@ namespace Lotus.Core
         /// <param name="input">Входная строка.</param>
         /// <param name="hash">Ожидаемый хеш строки.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool VerifySha1Hash(string input, string hash)
+        public static bool VerifySha1Hash(string? input, string? hash)
         {
             if (input == null || hash == null)
             {
@@ -200,15 +205,15 @@ namespace Lotus.Core
             for (var i = 0; i < bytes.Length; i++)
             {
                 var b = bytes[i];
-                chars[i * 2] = HexAlphabetLower[b >> 4];
-                chars[i * 2 + 1] = HexAlphabetLower[b & 0x0F];
+                chars[i * 2] = _hexAlphabetLower[b >> 4];
+                chars[i * 2 + 1] = _hexAlphabetLower[b & 0x0F];
             }
 
             return new string(chars);
         }
 
         /// <summary>
-        /// Сравнение двух hex-строк без учета регистра за константное время (защита от timing-атак).
+        /// Сравнение двух hex-строк без учёта регистра за константное время (защита от timing-атак).
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
         private static bool FixedTimeEqualsIgnoreCase(ReadOnlySpan<char> left, ReadOnlySpan<char> right)

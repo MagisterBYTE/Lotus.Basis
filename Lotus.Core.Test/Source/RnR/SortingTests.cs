@@ -74,7 +74,7 @@ namespace Lotus.Core.RnR
         [Fact]
         public void Sort_WithDefaultKey_UsesKeyWhenPropertiesAreEmpty()
         {
-            var result = CreateItems().Sort(null, x => x.Rank).ToArray();
+            var result = CreateItems().Sort((SortByProperty[]?)null, x => x.Rank).ToArray();
 
             Assert.Equal(3, result[0].Id);
             Assert.Equal(4, result[1].Id);

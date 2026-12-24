@@ -12,31 +12,35 @@ namespace Lotus.Core
     /// </summary>
     public static class XFilterExpression
     {
-        #region Fields
-        private static readonly MethodInfo _StringToLowerMethod =
+        #region Static fields
+        private static readonly MethodInfo _stringToLowerMethod =
             typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
 
-        private static readonly MethodInfo _StringContainsMethod =
+        private static readonly MethodInfo _stringContainsMethod =
             typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
 
-        private static readonly MethodInfo _StringStartsWithMethod =
+        private static readonly MethodInfo _stringStartsWithMethod =
             typeof(string).GetMethod(nameof(string.StartsWith), [typeof(string)])!;
 
-        private static readonly MethodInfo _StringEndsWithMethod =
+        private static readonly MethodInfo _stringEndsWithMethod =
             typeof(string).GetMethod(nameof(string.EndsWith), [typeof(string)])!;
         #endregion
 
+        #region Static methods
         /// <summary>
         /// Получить выражение доступа к свойству (включая вложенные пути) с выбросом исключения при отсутствии свойства.
         /// </summary>
         /// <param name="parameter">Параметр выражения.</param>
         /// <param name="propertyPath">Имя или путь свойства.</param>
         /// <returns>Выражение доступа к свойству.</returns>
+        /// <exception cref="ArgumentException">Выбрасывается, если путь свойства пуст, некорректен или свойство не найдено.</exception>
         public static MemberExpression ResolvePropertyExpression(ParameterExpression parameter, string propertyPath)
         {
             if (string.IsNullOrWhiteSpace(propertyPath))
             {
-                throw new ArgumentException("PropertyPath cannot be null or empty.", nameof(propertyPath));
+                throw new ArgumentException(
+                    "Property path <propertyPath> cannot be null or empty. Code: XFilterExpression.ResolvePropertyExpression.EmptyPath.",
+                    nameof(propertyPath));
             }
 
             Expression current = parameter;
@@ -46,7 +50,9 @@ namespace Lotus.Core
             {
                 if (string.IsNullOrWhiteSpace(part))
                 {
-                    throw new ArgumentException($"Invalid property path '{propertyPath}'.", nameof(propertyPath));
+                    throw new ArgumentException(
+                        $"Invalid property path <{propertyPath}>. Code: XFilterExpression.ResolvePropertyExpression.InvalidPath.",
+                        nameof(propertyPath));
                 }
 
                 var property = current.Type.GetProperty(part,
@@ -55,7 +61,7 @@ namespace Lotus.Core
                 if (property == null)
                 {
                     throw new ArgumentException(
-                        $"Property '{part}' in path '{propertyPath}' was not found on type '{current.Type.FullName}'.",
+                        $"Property <{part}> in path <{propertyPath}> was not found on type <{current.Type.FullName}>. Code: XFilterExpression.ResolvePropertyExpression.PropertyNotFound.",
                         nameof(propertyPath));
                 }
 
@@ -71,6 +77,8 @@ namespace Lotus.Core
         /// <typeparam name="TItem">Тип объекта.</typeparam>
         /// <param name="filterProperty">Данные для фильтрации по свойству.</param>
         /// <returns>Выражение фильтра.</returns>
+        /// <exception cref="ArgumentNullException">Выбрасывается, если <paramref name="filterProperty"/> равен <see langword="null"/>.</exception>
+        /// <exception cref="NotSupportedException">Выбрасывается, если функция фильтрации не поддерживается.</exception>
         public static Expression<Func<TItem, bool>> GetFilter<TItem>(FilterByProperty filterProperty)
         {
             ArgumentNullException.ThrowIfNull(filterProperty);
@@ -89,29 +97,31 @@ namespace Lotus.Core
                 TFilterFunction.GreaterThan => Expression.GreaterThan(propertyExpression, filterProperty.GetConstantExpression(propertyType)),
                 TFilterFunction.GreaterThanOrEqual => Expression.GreaterThanOrEqual(propertyExpression, filterProperty.GetConstantExpression(propertyType)),
                 TFilterFunction.Between => BuildBetweenExpression(propertyExpression, propertyType, filterProperty),
-                TFilterFunction.Contains => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _StringContainsMethod),
-                TFilterFunction.Like => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _StringContainsMethod, forceCaseInsensitive: true),
-                TFilterFunction.StartsWith => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _StringStartsWithMethod),
-                TFilterFunction.EndsWith => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _StringEndsWithMethod),
+                TFilterFunction.Contains => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _stringContainsMethod),
+                TFilterFunction.Like => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _stringContainsMethod, forceCaseInsensitive: true),
+                TFilterFunction.StartsWith => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _stringStartsWithMethod),
+                TFilterFunction.EndsWith => BuildStringMethodExpression(propertyExpression, propertyType, filterProperty, _stringEndsWithMethod),
                 TFilterFunction.NotEmpty => BuildNotEmptyExpression(propertyExpression, propertyType),
                 TFilterFunction.Empty => BuildEmptyExpression(propertyExpression, propertyType),
                 TFilterFunction.IncludeAny => BuildIncludeAnyExpression(propertyExpression, propertyType, filterProperty),
                 TFilterFunction.IncludeAll => BuildIncludeAllExpression(propertyExpression, propertyType, filterProperty),
                 TFilterFunction.IncludeEquals => BuildIncludeEqualsExpression(propertyExpression, propertyType, filterProperty),
                 TFilterFunction.IncludeNone => BuildIncludeNoneExpression(propertyExpression, propertyType, filterProperty),
-                _ => throw new NotSupportedException($"Filter function '{filterProperty.Function}' is not supported.")
+                _ => throw new NotSupportedException(
+                    $"Filter function <{filterProperty.Function}> is not supported. Code: XFilterExpression.GetFilter.UnsupportedFunction.")
             };
 
             return Expression.Lambda<Func<TItem, bool>>(body, parameterExpression);
         }
+        #endregion
 
-        #region Private helpers
+        #region Private methods
         private static Expression BuildEqualsExpression(MemberExpression propertyExpression, Type propertyType, FilterByProperty filterProperty)
         {
             if (propertyType == typeof(string) && filterProperty.IsSensitiveCase == false && filterProperty.Value != null)
             {
                 var notNull = Expression.NotEqual(propertyExpression, Expression.Constant(null, typeof(string)));
-                var leftLower = Expression.Call(propertyExpression, _StringToLowerMethod);
+                var leftLower = Expression.Call(propertyExpression, _stringToLowerMethod);
                 var rightLower = Expression.Constant(filterProperty.Value.ToLowerInvariant(), typeof(string));
                 return Expression.AndAlso(notNull, Expression.Equal(leftLower, rightLower));
             }
@@ -124,7 +134,7 @@ namespace Lotus.Core
             if (propertyType == typeof(string) && filterProperty.IsSensitiveCase == false && filterProperty.Value != null)
             {
                 var isNull = Expression.Equal(propertyExpression, Expression.Constant(null, typeof(string)));
-                var leftLower = Expression.Call(propertyExpression, _StringToLowerMethod);
+                var leftLower = Expression.Call(propertyExpression, _stringToLowerMethod);
                 var rightLower = Expression.Constant(filterProperty.Value.ToLowerInvariant(), typeof(string));
                 return Expression.OrElse(isNull, Expression.NotEqual(leftLower, rightLower));
             }
@@ -148,12 +158,13 @@ namespace Lotus.Core
         {
             if (propertyType != typeof(string))
             {
-                if (stringMethod == _StringContainsMethod && propertyType.IsPrimitiveOrNullableType())
+                if (stringMethod == _stringContainsMethod && propertyType.IsPrimitiveOrNullableType())
                 {
                     return filterProperty.GetContainsInExpression(propertyType, propertyExpression);
                 }
 
-                throw new InvalidOperationException($"String filter '{filterProperty.Function}' cannot be applied to property '{filterProperty.PropertyPath}' of type '{propertyType}'.");
+                throw new InvalidOperationException(
+                    $"String filter <{filterProperty.Function}> cannot be applied to property <{filterProperty.PropertyPath}> of type <{propertyType}>. Code: XFilterExpression.BuildStringMethodExpression.TypeMismatch.");
             }
 
             var value = filterProperty.Value ?? string.Empty;
@@ -167,7 +178,7 @@ namespace Lotus.Core
                 return Expression.AndAlso(notNull, call);
             }
 
-            var leftLower = Expression.Call(propertyExpression, _StringToLowerMethod);
+            var leftLower = Expression.Call(propertyExpression, _stringToLowerMethod);
             var rightLower = Expression.Constant(value.ToLowerInvariant(), typeof(string));
             var callIgnoreCase = Expression.Call(leftLower, stringMethod, rightLower);
 
@@ -263,7 +274,8 @@ namespace Lotus.Core
                 foreach (var val in distinctValues)
                 {
                     var constant = FilterByProperty.GetConstantExpression(itemType, val)
-                        ?? throw new InvalidOperationException($"Unable to parse '{val}' as '{itemType}'.");
+                        ?? throw new InvalidOperationException(
+                            $"Unable to parse <{val}> as <{itemType}>. Code: XFilterExpression.BuildIncludeAllExpression.ParseFailed.");
                     var call = Expression.Call(null, containsMethod, propertyExpression, constant);
                     combined = combined == null ? call : Expression.AndAlso(combined, call);
                 }
@@ -274,7 +286,8 @@ namespace Lotus.Core
             {
                 var anyMethod = XReflection.GetEnumerableAnyMethod(itemType);
                 var idProp = itemType.GetProperty("Id")
-                    ?? throw new ArgumentException($"Property 'Id' was not found on type '{itemType.FullName}'.");
+                    ?? throw new ArgumentException(
+                        $"Property <Id> was not found on type <{itemType.FullName}>. Code: XFilterExpression.BuildIncludeAllExpression.IdPropertyNotFound.");
                 var distinctValues = filterProperty.Values!.Distinct().ToArray();
                 Expression? combined = null;
 
@@ -283,7 +296,8 @@ namespace Lotus.Core
                     var itemParam = Expression.Parameter(itemType, "o");
                     var idAccess = Expression.Property(itemParam, idProp);
                     var constant = FilterByProperty.GetConstantExpression(idProp.PropertyType, val)
-                        ?? throw new InvalidOperationException($"Unable to parse '{val}' as '{idProp.PropertyType}'.");
+                        ?? throw new InvalidOperationException(
+                            $"Unable to parse <{val}> as <{idProp.PropertyType}>. Code: XFilterExpression.BuildIncludeAllExpression.IdParseFailed.");
                     var eq = Expression.Equal(idAccess, constant);
                     var lambda = Expression.Lambda(eq, itemParam);
                     var anyCall = Expression.Call(null, anyMethod, propertyExpression, lambda);

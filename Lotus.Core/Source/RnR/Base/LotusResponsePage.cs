@@ -29,7 +29,7 @@ namespace Lotus.Core
     /// <typeparam name="TData">Тип данных.</typeparam>
     public class ResponsePage<TData> : ILotusResponsePage<TData>
     {
-        #region Const
+        #region Static fields
         /// <summary>
         /// Пустой успешный постраничный ответ.
         /// </summary>
@@ -39,14 +39,7 @@ namespace Lotus.Core
         };
         #endregion
 
-        #region Fields
-        private ILotusResult? _result;
-        private IReadOnlyCollection<TData> _payload = Array.Empty<TData>();
-        private ILotusPageInfoResponse _pageInfo = new PageInfoResponse();
-        private bool _isReadOnly;
-        #endregion
-
-        #region Failed methods
+        #region Static methods
         /// <summary>
         /// Формирование постраничных данных в случае неуспешности выполнения метода/операции.
         /// </summary>
@@ -79,9 +72,7 @@ namespace Lotus.Core
         {
             return new ResponsePage<TData>(false, message, code, value);
         }
-        #endregion
 
-        #region Succeed methods
         /// <summary>
         /// Формирование постраничных данных в случае успешности выполнения метода/операции.
         /// </summary>
@@ -116,10 +107,18 @@ namespace Lotus.Core
         }
         #endregion
 
+        #region Fields
+        private ILotusResult? _result;
+        private IReadOnlyCollection<TData> _payload = Array.Empty<TData>();
+        private ILotusPageInfoResponse _pageInfo = new PageInfoResponse();
+        private bool _isReadOnly;
+        #endregion
+
         #region Properties
         /// <summary>
         /// Результат получения данных.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается при попытке изменить статический read-only экземпляр.</exception>
         public ILotusResult? Result
         {
             get => _result;
@@ -127,7 +126,8 @@ namespace Lotus.Core
             {
                 if (_isReadOnly)
                 {
-                    throw new InvalidOperationException("Cannot modify a static read-only ResponsePage instance.");
+                    throw new InvalidOperationException(
+                        "Cannot modify a static read-only <ResponsePage> instance. Code: ResponsePage.Result.ReadOnly.");
                 }
                 _result = value;
             }
@@ -136,6 +136,7 @@ namespace Lotus.Core
         /// <summary>
         /// Данные.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается при попытке изменить статический read-only экземпляр.</exception>
         public IReadOnlyCollection<TData> Payload
         {
             get => _payload;
@@ -143,7 +144,8 @@ namespace Lotus.Core
             {
                 if (_isReadOnly)
                 {
-                    throw new InvalidOperationException("Cannot modify a static read-only ResponsePage instance.");
+                    throw new InvalidOperationException(
+                        "Cannot modify a static read-only <ResponsePage> instance. Code: ResponsePage.Payload.ReadOnly.");
                 }
                 _payload = value ?? Array.Empty<TData>();
             }
@@ -152,6 +154,7 @@ namespace Lotus.Core
         /// <summary>
         /// Информация о странице.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Выбрасывается при попытке изменить статический read-only экземпляр.</exception>
         public ILotusPageInfoResponse PageInfo
         {
             get => _pageInfo;
@@ -159,7 +162,8 @@ namespace Lotus.Core
             {
                 if (_isReadOnly)
                 {
-                    throw new InvalidOperationException("Cannot modify a static read-only ResponsePage instance.");
+                    throw new InvalidOperationException(
+                        "Cannot modify a static read-only <ResponsePage> instance. Code: ResponsePage.PageInfo.ReadOnly.");
                 }
                 _pageInfo = value ?? new PageInfoResponse();
             }

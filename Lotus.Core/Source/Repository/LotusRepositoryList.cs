@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -9,265 +10,642 @@ namespace Lotus.Core
     /** \addtogroup CoreRepository
 	*@{*/
     /// <summary>
-    /// Реализация репозитория <see cref="ILotusRepository{TEntity, TKey}"/> через простой список <see cref="List{T}"/>.
+    /// Потокобезопасная реализация репозитория <see cref="ILotusRepository{TEntity, TKey}"/> в памяти
+    /// на основе списка <see cref="List{T}"/> и индекса ключей <see cref="Dictionary{TKey, TValue}"/>.
     /// </summary>
-    public class RepositoryList<TEntity, TKey> : ILotusRepository<TEntity, TKey>
-            where TEntity : class, ILotusIdentifierId<TKey>, new()
-            where TKey : notnull, IEquatable<TKey>
+    /// <typeparam name="TEntity">Тип сущности.</typeparam>
+    /// <typeparam name="TKey">Тип ключа.</typeparam>
+    public class RepositoryList<TEntity, TKey> : ILotusRepository<TEntity, TKey>, IDisposable
+        where TEntity : class, ILotusIdentifierId<TKey>, new()
+        where TKey : notnull, IEquatable<TKey>
     {
+        protected internal readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.NoRecursion);
+        protected internal readonly Dictionary<TKey, TEntity> _index;
         protected internal List<TEntity> _list;
+        private bool _disposed;
 
         /// <inheritdoc/>
-        public bool SaveEachOperation { get; set; }
+        public bool SaveEachOperation { get; set; } = true;
 
-        public RepositoryList(List<TEntity> list)
+        /// <summary>
+        /// Конструктор по умолчанию.
+        /// </summary>
+        public RepositoryList()
         {
-            _list = list ?? throw new ArgumentNullException(nameof(list));
+            _list = new List<TEntity>();
+            _index = new Dictionary<TKey, TEntity>();
         }
 
         /// <summary>
-        /// Установка списка сущностей.
+        /// Конструктор с инициализацией существующим списком сущностей.
+        /// </summary>
+        /// <param name="list">Список сущностей.</param>
+        public RepositoryList(List<TEntity> list)
+        {
+            _list = list ?? throw new ArgumentNullException(nameof(list));
+            _index = new Dictionary<TKey, TEntity>(_list.Count);
+            RebuildIndexUnsafe();
+        }
+
+        /// <summary>
+        /// Установка нового списка сущностей и перестроение внутреннего индекса.
         /// </summary>
         /// <param name="list">Список сущностей.</param>
         public void SetList(List<TEntity> list)
         {
-            _list = list ?? throw new ArgumentNullException(nameof(list));
+            if (list is null) throw new ArgumentNullException(nameof(list));
+
+            _lock.EnterWriteLock();
+            try
+            {
+                _list = list;
+                RebuildIndexUnsafe();
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
         }
 
         /// <inheritdoc/>
         public IQueryable<TEntity> Query()
         {
-            return _list.AsQueryable();
+            _lock.EnterReadLock();
+            try
+            {
+                return _list.ToList().AsQueryable();
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
         }
 
         /// <inheritdoc/>
-        public TEntity? FirstOrDefault(Func<TEntity?, bool>? predicate)
+        public TEntity? FirstOrDefault(Expression<Func<TEntity, bool>>? predicate = null)
         {
-            if (predicate == null)
+            var compiled = predicate?.Compile();
+
+            _lock.EnterReadLock();
+            try
             {
                 if (_list.Count == 0)
                 {
                     return default;
                 }
 
-                return _list[0];
-            }
-            else
-            {
-#pragma warning disable S3267
-                foreach (var entity in _list)
+                if (compiled is null)
                 {
-                    if (predicate(entity))
+                    return _list[0];
+                }
+
+                for (var i = 0; i < _list.Count; i++)
+                {
+                    if (compiled(_list[i]))
                     {
-                        return entity;
+                        return _list[i];
                     }
                 }
-            }
-#pragma warning restore
 
-            return default;
+                return default;
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public ValueTask<TEntity?> FirstOrDefaultAsync(Expression<Func<TEntity, bool>>? predicate = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity?>(FirstOrDefault(predicate));
         }
 
         /// <inheritdoc/>
         public TEntity? GetById(TKey id)
         {
-            return _list.Find(entity => entity.Id.Equals(id));
-        }
+            if (id is null) throw new ArgumentNullException(nameof(id));
 
-        /// <inheritdoc/>
-        public async ValueTask<TEntity?> GetByIdAsync(TKey id, CancellationToken token = default)
-        {
-            var result = _list.Find(entity => entity.Id.Equals(id));
-            return await XValueTask.FromResult(result);
-        }
-
-        /// <inheritdoc/>
-        public IList<TEntity?> GetByIds(IEnumerable<TKey> ids)
-        {
-            var result = new List<TEntity?>();
-            foreach (var id in ids)
+            _lock.EnterReadLock();
+            try
             {
-                var entity = _list.Find(x => x.Id.Equals(id));
-                if (entity is not null)
+                return _index.TryGetValue(id, out var entity) ? entity : null;
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public ValueTask<TEntity?> GetByIdAsync(TKey id, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity?>(GetById(id));
+        }
+
+        /// <inheritdoc/>
+        public IList<TEntity> GetByIds(IEnumerable<TKey> ids)
+        {
+            if (ids is null) throw new ArgumentNullException(nameof(ids));
+
+            var result = new List<TEntity>();
+
+            _lock.EnterReadLock();
+            try
+            {
+                foreach (var id in ids)
                 {
-                    result.Add(entity);
+                    if (id is not null && _index.TryGetValue(id, out var entity))
+                    {
+                        result.Add(entity);
+                    }
                 }
+            }
+            finally
+            {
+                _lock.ExitReadLock();
             }
 
             return result;
         }
 
         /// <inheritdoc/>
-        public async ValueTask<IList<TEntity?>> GetByIdsAsync(IEnumerable<TKey> ids, CancellationToken token = default)
+        public ValueTask<IList<TEntity>> GetByIdsAsync(IEnumerable<TKey> ids, CancellationToken token = default)
         {
-            var result = new List<TEntity?>();
-            foreach (var id in ids)
-            {
-                var entity = _list.Find((entity) => { return entity.Id.Equals(id); });
-                if (entity is not null)
-                {
-                    result.Add(entity);
-                }
-            }
-
-            return await XValueTask.FromResult(result);
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<IList<TEntity>>(GetByIds(ids));
         }
 
         /// <inheritdoc/>
         public TEntity? GetByName(string name)
         {
-            return _list.Find((entity) =>
+            if (name is null) throw new ArgumentNullException(nameof(name));
+
+            _lock.EnterReadLock();
+            try
             {
-                if (entity is ILotusNameable nameable)
+                for (var i = 0; i < _list.Count; i++)
                 {
-                    return nameable.Name == name;
+                    if (_list[i] is ILotusNameable nameable && string.Equals(nameable.Name, name, StringComparison.Ordinal))
+                    {
+                        return _list[i];
+                    }
                 }
-                return false;
-            });
+
+                return null;
+            }
+            finally
+            {
+                _lock.ExitReadLock();
+            }
         }
 
         /// <inheritdoc/>
-        public async ValueTask<TEntity?> GetByNameAsync(string name, CancellationToken token = default)
+        public ValueTask<TEntity?> GetByNameAsync(string name, CancellationToken token = default)
         {
-            var result = _list.Find((entity) =>
-            {
-                if (entity is ILotusNameable nameable)
-                {
-                    return nameable.Name == name;
-                }
-                return false;
-            });
-
-            return await XValueTask.FromResult(result);
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity?>(GetByName(name));
         }
 
         /// <inheritdoc/>
         public TEntity GetOrAdd(TKey id)
         {
-            var result = _list.Find((entity) => { return entity.Id.Equals(id); });
-            if (result == null)
-            {
-                result = new TEntity
-                {
-                    Id = id
-                };
+            if (id is null) throw new ArgumentNullException(nameof(id));
 
-                _list.Add(result);
-                return result;
-            }
-            else
+            _lock.EnterUpgradeableReadLock();
+            try
             {
-                return result;
+                if (_index.TryGetValue(id, out var existing))
+                {
+                    return existing;
+                }
+
+                _lock.EnterWriteLock();
+                try
+                {
+                    if (_index.TryGetValue(id, out existing))
+                    {
+                        return existing;
+                    }
+
+                    var created = new TEntity
+                    {
+                        Id = id
+                    };
+
+                    _list.Add(created);
+                    _index.Add(id, created);
+
+                    if (SaveEachOperation)
+                    {
+                        OnFlushUnsafe();
+                    }
+
+                    return created;
+                }
+                finally
+                {
+                    _lock.ExitWriteLock();
+                }
+            }
+            finally
+            {
+                _lock.ExitUpgradeableReadLock();
             }
         }
 
         /// <inheritdoc/>
-        public async ValueTask<TEntity> GetOrAddAsync(TKey id, CancellationToken token = default)
+        public ValueTask<TEntity> GetOrAddAsync(TKey id, CancellationToken token = default)
         {
-            var result = _list.Find((entity) => { return entity.Id.Equals(id); });
-            if (result == null)
-            {
-                result = new TEntity
-                {
-                    Id = id
-                };
-
-                _list.Add(result);
-                return await XValueTask.FromResult(result);
-            }
-            else
-            {
-                return await XValueTask.FromResult(result);
-            }
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity>(GetOrAdd(id));
         }
 
         /// <inheritdoc/>
         public TEntity Add(TEntity entity)
         {
-            _list.Add(entity);
-            return entity;
+            if (entity is null) throw new ArgumentNullException(nameof(entity));
+            if (entity.Id is null) throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entity));
+
+            _lock.EnterWriteLock();
+            try
+            {
+                if (_index.ContainsKey(entity.Id))
+                {
+                    throw new ArgumentException($"Сущность с идентификатором '{entity.Id}' уже существует в репозитории.", nameof(entity));
+                }
+
+                _list.Add(entity);
+                _index.Add(entity.Id, entity);
+
+                if (SaveEachOperation)
+                {
+                    OnFlushUnsafe();
+                }
+
+                return entity;
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
         }
 
         /// <inheritdoc/>
-        public async ValueTask<TEntity> AddAsync(TEntity entity, CancellationToken token = default)
+        public ValueTask<TEntity> AddAsync(TEntity entity, CancellationToken token = default)
         {
-            _list.Add(entity);
-            return await XValueTask.FromResult(entity);
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity>(Add(entity));
         }
 
         /// <inheritdoc/>
         public void AddRange(IEnumerable<TEntity> entities)
         {
-            _list.AddRange(entities);
+            if (entities is null) throw new ArgumentNullException(nameof(entities));
+
+            var items = entities as IList<TEntity> ?? entities.ToList();
+            if (items.Count == 0)
+            {
+                return;
+            }
+
+            _lock.EnterWriteLock();
+            try
+            {
+                var batchKeys = new HashSet<TKey>();
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i] ?? throw new ArgumentException("Коллекция содержит null-элемент.", nameof(entities));
+                    if (item.Id is null)
+                    {
+                        throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entities));
+                    }
+
+                    if (_index.ContainsKey(item.Id) || !batchKeys.Add(item.Id))
+                    {
+                        throw new ArgumentException($"Обнаружен дубликат идентификатора '{item.Id}'.", nameof(entities));
+                    }
+                }
+
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    _list.Add(item);
+                    _index.Add(item.Id, item);
+                }
+
+                if (SaveEachOperation)
+                {
+                    OnFlushUnsafe();
+                }
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
         }
 
         /// <inheritdoc/>
-        public async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default)
+        public Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default)
         {
-            _list.AddRange(entities);
-            await Task.CompletedTask;
+            token.ThrowIfCancellationRequested();
+            AddRange(entities);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public TEntity Update(TEntity entity)
         {
-            return entity;
+            if (entity is null) throw new ArgumentNullException(nameof(entity));
+            if (entity.Id is null) throw new ArgumentException("Идентификатор сущности не может быть null.", nameof(entity));
+
+            _lock.EnterWriteLock();
+            try
+            {
+                if (!_index.TryGetValue(entity.Id, out var existing))
+                {
+                    throw new KeyNotFoundException($"Сущность с идентификатором '{entity.Id}' не найдена в репозитории.");
+                }
+
+                if (!ReferenceEquals(existing, entity))
+                {
+                    var listIndex = _list.IndexOf(existing);
+                    if (listIndex >= 0)
+                    {
+                        _list[listIndex] = entity;
+                    }
+                    _index[entity.Id] = entity;
+                }
+
+                if (SaveEachOperation)
+                {
+                    OnFlushUnsafe();
+                }
+
+                return entity;
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public ValueTask<TEntity> UpdateAsync(TEntity entity, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return new ValueTask<TEntity>(Update(entity));
         }
 
         /// <inheritdoc/>
         public void UpdateRange(IEnumerable<TEntity> entities)
         {
-            // Method intentionally left empty.
+            if (entities is null) throw new ArgumentNullException(nameof(entities));
+
+            var items = entities as IList<TEntity> ?? entities.ToList();
+            if (items.Count == 0)
+            {
+                return;
+            }
+
+            _lock.EnterWriteLock();
+            try
+            {
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i] ?? throw new ArgumentException("Коллекция содержит null-элемент.", nameof(entities));
+                    if (item.Id is null || !_index.ContainsKey(item.Id))
+                    {
+                        throw new KeyNotFoundException($"Сущность с идентификатором '{item.Id}' не найдена в репозитории.");
+                    }
+                }
+
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    var existing = _index[item.Id];
+                    if (!ReferenceEquals(existing, item))
+                    {
+                        var listIndex = _list.IndexOf(existing);
+                        if (listIndex >= 0)
+                        {
+                            _list[listIndex] = item;
+                        }
+                        _index[item.Id] = item;
+                    }
+                }
+
+                if (SaveEachOperation)
+                {
+                    OnFlushUnsafe();
+                }
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            UpdateRange(entities);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public void Remove(TEntity entity)
         {
-            _list.Remove(entity);
+            if (entity is null) throw new ArgumentNullException(nameof(entity));
+            RemoveId(entity.Id);
+        }
+
+        /// <inheritdoc/>
+        public Task RemoveAsync(TEntity entity, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            Remove(entity);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public void RemoveRange(IEnumerable<TEntity> entities)
         {
+            if (entities is null) throw new ArgumentNullException(nameof(entities));
+
+            var idsToRemove = new HashSet<TKey>();
             foreach (var entity in entities)
             {
-                _list.Remove(entity);
+                if (entity is not null && entity.Id is not null)
+                {
+                    idsToRemove.Add(entity.Id);
+                }
             }
+
+            if (idsToRemove.Count > 0)
+            {
+                RemoveIdsRange(idsToRemove);
+            }
+        }
+
+        /// <inheritdoc/>
+        public Task RemoveRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            RemoveRange(entities);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public void RemoveId(TKey id)
         {
-            var entity = _list.Find(x => x.Id.Equals(id));
-            if (entity is not null)
+            if (id is null) throw new ArgumentNullException(nameof(id));
+
+            _lock.EnterWriteLock();
+            try
             {
-                _list.Remove(entity);
+                if (_index.Remove(id, out var existing))
+                {
+                    _list.Remove(existing);
+
+                    if (SaveEachOperation)
+                    {
+                        OnFlushUnsafe();
+                    }
+                }
             }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public Task RemoveIdAsync(TKey id, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            RemoveId(id);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public void RemoveIdsRange(IEnumerable<TKey> ids)
         {
-            foreach (var id in ids)
+            if (ids is null) throw new ArgumentNullException(nameof(ids));
+
+            var targetIds = ids as HashSet<TKey> ?? new HashSet<TKey>(ids);
+            if (targetIds.Count == 0)
             {
-                var entity = _list.Find(x => x.Id.Equals(id));
-                if (entity is not null)
+                return;
+            }
+
+            _lock.EnterWriteLock();
+            try
+            {
+                var removedAny = false;
+                foreach (var id in targetIds)
                 {
-                    _list.Remove(entity);
+                    if (id is not null && _index.Remove(id))
+                    {
+                        removedAny = true;
+                    }
+                }
+
+                if (removedAny)
+                {
+                    _list.RemoveAll(entity => targetIds.Contains(entity.Id));
+
+                    if (SaveEachOperation)
+                    {
+                        OnFlushUnsafe();
+                    }
                 }
             }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
+        }
+
+        /// <inheritdoc/>
+        public Task RemoveIdsRangeAsync(IEnumerable<TKey> ids, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            RemoveIdsRange(ids);
+            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
         public void Flush()
         {
-            // Method intentionally left empty.
+            _lock.EnterWriteLock();
+            try
+            {
+                OnFlushUnsafe();
+            }
+            finally
+            {
+                _lock.ExitWriteLock();
+            }
         }
 
         /// <inheritdoc/>
-        public async Task FlushAsync(CancellationToken token = default)
+        public Task FlushAsync(CancellationToken token = default)
         {
-            await Task.CompletedTask;
+            token.ThrowIfCancellationRequested();
+            return OnFlushAsync(token);
+        }
+
+        /// <summary>
+        /// Виртуальный метод сохранения изменений (вызывается внутри блокировки записи).
+        /// </summary>
+        protected virtual void OnFlushUnsafe()
+        {
+        }
+
+        /// <summary>
+        /// Виртуальный метод асинхронного сохранения изменений.
+        /// </summary>
+        /// <param name="token">Токен отмены.</param>
+        protected virtual Task OnFlushAsync(CancellationToken token = default)
+        {
+            Flush();
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Перестроение словаря индексов по текущему списку (вызывать только под WriteLock).
+        /// </summary>
+        private void RebuildIndexUnsafe()
+        {
+            _index.Clear();
+            for (var i = 0; i < _list.Count; i++)
+            {
+                var entity = _list[i] ?? throw new ArgumentException("Исходный список содержит null-элемент.");
+                if (entity.Id is null)
+                {
+                    throw new ArgumentException("Исходный список содержит сущность с null-идентификатором.");
+                }
+
+                if (!_index.TryAdd(entity.Id, entity))
+                {
+                    throw new ArgumentException($"Исходный список содержит дубликат идентификатора '{entity.Id}'.");
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                _lock.Dispose();
+                _disposed = true;
+            }
+            GC.SuppressFinalize(this);
         }
     }
     /**@}*/

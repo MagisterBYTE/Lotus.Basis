@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 
 namespace Lotus.Core
 {
@@ -17,38 +17,32 @@ namespace Lotus.Core
         /// <returns>Массив для постраничного запроса данных.</returns>
         public static PageInfoRequest[] ToPageInfo(int totalSize, int pageSize)
         {
-            if (totalSize <= pageSize)
+            if (pageSize <= 0)
             {
-                return [new PageInfoRequest { PageNumber = 0, PageSize = totalSize, }];
+                throw new ArgumentOutOfRangeException(nameof(pageSize), "PageSize must be greater than zero.");
+            }
+
+            if (totalSize <= 0)
+            {
+                return Array.Empty<PageInfoRequest>();
             }
 
             var countPage = totalSize / pageSize;
             var residue = totalSize % pageSize;
+            var totalPages = countPage + (residue > 0 ? 1 : 0);
 
-            var pageInfoRequests = new List<PageInfoRequest>();
+            var pageInfoRequests = new PageInfoRequest[totalPages];
 
-            for (var i = 0; i < countPage; i++)
+            for (var i = 0; i < totalPages; i++)
             {
-                var pageInfoRequest = new PageInfoRequest()
+                pageInfoRequests[i] = new PageInfoRequest
                 {
                     PageNumber = i,
-                    PageSize = pageSize,
+                    PageSize = pageSize
                 };
-                pageInfoRequests.Add(pageInfoRequest);
             }
 
-            if (residue > 0)
-            {
-                var pageInfoRequest = new PageInfoRequest()
-                {
-                    PageNumber = countPage,
-                    PageSize = residue,
-                };
-
-                pageInfoRequests.Add(pageInfoRequest);
-            }
-
-            return [.. pageInfoRequests];
+            return pageInfoRequests;
         }
     }
     /**@}*/

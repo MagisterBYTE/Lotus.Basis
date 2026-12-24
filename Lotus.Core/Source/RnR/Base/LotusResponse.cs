@@ -1,7 +1,10 @@
+using System;
+using System.Text.Json.Serialization;
+
 namespace Lotus.Core
 {
     /** \addtogroup CoreRequestAndResponse
-	*@{*/
+    *@{*/
     /// <summary>
     /// Базовый интерфейс получения данных.
     /// </summary>
@@ -34,7 +37,12 @@ namespace Lotus.Core
         /// <summary>
         /// Результат успешного выполнения.
         /// </summary>
-        public static readonly Response Ok = new();
+        public static readonly Response Ok = new(Lotus.Core.Result.Ok) { _isReadOnly = true };
+        #endregion
+
+        #region Fields
+        private ILotusResult? _result;
+        private protected bool _isReadOnly;
         #endregion
 
         #region Failed methods 
@@ -43,7 +51,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="result">Результат/ответ.</param>
         /// <returns>Данные.</returns>
-        public static Response Failed(Result result)
+        public static Response Failed(ILotusResult result)
         {
             return new Response(result);
         }
@@ -78,7 +86,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="result">Результат/ответ.</param>
         /// <returns>Данные.</returns>
-        public static Response Succeed(Result result)
+        public static Response Succeed(ILotusResult result)
         {
             return new Response(result);
         }
@@ -111,12 +119,29 @@ namespace Lotus.Core
         /// <summary>
         /// Результат получения данных.
         /// </summary>
-        public ILotusResult? Result { get; set; }
+        public ILotusResult? Result
+        {
+            get => _result;
+            set
+            {
+                if (_isReadOnly)
+                {
+                    throw new InvalidOperationException("Cannot modify a static read-only Response instance.");
+                }
+                _result = value;
+            }
+        }
+
+        /// <summary>
+        /// Признак успешного выполнения операции.
+        /// </summary>
+        [JsonIgnore]
+        public bool Succeeded => _result?.Succeeded ?? false;
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует данные поверхности предустановленными значениями.
+        /// Конструктор инициализирует объект класса предустановленными значениями.
         /// </summary>
         public Response()
         {
@@ -125,10 +150,10 @@ namespace Lotus.Core
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
-        /// <param name="result">Данные.</param>
+        /// <param name="result">Данные результата.</param>
         public Response(ILotusResult result)
         {
-            Result = result;
+            _result = result;
         }
 
         /// <summary>
@@ -139,7 +164,7 @@ namespace Lotus.Core
         /// <param name="value">Значение результата выполнения операции.</param>
         public Response(bool status, int? code = null, object? value = null)
         {
-            Result = new Result(status, code, value);
+            _result = new Result(status, code, value);
         }
 
         /// <summary>
@@ -150,8 +175,8 @@ namespace Lotus.Core
         /// <param name="code">Код.</param>
         /// <param name="value">Значение результата выполнения операции.</param>
         public Response(bool status, string message, int? code = null, object? value = null)
+            : this(new Result(status, message, code, value))
         {
-            Result = new Result(status, message, code, value);
         }
         #endregion
     }
@@ -166,7 +191,11 @@ namespace Lotus.Core
         /// <summary>
         /// Результат успешного выполнения.
         /// </summary>
-        public new static readonly Response<TPayload> Ok = new();
+        public new static readonly Response<TPayload> Ok = new(Lotus.Core.Result.Ok) { _isReadOnly = true };
+        #endregion
+
+        #region Fields
+        private TPayload _payload = default!;
         #endregion
 
         #region Failed methods 
@@ -175,7 +204,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="result">Результат/ответ.</param>
         /// <returns>Данные.</returns>
-        public new static Response<TPayload> Failed(Result result)
+        public new static Response<TPayload> Failed(ILotusResult result)
         {
             return new Response<TPayload>(result);
         }
@@ -220,7 +249,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="result">Результат/ответ.</param>
         /// <returns>Данные.</returns>
-        public new static Response<TPayload> Succeed(Result result)
+        public new static Response<TPayload> Succeed(ILotusResult result)
         {
             return new Response<TPayload>(result);
         }
@@ -243,7 +272,7 @@ namespace Lotus.Core
         /// <param name="code">Код.</param>
         /// <param name="value">Значение результата выполнения операции.</param>
         /// <returns>Данные.</returns>
-        public new Response<TPayload> Succeed(string message, int? code = null, object? value = null)
+        public new static Response<TPayload> Succeed(string message, int? code = null, object? value = null)
         {
             return new Response<TPayload>(true, message, code, value);
         }
@@ -253,12 +282,23 @@ namespace Lotus.Core
         /// <summary>
         /// Данные.
         /// </summary>
-        public TPayload Payload { get; set; } = default!;
+        public TPayload Payload
+        {
+            get => _payload;
+            set
+            {
+                if (_isReadOnly)
+                {
+                    throw new InvalidOperationException("Cannot modify a static read-only Response instance.");
+                }
+                _payload = value;
+            }
+        }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует данные поверхности предустановленными значениями.
+        /// Конструктор инициализирует объект класса предустановленными значениями.
         /// </summary>
         public Response()
         {
@@ -270,7 +310,8 @@ namespace Lotus.Core
         /// <param name="payload">Данные.</param>
         public Response(TPayload payload)
         {
-            Payload = payload;
+            _payload = payload;
+            Result = Lotus.Core.Result.Ok;
         }
 
         /// <summary>
@@ -278,8 +319,8 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="result">Ответ/результат операции.</param>
         public Response(ILotusResult result)
+            : base(result)
         {
-            Result = result;
         }
 
         /// <summary>
@@ -288,9 +329,9 @@ namespace Lotus.Core
         /// <param name="payload">Данные.</param>
         /// <param name="result">Ответ/результат операции.</param>
         public Response(TPayload payload, ILotusResult result)
+            : base(result)
         {
-            Payload = payload;
-            Result = result;
+            _payload = payload;
         }
 
         /// <summary>
@@ -300,8 +341,8 @@ namespace Lotus.Core
         /// <param name="code">Код.</param>
         /// <param name="value">Значение результата выполнения операции.</param>
         public Response(bool status, int? code = null, object? value = null)
+            : base(status, code, value)
         {
-            Result = new Result(status, code, value);
         }
 
         /// <summary>
@@ -312,8 +353,8 @@ namespace Lotus.Core
         /// <param name="code">Код.</param>
         /// <param name="value">Значение результата выполнения операции.</param>
         public Response(bool status, string message, int? code = null, object? value = null)
+            : base(status, message, code, value)
         {
-            Result = new Result(status, message, code, value);
         }
         #endregion
     }

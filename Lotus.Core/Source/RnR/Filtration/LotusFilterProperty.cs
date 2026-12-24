@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreRequestAndResponse
-	*@{*/
+    *@{*/
     /// <summary>
     /// Базовый интерфейс для фильтрации по свойству/полю объекта.
     /// </summary>
@@ -96,6 +97,34 @@ namespace Lotus.Core
         public FilterByProperty()
         {
         }
+
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами для одиночного значения.
+        /// </summary>
+        /// <param name="propertyPath">Имя/путь свойства.</param>
+        /// <param name="function">Функция фильтрации.</param>
+        /// <param name="value">Значение.</param>
+        /// <param name="isSensitiveCase">Учитывать регистр при фильтрации строк.</param>
+        public FilterByProperty(string propertyPath, TFilterFunction function, string? value = null, bool? isSensitiveCase = null)
+        {
+            PropertyPath = propertyPath;
+            Function = function;
+            Value = value;
+            IsSensitiveCase = isSensitiveCase;
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами для массива значений.
+        /// </summary>
+        /// <param name="propertyPath">Имя/путь свойства.</param>
+        /// <param name="function">Функция фильтрации.</param>
+        /// <param name="values">Массив значений.</param>
+        public FilterByProperty(string propertyPath, TFilterFunction function, params string[] values)
+        {
+            PropertyPath = propertyPath;
+            Function = function;
+            Values = values;
+        }
         #endregion
 
         #region System methods
@@ -105,7 +134,7 @@ namespace Lotus.Core
         /// <returns>Текстовое представление.</returns>
         public override string ToString()
         {
-            return $"Name = {PropertyPath}";
+            return $"Name = {PropertyPath}, Function = {Function}";
         }
         #endregion
 
@@ -116,26 +145,34 @@ namespace Lotus.Core
         /// <returns>Статус проверки.</returns>
         public bool IsValid()
         {
+            if (Function == TFilterFunction.Empty || Function == TFilterFunction.NotEmpty)
+            {
+                return true;
+            }
+
+            if (Function == TFilterFunction.Between)
+            {
+                return Values != null && Values.Length >= 2
+                    && !string.IsNullOrEmpty(Values[0])
+                    && !string.IsNullOrEmpty(Values[1]);
+            }
+
             if (Function == TFilterFunction.IncludeAny
                 || Function == TFilterFunction.IncludeAll
                 || Function == TFilterFunction.IncludeEquals
-                || Function == TFilterFunction.IncludeNone
-                || Function == TFilterFunction.Between)
+                || Function == TFilterFunction.IncludeNone)
             {
-                if (Values == null || Values.Length == 0)
-                {
-                    return false;
-                }
-
+                return Values != null && Values.Length > 0;
             }
-            else
+
+            if (Value == null)
             {
-                if (string.IsNullOrEmpty(Value)
-                    && IsNullable == false
-                    && (Function != TFilterFunction.Empty && Function != TFilterFunction.NotEmpty))
-                {
-                    return false;
-                }
+                return IsNullable == true && (Function == TFilterFunction.Equals || Function == TFilterFunction.NotEqual);
+            }
+
+            if (Value.Length == 0 && IsNullable == false)
+            {
+                return false;
             }
 
             return true;
@@ -149,9 +186,14 @@ namespace Lotus.Core
         /// <returns>Константа выражения.</returns>
         public ConstantExpression GetConstantExpression(Type propertyType, int index = -1)
         {
-            string value;
+            string? value;
             if (index == -1)
             {
+                if (Value == null && IsNullable == true)
+                {
+                    return Expression.Constant(null, propertyType);
+                }
+
                 value = Value ?? throw new InvalidOperationException("Value is required for this filter.");
             }
             else
@@ -164,7 +206,7 @@ namespace Lotus.Core
             }
 
             var constant = GetConstantExpression(propertyType, value);
-            return constant ?? throw new InvalidOperationException($"Unable to create constant expression for value and type {propertyType}.");
+            return constant ?? throw new InvalidOperationException($"Unable to create constant expression for value '{value}' and type {propertyType}.");
         }
 
         /// <summary>
@@ -179,7 +221,7 @@ namespace Lotus.Core
                 throw new InvalidOperationException("Values are required for this filter.");
             }
 
-            var constants = new List<Expression>();
+            var constants = new List<Expression>(Values.Length);
 
             foreach (var value in Values)
             {
@@ -190,8 +232,7 @@ namespace Lotus.Core
                 }
             }
 
-            var massive = Expression.NewArrayInit(propertyType, constants);
-            return massive;
+            return Expression.NewArrayInit(propertyType, constants);
         }
 
         /// <summary>
@@ -203,12 +244,8 @@ namespace Lotus.Core
         public MethodCallExpression GetContainsInExpression(Type propertyType, MemberExpression propertyExpression)
         {
             var containsMethod = XReflection.GetEnumerableContainsMethod(propertyType);
-
             var constantIds = GetArrayExpression(propertyType);
-
-            var containsCall = Expression.Call(null, containsMethod, constantIds, propertyExpression);
-
-            return containsCall;
+            return Expression.Call(null, containsMethod, constantIds, propertyExpression);
         }
 
         /// <summary>
@@ -219,67 +256,47 @@ namespace Lotus.Core
         /// <returns>Выражение.</returns>
         public Expression GetNotContainsInExpression(Type propertyType, MemberExpression propertyExpression)
         {
-            var containsMethod = XReflection.GetEnumerableContainsMethod(propertyType);
-
-            var constantIds = GetArrayExpression(propertyType);
-
-            var containsCall = Expression.Call(null, containsMethod, constantIds, propertyExpression);
-
-            var containsNot = Expression.Not(containsCall);
-
-            return containsNot;
+            var containsCall = GetContainsInExpression(propertyType, propertyExpression);
+            return Expression.Not(containsCall);
         }
 
         /// <summary>
         /// Получить лямбду выражения [o => ids.Contains(p.Id)] для искомого значения.
         /// </summary>
         /// <param name="propertyType">Тип свойства p.</param>
-        /// <param name="propertyNameId">Имя свойства Id</param>
+        /// <param name="propertyNameId">Имя свойства Id.</param>
         /// <returns>Лямбда выражения.</returns>
         public LambdaExpression GetContainsInPropertyExpression(Type propertyType, string propertyNameId = "Id")
         {
             var parameterExpression = Expression.Parameter(propertyType, "o");
-
             var propertyExpression = Expression.Property(parameterExpression, propertyNameId);
-
             var propertyInfoId = (propertyExpression.Member as PropertyInfo)!;
 
             var containsMethod = XReflection.GetEnumerableContainsMethod(propertyInfoId.PropertyType);
-
             var constantIds = GetArrayExpression(propertyInfoId.PropertyType);
-
             var containsCall = Expression.Call(null, containsMethod, constantIds, propertyExpression);
 
-            var lambda = Expression.Lambda(containsCall, parameterExpression);
-
-            return lambda;
+            return Expression.Lambda(containsCall, parameterExpression);
         }
 
         /// <summary>
         /// Получить лямбду выражения [o => !(ids.Contains(p.Id))] для искомого значения.
         /// </summary>
         /// <param name="propertyType">Тип свойства p.</param>
-        /// <param name="propertyNameId">Имя свойства Id</param>
+        /// <param name="propertyNameId">Имя свойства Id.</param>
         /// <returns>Лямбда выражения.</returns>
         public LambdaExpression GetNotContainsInPropertyExpression(Type propertyType, string propertyNameId = "Id")
         {
             var parameterExpression = Expression.Parameter(propertyType, "o");
-
             var propertyExpression = Expression.Property(parameterExpression, propertyNameId);
-
             var propertyInfoId = (propertyExpression.Member as PropertyInfo)!;
 
             var containsMethod = XReflection.GetEnumerableContainsMethod(propertyInfoId.PropertyType);
-
             var constantIds = GetArrayExpression(propertyInfoId.PropertyType);
-
             var containsCall = Expression.Call(null, containsMethod, constantIds, propertyExpression);
-
             var containsNot = Expression.Not(containsCall);
 
-            var lambda = Expression.Lambda(containsNot, parameterExpression);
-
-            return lambda;
+            return Expression.Lambda(containsNot, parameterExpression);
         }
 
         /// <summary>
@@ -288,63 +305,112 @@ namespace Lotus.Core
         /// <param name="propertyType">Тип свойства.</param>
         /// <param name="value">Значение.</param>
         /// <returns>Константа выражения.</returns>
-        private static ConstantExpression? GetConstantExpression(Type propertyType, string value)
+        public static ConstantExpression? GetConstantExpression(Type propertyType, string? value)
         {
-            ConstantExpression? constantExpression = null;
+            var underlyingType = Nullable.GetUnderlyingType(propertyType);
+            var isNullable = underlyingType != null;
+            var targetType = underlyingType ?? propertyType;
 
-            // Не реализована полная совместимость c Nullable
-
-            if (propertyType.IsEnum)
+            if (value == null)
             {
-                constantExpression = Expression.Constant(Enum.ToObject(propertyType, Convert.ToInt32(value)), propertyType);
-                return constantExpression;
+                if (isNullable || !targetType.IsValueType)
+                {
+                    return Expression.Constant(null, propertyType);
+                }
+                return null;
             }
 
-            var typeCode = Type.GetTypeCode(propertyType);
+            object? parsedValue = null;
+
+            if (targetType.IsEnum)
+            {
+                if (Enum.TryParse(targetType, value, ignoreCase: true, out var enumResult))
+                {
+                    parsedValue = enumResult;
+                }
+                else
+                {
+                    var enumUnderlyingType = Enum.GetUnderlyingType(targetType);
+                    var numericValue = Convert.ChangeType(value, enumUnderlyingType, CultureInfo.InvariantCulture);
+                    parsedValue = Enum.ToObject(targetType, numericValue);
+                }
+
+                return Expression.Constant(parsedValue, propertyType);
+            }
+
+            var typeCode = Type.GetTypeCode(targetType);
             switch (typeCode)
             {
                 case TypeCode.Boolean:
-                    constantExpression = Expression.Constant(XBooleanConverter.Parse(value), propertyType);
+                    parsedValue = XBooleanConverter.Parse(value);
                     break;
                 case TypeCode.Byte:
-                    constantExpression = Expression.Constant((byte)XNumberConverter.ParseInt(value), propertyType);
+                    parsedValue = (byte)XNumberConverter.ParseInt(value);
+                    break;
+                case TypeCode.SByte:
+                    parsedValue = (sbyte)XNumberConverter.ParseInt(value);
                     break;
                 case TypeCode.Int16:
-                    constantExpression = Expression.Constant((short)XNumberConverter.ParseInt(value), propertyType);
+                    parsedValue = (short)XNumberConverter.ParseInt(value);
+                    break;
+                case TypeCode.UInt16:
+                    parsedValue = (ushort)XNumberConverter.ParseInt(value);
                     break;
                 case TypeCode.Int32:
-                    constantExpression = Expression.Constant(XNumberConverter.ParseInt(value), propertyType);
+                    parsedValue = XNumberConverter.ParseInt(value);
+                    break;
+                case TypeCode.UInt32:
+                    parsedValue = (uint)XNumberConverter.ParseLong(value);
                     break;
                 case TypeCode.Int64:
-                    constantExpression = Expression.Constant(XNumberConverter.ParseLong(value), propertyType);
+                    parsedValue = XNumberConverter.ParseLong(value);
+                    break;
+                case TypeCode.UInt64:
+                    parsedValue = ulong.Parse(value, CultureInfo.InvariantCulture);
                     break;
                 case TypeCode.Single:
-                    constantExpression = Expression.Constant(XNumberConverter.ParseSingle(value), propertyType);
+                    parsedValue = XNumberConverter.ParseSingle(value);
                     break;
                 case TypeCode.Double:
-                    constantExpression = Expression.Constant(XNumberConverter.ParseDouble(value), propertyType);
+                    parsedValue = XNumberConverter.ParseDouble(value);
                     break;
                 case TypeCode.Decimal:
-                    constantExpression = Expression.Constant(XNumberConverter.ParseDecimal(value), propertyType);
+                    parsedValue = XNumberConverter.ParseDecimal(value);
                     break;
                 case TypeCode.String:
-                    constantExpression = Expression.Constant(value, propertyType);
+                    parsedValue = value;
                     break;
                 case TypeCode.DateTime:
-                    constantExpression = Expression.Constant(XDateTimeConverter.Parse(value).ToUniversalTime(), propertyType);
+                    parsedValue = XDateTimeConverter.Parse(value).ToUniversalTime();
                     break;
             }
 
-            if (constantExpression is not null) return constantExpression;
-
-            // Специфичные типы
-            if (Guid.TryParse(value, out var guid))
+            if (parsedValue != null)
             {
-                constantExpression = Expression.Constant(guid, propertyType);
-                return constantExpression;
+                return Expression.Constant(parsedValue, propertyType);
             }
 
-            return constantExpression;
+            if (targetType == typeof(Guid) && Guid.TryParse(value, out var guid))
+            {
+                return Expression.Constant(guid, propertyType);
+            }
+
+            if (targetType == typeof(DateTimeOffset) && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dto))
+            {
+                return Expression.Constant(dto.ToUniversalTime(), propertyType);
+            }
+
+            if (targetType == typeof(DateOnly) && DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dateOnly))
+            {
+                return Expression.Constant(dateOnly, propertyType);
+            }
+
+            if (targetType == typeof(TimeOnly) && TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var timeOnly))
+            {
+                return Expression.Constant(timeOnly, propertyType);
+            }
+
+            return null;
         }
         #endregion
     }

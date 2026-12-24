@@ -1,13 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 
 namespace Lotus.Core
 {
-    /** \addtogroup RepositorySorting
-	*@{*/
+    /** \addtogroup CoreRequestAndResponse
+    *@{*/
     /// <summary>
-    /// Статический класс реализующий методы расширений для работы с интерфейсом <see cref="IQueryable"/>.
+    /// Статический класс, реализующий методы расширений для работы с интерфейсом <see cref="IQueryable"/> при сортировке.
     /// </summary>
     public static class XSortingQueryableExtension
     {
@@ -15,48 +16,68 @@ namespace Lotus.Core
         /// <summary>
         /// Имя метода сортировки для первого свойства по возрастанию.
         /// </summary>
-        private const string _OrderBy = "OrderBy";
+        private const string _OrderBy = nameof(Queryable.OrderBy);
 
         /// <summary>
         /// Имя метода сортировки для первого свойства по убыванию.
         /// </summary>
-        private const string _OrderByDescending = "OrderByDescending";
+        private const string _OrderByDescending = nameof(Queryable.OrderByDescending);
 
         /// <summary>
         /// Имя метода сортировки для последующего свойства по возрастанию.
         /// </summary>
-        private const string _ThenBy = "ThenBy";
+        private const string _ThenBy = nameof(Queryable.ThenBy);
 
         /// <summary>
         /// Имя метода сортировки для последующего свойства по убыванию.
         /// </summary>
-        private const string _ThenByDescending = "ThenByDescending";
+        private const string _ThenByDescending = nameof(Queryable.ThenByDescending);
         #endregion
 
         /// <summary>
-        /// Сортировка данных запроса по указанному свойству.
+        /// Сортировка данных запроса по указанному свойству (включая вложенные пути).
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
         /// <param name="query">Запрос.</param>
-        /// <param name="propertyName">Имя свойства.</param>
+        /// <param name="propertyPath">Имя или путь свойства.</param>
         /// <param name="isDesc">Статус сортировки по убыванию.</param>
-        /// <returns>Запрос.</returns>
+        /// <returns>Отсортированный запрос.</returns>
         public static IOrderedQueryable<TEntity> OrderByProperty<TEntity>(this IQueryable<TEntity> query,
-                string propertyName, bool isDesc)
+            string propertyPath, bool isDesc = false)
         {
-            // Результат p.
+            ArgumentNullException.ThrowIfNull(query);
+
             var param = Expression.Parameter(typeof(TEntity), "p");
-
-            // Результат: p.sortColumn.
-            var prop = Expression.Property(param, propertyName);
-
-            // Результат: p => p.sortColumn.
+            var prop = XFilterExpression.ResolvePropertyExpression(param, propertyPath);
             var exp = Expression.Lambda(prop, param);
 
             var method = isDesc ? _OrderByDescending : _OrderBy;
-
             var types = new[] { query.ElementType, exp.Body.Type };
+            var mce = Expression.Call(typeof(Queryable), method, types, query.Expression, exp);
 
+            var orderedQuery = query.Provider.CreateQuery<TEntity>(mce) as IOrderedQueryable<TEntity>;
+            return orderedQuery ?? throw new InvalidOperationException("CreateQuery did not return IOrderedQueryable.");
+        }
+
+        /// <summary>
+        /// Дополнительная сортировка данных запроса по указанному свойству (включая вложенные пути).
+        /// </summary>
+        /// <typeparam name="TEntity">Тип сущности.</typeparam>
+        /// <param name="query">Отсортированный запрос.</param>
+        /// <param name="propertyPath">Имя или путь свойства.</param>
+        /// <param name="isDesc">Статус сортировки по убыванию.</param>
+        /// <returns>Отсортированный запрос.</returns>
+        public static IOrderedQueryable<TEntity> ThenByProperty<TEntity>(this IOrderedQueryable<TEntity> query,
+            string propertyPath, bool isDesc = false)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+
+            var param = Expression.Parameter(typeof(TEntity), "p");
+            var prop = XFilterExpression.ResolvePropertyExpression(param, propertyPath);
+            var exp = Expression.Lambda(prop, param);
+
+            var method = isDesc ? _ThenByDescending : _ThenBy;
+            var types = new[] { query.ElementType, exp.Body.Type };
             var mce = Expression.Call(typeof(Queryable), method, types, query.Expression, exp);
 
             var orderedQuery = query.Provider.CreateQuery<TEntity>(mce) as IOrderedQueryable<TEntity>;
@@ -73,81 +94,117 @@ namespace Lotus.Core
         public static IQueryable<TEntity> Sort<TEntity>(this IQueryable<TEntity> query,
             params SortByProperty[]? properties)
         {
+            ArgumentNullException.ThrowIfNull(query);
+
             if (properties == null || properties.Length == 0)
             {
                 return query;
             }
-            if (properties.Length == 1)
-            {
-                return query.OrderByProperty(properties[0].PropertyPath, properties[0].IsDesc.GetValueOrDefault());
-            }
 
-            var firstTime = true;
+            IOrderedQueryable<TEntity>? orderedQuery = null;
 
-            // The type that represents each row in the table
-            var itemType = typeof(TEntity);
-
-            // Name the parameter passed into the lambda "x", of the type TEntity
-            var parameter = Expression.Parameter(itemType, "x");
-
-            // Loop through the sorted columns to build the expression tree
             foreach (var property in properties)
             {
-                // Get the property from the TEntity, based on the key
-                var prop = Expression.Property(parameter, property.PropertyPath);
-
-                // Build something like x => x.Cassette or x => x.SlotNumber
-                var exp = Expression.Lambda(prop, parameter);
-
-                // Based on the sorting direction, get the right method
-                var method = string.Empty;
-                if (firstTime)
+                if (property == null)
                 {
-                    method = (property.IsDesc.GetValueOrDefault() == false) ? _OrderBy : _OrderByDescending;
-                    firstTime = false;
-                }
-                else
-                {
-                    method = (property.IsDesc.GetValueOrDefault() == false) ? _ThenBy : _ThenByDescending;
+                    continue;
                 }
 
-                // itemType is the type of the TEntity
-                // exp.Body.Type is the type of the property. Again, for Cassette, it's
-                //     a String. For SlotNumber, it's a Double.
-                var types = new Type[] { itemType, exp.Body.Type };
-
-                // Build the call expression
-                // It will look something like:
-                //     OrderBy*(x => x.Cassette) or Order*(x => x.SlotNumber)
-                //     ThenBy*(x => x.Cassette) or ThenBy*(x => x.SlotNumber)
-                var mce = Expression.Call(typeof(Queryable), method, types, query.Expression, exp);
-
-                // Now you can run the expression against the collection
-                query = query.Provider.CreateQuery<TEntity>(mce);
+                var isDesc = property.IsDesc.GetValueOrDefault();
+                orderedQuery = orderedQuery == null
+                    ? query.OrderByProperty(property.PropertyPath, isDesc)
+                    : orderedQuery.ThenByProperty(property.PropertyPath, isDesc);
             }
 
-            return query;
+            return orderedQuery ?? query;
         }
 
         /// <summary>
-        /// Сортировка данных запроса по указанным параметрам.
+        /// Сортировка данных запроса по указанной коллекции параметров.
+        /// </summary>
+        /// <typeparam name="TEntity">Тип сущности.</typeparam>
+        /// <param name="query">Запрос.</param>
+        /// <param name="properties">Коллекция параметров сортировки.</param>
+        /// <returns>Запрос.</returns>
+        public static IQueryable<TEntity> Sort<TEntity>(this IQueryable<TEntity> query,
+            IEnumerable<SortByProperty>? properties)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+
+            if (properties == null)
+            {
+                return query;
+            }
+
+            return query.Sort(properties as SortByProperty[] ?? properties.ToArray());
+        }
+
+        /// <summary>
+        /// Сортировка данных запроса по указанным параметрам с резервным ключом сортировки по умолчанию.
         /// </summary>
         /// <typeparam name="TEntity">Тип сущности.</typeparam>
         /// <typeparam name="TKey">Ключ для сортировки по умолчанию.</typeparam>
         /// <param name="query">Запрос.</param>
         /// <param name="properties">Параметры сортировки.</param>
         /// <param name="keySelector">Выражение для ключа.</param>
+        /// <param name="isKeyDesc">Сортировать резервный ключ по убыванию.</param>
         /// <returns>Запрос с поддержкой сортировки.</returns>
         public static IOrderedQueryable<TEntity> Sort<TEntity, TKey>(this IQueryable<TEntity> query,
-            SortByProperty[]? properties, Expression<Func<TEntity, TKey>> keySelector)
+            SortByProperty[]? properties, Expression<Func<TEntity, TKey>> keySelector, bool isKeyDesc = false)
         {
+            ArgumentNullException.ThrowIfNull(query);
+            ArgumentNullException.ThrowIfNull(keySelector);
+
             if (properties == null || properties.Length == 0)
             {
-                return query.OrderBy(keySelector);
+                return isKeyDesc ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
             }
 
-            var queryOrder = Sort(query, properties) as IOrderedQueryable<TEntity>;
-            return queryOrder ?? query.OrderBy(keySelector);
+            if (Sort(query, properties) is IOrderedQueryable<TEntity> orderedQuery)
+            {
+                return isKeyDesc ? orderedQuery.ThenByDescending(keySelector) : orderedQuery.ThenBy(keySelector);
+            }
+
+            return isKeyDesc ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
+        }
+
+        /// <summary>
+        /// Сортировка данных запроса по параметрам запроса <see cref="Request"/>.
+        /// </summary>
+        /// <typeparam name="TEntity">Тип сущности.</typeparam>
+        /// <param name="query">Запрос.</param>
+        /// <param name="request">Объект запроса данных.</param>
+        /// <returns>Запрос.</returns>
+        public static IQueryable<TEntity> Sort<TEntity>(this IQueryable<TEntity> query,
+            Request? request)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+
+            if (request?.Sorting == null || request.Sorting.Length == 0)
+            {
+                return query;
+            }
+
+            return query.Sort(request.Sorting);
+        }
+
+        /// <summary>
+        /// Сортировка данных запроса по параметрам запроса <see cref="Request"/> с резервным ключом.
+        /// </summary>
+        /// <typeparam name="TEntity">Тип сущности.</typeparam>
+        /// <typeparam name="TKey">Ключ для сортировки по умолчанию.</typeparam>
+        /// <param name="query">Запрос.</param>
+        /// <param name="request">Объект запроса данных.</param>
+        /// <param name="keySelector">Выражение для ключа.</param>
+        /// <param name="isKeyDesc">Сортировать резервный ключ по убыванию.</param>
+        /// <returns>Отсортированный запрос.</returns>
+        public static IOrderedQueryable<TEntity> Sort<TEntity, TKey>(this IQueryable<TEntity> query,
+            Request? request, Expression<Func<TEntity, TKey>> keySelector, bool isKeyDesc = false)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+            ArgumentNullException.ThrowIfNull(keySelector);
+
+            return query.Sort(request?.Sorting, keySelector, isKeyDesc);
         }
     }
     /**@}*/

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -22,10 +23,10 @@ namespace Lotus.Core
         where TKey : notnull, IEquatable<TKey>
     {
         /// <summary>
-        /// Выполнять сохранение после каждой операции
+        /// Выполнять сохранение после каждой операции.
         /// </summary>
         /// <remarks>
-        /// По умолчанию данный режим включен 
+        /// По умолчанию данный режим включен.
         /// </remarks>
         bool SaveEachOperation { get; set; }
 
@@ -36,23 +37,31 @@ namespace Lotus.Core
         IQueryable<TEntity> Query();
 
         /// <summary>
-        /// Получить первую сущность или значение по умолчанию удовлетворяющий указанному предикату.
+        /// Получить первую сущность или значение по умолчанию, удовлетворяющую указанному предикату.
         /// </summary>
-        /// <param name="predicate">Предикат.</param>
-        /// <returns>Первая сущность или значение по умолчанию.</returns>
-        TEntity? FirstOrDefault(Func<TEntity?, bool>? predicate);
+        /// <param name="predicate">Предикат фильтрации (если null — возвращается первый элемент).</param>
+        /// <returns>Первая сущность или null.</returns>
+        TEntity? FirstOrDefault(Expression<Func<TEntity, bool>>? predicate = null);
+
+        /// <summary>
+        /// Асинхронно получить первую сущность или значение по умолчанию, удовлетворяющую указанному предикату.
+        /// </summary>
+        /// <param name="predicate">Предикат фильтрации (если null — возвращается первый элемент).</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Первая сущность или null.</returns>
+        ValueTask<TEntity?> FirstOrDefaultAsync(Expression<Func<TEntity, bool>>? predicate = null, CancellationToken token = default);
 
         /// <summary>
         /// Производит поиск сущности в БД или в хранилище по идентификатору.
-        /// Если сущность еще не добавлена в БД, но добавлена в хранилище вернет экземпляр.
+        /// Если сущность еще не добавлена в БД, но добавлена в хранилище, вернет экземпляр.
         /// </summary>
         /// <param name="id">Идентификатор сущности.</param>
         /// <returns>Найденная сущность или null.</returns>
         TEntity? GetById(TKey id);
 
         /// <summary>
-        /// Производит поиск сущности в БД или в хранилище по идентификатору.
-        /// Если сущность еще не добавлена в БД, но добавлена в хранилище вернет экземпляр.
+        /// Асинхронно производит поиск сущности в БД или в хранилище по идентификатору.
+        /// Если сущность еще не добавлена в БД, но добавлена в хранилище, вернет экземпляр.
         /// </summary>
         /// <param name="id">Идентификатор сущности.</param>
         /// <param name="token">Токен отмены.</param>
@@ -63,26 +72,26 @@ namespace Lotus.Core
         /// Производит поиск сущностей в БД или в хранилище по идентификаторам.
         /// </summary>
         /// <param name="ids">Список идентификаторов.</param>
-        /// <returns>Список сущностей.</returns>
-        IList<TEntity?> GetByIds(IEnumerable<TKey> ids);
+        /// <returns>Список найденных сущностей.</returns>
+        IList<TEntity> GetByIds(IEnumerable<TKey> ids);
 
         /// <summary>
-        /// Производит поиск сущностей в БД или в хранилище по идентификаторам.
+        /// Асинхронно производит поиск сущностей в БД или в хранилище по идентификаторам.
         /// </summary>
         /// <param name="ids">Список идентификаторов.</param>
         /// <param name="token">Токен отмены.</param>
-        /// <returns>Список сущностей.</returns>
-        ValueTask<IList<TEntity?>> GetByIdsAsync(IEnumerable<TKey> ids, CancellationToken token = default);
+        /// <returns>Список найденных сущностей.</returns>
+        ValueTask<IList<TEntity>> GetByIdsAsync(IEnumerable<TKey> ids, CancellationToken token = default);
 
         /// <summary>
-        /// Производит поиск сущности в БД или в хранилище по ее имени.
+        /// Производит поиск сущности в БД или в хранилище по ее имени (если сущность реализует <see cref="ILotusNameable"/>).
         /// </summary>
         /// <param name="name">Имя сущности.</param>
         /// <returns>Найденная сущность или null.</returns>
         TEntity? GetByName(string name);
 
         /// <summary>
-        /// Производит поиск сущности в БД или в хранилище по ее имени.
+        /// Асинхронно производит поиск сущности в БД или в хранилище по ее имени (если сущность реализует <see cref="ILotusNameable"/>).
         /// </summary>
         /// <param name="name">Имя сущности.</param>
         /// <param name="token">Токен отмены.</param>
@@ -91,21 +100,19 @@ namespace Lotus.Core
 
         /// <summary>
         /// Производит поиск сущности в БД или в хранилище по идентификатору.
-        /// Если сущность еще не добавлена в БД, но добавлена в хранилище вернет экземпляр.
-        /// Если сущность отсутствует то она будет создана с указанным идентификатором.
+        /// Если сущность отсутствует, она будет создана с указанным идентификатором и добавлена в хранилище.
         /// </summary>
         /// <param name="id">Идентификатор сущности.</param>
-        /// <returns>Найденная сущность или созданная сущность.</returns>
+        /// <returns>Найденная или созданная сущность.</returns>
         TEntity GetOrAdd(TKey id);
 
         /// <summary>
-        /// Производит поиск сущности в БД или в хранилище по идентификатору.
-        /// Если сущность еще не добавлена в БД, но добавлена в хранилище вернет экземпляр.
-        /// Если сущность отсутствует то она будет создана с указанным идентификатором.
+        /// Асинхронно производит поиск сущности в БД или в хранилище по идентификатору.
+        /// Если сущность отсутствует, она будет создана с указанным идентификатором и добавлена в хранилище.
         /// </summary>
         /// <param name="id">Идентификатор сущности.</param>
         /// <param name="token">Токен отмены.</param>
-        /// <returns>Найденная сущность или созданная сущность.</returns>
+        /// <returns>Найденная или созданная сущность.</returns>
         ValueTask<TEntity> GetOrAddAsync(TKey id, CancellationToken token = default);
 
         /// <summary>
@@ -116,7 +123,7 @@ namespace Lotus.Core
         TEntity Add(TEntity entity);
 
         /// <summary>
-        /// Добавить сущность.
+        /// Асинхронно добавить сущность.
         /// </summary>
         /// <param name="entity">Сущность.</param>
         /// <param name="token">Токен отмены.</param>
@@ -130,7 +137,7 @@ namespace Lotus.Core
         void AddRange(IEnumerable<TEntity> entities);
 
         /// <summary>
-        /// Добавить список сущностей.
+        /// Асинхронно добавить список сущностей.
         /// </summary>
         /// <param name="entities">Список сущностей.</param>
         /// <param name="token">Токен отмены.</param>
@@ -145,10 +152,26 @@ namespace Lotus.Core
         TEntity Update(TEntity entity);
 
         /// <summary>
+        /// Асинхронно обновить указанную сущность.
+        /// </summary>
+        /// <param name="entity">Сущность.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Обновленная сущность.</returns>
+        ValueTask<TEntity> UpdateAsync(TEntity entity, CancellationToken token = default);
+
+        /// <summary>
         /// Обновить указанные сущности.
         /// </summary>
         /// <param name="entities">Список сущностей.</param>
         void UpdateRange(IEnumerable<TEntity> entities);
+
+        /// <summary>
+        /// Асинхронно обновить указанные сущности.
+        /// </summary>
+        /// <param name="entities">Список сущностей.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default);
 
         /// <summary>
         /// Удалить указанную сущность.
@@ -157,10 +180,26 @@ namespace Lotus.Core
         void Remove(TEntity entity);
 
         /// <summary>
+        /// Асинхронно удалить указанную сущность.
+        /// </summary>
+        /// <param name="entity">Сущность.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        Task RemoveAsync(TEntity entity, CancellationToken token = default);
+
+        /// <summary>
         /// Удалить указанные сущности.
         /// </summary>
         /// <param name="entities">Список сущностей.</param>
         void RemoveRange(IEnumerable<TEntity> entities);
+
+        /// <summary>
+        /// Асинхронно удалить указанные сущности.
+        /// </summary>
+        /// <param name="entities">Список сущностей.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        Task RemoveRangeAsync(IEnumerable<TEntity> entities, CancellationToken token = default);
 
         /// <summary>
         /// Удалить указанную сущность по идентификатору.
@@ -169,10 +208,26 @@ namespace Lotus.Core
         void RemoveId(TKey id);
 
         /// <summary>
+        /// Асинхронно удалить указанную сущность по идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор сущности.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        Task RemoveIdAsync(TKey id, CancellationToken token = default);
+
+        /// <summary>
         /// Удалить указанные сущности по их идентификаторам.
         /// </summary>
         /// <param name="ids">Список идентификаторов сущностей.</param>
         void RemoveIdsRange(IEnumerable<TKey> ids);
+
+        /// <summary>
+        /// Асинхронно удалить указанные сущности по их идентификаторам.
+        /// </summary>
+        /// <param name="ids">Список идентификаторов сущностей.</param>
+        /// <param name="token">Токен отмены.</param>
+        /// <returns>Задача.</returns>
+        Task RemoveIdsRangeAsync(IEnumerable<TKey> ids, CancellationToken token = default);
 
         /// <summary>
         /// Сохранить в хранилище все изменения.
@@ -180,7 +235,7 @@ namespace Lotus.Core
         void Flush();
 
         /// <summary>
-        /// Сохранить в хранилище все изменения.
+        /// Асинхронно сохранить в хранилище все изменения.
         /// </summary>
         /// <param name="token">Токен отмены.</param>
         /// <returns>Задача.</returns>

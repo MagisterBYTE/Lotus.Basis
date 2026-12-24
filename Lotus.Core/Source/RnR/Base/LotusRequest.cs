@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 
 namespace Lotus.Core
@@ -48,7 +49,16 @@ namespace Lotus.Core
         ILotusPageInfoRequest? ILotusRequest.PageInfo
         {
             get => PageInfo;
-            set => PageInfo = (PageInfoRequest?)value;
+            set => PageInfo = value switch
+            {
+                null => null,
+                PageInfoRequest pageInfo => pageInfo,
+                _ => new PageInfoRequest
+                {
+                    PageNumber = value.PageNumber,
+                    PageSize = value.PageSize
+                }
+            };
         }
 
         /// <summary>
@@ -62,8 +72,26 @@ namespace Lotus.Core
         ILotusSortProperty[]? ILotusRequest.Sorting
         {
             get => Sorting;
-            // Каст массива (вызовет ошибку, если передан массив другого типа)
-            set => Sorting = value?.Cast<SortByProperty>().ToArray();
+            set
+            {
+                if (value == null)
+                {
+                    Sorting = null;
+                    return;
+                }
+
+                if (value is SortByProperty[] typedArray)
+                {
+                    Sorting = typedArray;
+                    return;
+                }
+
+                Sorting = value.Select(s => s as SortByProperty ?? new SortByProperty
+                {
+                    PropertyPath = s.PropertyPath,
+                    IsDesc = s.IsDesc
+                }).ToArray();
+            }
         }
 
         /// <summary>
@@ -77,7 +105,121 @@ namespace Lotus.Core
         ILotusFilterProperty[]? ILotusRequest.Filtering
         {
             get => Filtering;
-            set => Filtering = value?.Cast<FilterByProperty>().ToArray();
+            set
+            {
+                if (value == null)
+                {
+                    Filtering = null;
+                    return;
+                }
+
+                if (value is FilterByProperty[] typedArray)
+                {
+                    Filtering = typedArray;
+                    return;
+                }
+
+                Filtering = value.Select(f => f as FilterByProperty ?? new FilterByProperty
+                {
+                    PropertyPath = f.PropertyPath,
+                    Function = f.Function
+                }).ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Признак наличия параметров пагинации.
+        /// </summary>
+        public bool HasPaging => PageInfo is { PageSize: > 0 };
+
+        /// <summary>
+        /// Признак наличия параметров сортировки.
+        /// </summary>
+        public bool HasSorting => Sorting is { Length: > 0 };
+
+        /// <summary>
+        /// Признак наличия параметров фильтрации.
+        /// </summary>
+        public bool HasFiltering => Filtering is { Length: > 0 };
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
+        /// </summary>
+        public Request()
+        {
+        }
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Установка параметров запрашиваемой страницы.
+        /// </summary>
+        /// <param name="pageNumber">Номер страницы (начиная с 0).</param>
+        /// <param name="pageSize">Размер страницы.</param>
+        /// <returns>Текущий экземпляр запроса.</returns>
+        public Request SetPage(int pageNumber, int pageSize)
+        {
+            PageInfo = new PageInfoRequest
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+            return this;
+        }
+
+        /// <summary>
+        /// Добавление параметра сортировки.
+        /// </summary>
+        /// <param name="propertyPath">Имя или путь свойства.</param>
+        /// <param name="isDesc">Сортировка по убыванию.</param>
+        /// <returns>Текущий экземпляр запроса.</returns>
+        public Request AddSort(string propertyPath, bool isDesc = false)
+        {
+            var sort = new SortByProperty
+            {
+                PropertyPath = propertyPath,
+                IsDesc = isDesc
+            };
+
+            if (Sorting == null || Sorting.Length == 0)
+            {
+                Sorting = [sort];
+            }
+            else
+            {
+                var updated = new SortByProperty[Sorting.Length + 1];
+                Array.Copy(Sorting, updated, Sorting.Length);
+                updated[^1] = sort;
+                Sorting = updated;
+            }
+
+            return this;
+        }
+
+        /// <summary>
+        /// Добавление параметра фильтрации.
+        /// </summary>
+        /// <param name="filter">Параметр фильтрации.</param>
+        /// <returns>Текущий экземпляр запроса.</returns>
+        public Request AddFilter(FilterByProperty filter)
+        {
+            ArgumentNullException.ThrowIfNull(filter);
+
+            if (Filtering == null || Filtering.Length == 0)
+            {
+                Filtering = [filter];
+            }
+            else
+            {
+                var updated = new FilterByProperty[Filtering.Length + 1];
+                Array.Copy(Filtering, updated, Filtering.Length);
+                updated[^1] = filter;
+                Filtering = updated;
+            }
+
+            return this;
         }
         #endregion
     }

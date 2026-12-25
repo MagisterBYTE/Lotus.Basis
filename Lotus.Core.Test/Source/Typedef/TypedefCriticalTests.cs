@@ -20,7 +20,7 @@ namespace Lotus.Core.Typedef
         /// <summary>
         /// Служебный класс для тестирования.
         /// </summary>
-        private class TestTypedefObject : TypedefObject<TestEnum>
+        private class TestTypedefObject : LotusTypedefObject<TestEnum>
         {
             public TestTypedefObject(TestEnum value)
             {
@@ -35,7 +35,7 @@ namespace Lotus.Core.Typedef
         public void TypedefObject_Equals_WhenXIsNull_ShouldReturnYIsNull()
         {
             // Arrange
-            TypedefObject<TestEnum>? x = null;
+            LotusTypedefObject<TestEnum>? x = null;
             var y = new TestTypedefObject(TestEnum.Value1);
             var comparer = new TestTypedefObject(TestEnum.Value1);
 
@@ -77,7 +77,7 @@ namespace Lotus.Core.Typedef
         {
             // Arrange
             var x = new TestTypedefObject(TestEnum.Value1);
-            TypedefObject<TestEnum>? y = null;
+            LotusTypedefObject<TestEnum>? y = null;
             var comparer = new TestTypedefObject(TestEnum.Value1);
 
             // Act
@@ -101,7 +101,7 @@ namespace Lotus.Core.Typedef
             // Act
             var result1 = obj1.Equals(obj2);
             var result2 = obj1.Equals(obj3);
-            var result3 = obj1.Equals((TypedefObject<TestEnum>?)null);
+            var result3 = obj1.Equals((LotusTypedefObject<TestEnum>?)null);
 
             // Assert
             Assert.True(result1, "Objects with same Type should be equal");

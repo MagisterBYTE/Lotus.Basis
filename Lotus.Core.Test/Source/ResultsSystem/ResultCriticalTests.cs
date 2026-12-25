@@ -64,11 +64,25 @@ namespace Lotus.Core.ResultsSystem
         {
             // Assert
             Assert.True(Result.Ok.Succeeded, "Ok should be successful");
+            Assert.False(Result.Ok.Fail, "Ok should not be failed");
             Assert.False(Result.Error.Succeeded, "Error should be failed");
+            Assert.True(Result.Error.Fail, "Error should be failed");
             Assert.Equal(HttpStatusCode.BadRequest, Result.BadRequest.HttpCode);
+            Assert.Equal(HttpStatusCode.NotFound, Result.NotFound.HttpCode);
             Assert.Equal(HttpStatusCode.Conflict, Result.Conflict.HttpCode);
             Assert.Equal(HttpStatusCode.Unauthorized, Result.Unauthorized.HttpCode);
             Assert.Equal(HttpStatusCode.Forbidden, Result.Forbidden.HttpCode);
+        }
+
+        /// <summary>
+        /// Тест Result - предопределенные экземпляры нельзя изменять.
+        /// </summary>
+        [Fact]
+        public void Result_PredefinedResults_AreReadOnly()
+        {
+            Assert.Throws<InvalidOperationException>(() => Result.Ok.Succeeded = false);
+            Assert.Throws<InvalidOperationException>(() => Result.Error.Message = "changed");
+            Assert.Throws<InvalidOperationException>(() => Result.NotFound.Code = 404);
         }
 
         /// <summary>
@@ -82,8 +96,43 @@ namespace Lotus.Core.ResultsSystem
 
             // Assert
             Assert.True(result.Succeeded, "Result should be successful");
+            Assert.False(result.Fail);
             Assert.Equal(42, result.Value);
             Assert.Equal("Operation completed", result.Message);
+        }
+
+        /// <summary>
+        /// Тест Result&lt;TValue&gt;.From - проброс нетипизированной ошибки.
+        /// </summary>
+        [Fact]
+        public void ResultTValue_From_PreservesUntypedFailure()
+        {
+            var typed = Result<string>.From(Result.NotFound);
+
+            Assert.False(typed.Succeeded);
+            Assert.True(typed.Fail);
+            Assert.Equal(HttpStatusCode.NotFound, typed.HttpCode);
+            Assert.Equal("NotFound", typed.Message);
+            Assert.Null(typed.Value);
+        }
+
+        /// <summary>
+        /// Тест Result.Map и Result&lt;TValue&gt;.Bind - ошибка сохраняется без вызова mapper/binder.
+        /// </summary>
+        [Fact]
+        public void Result_MapAndBind_PreserveFailureWithoutInvokingCallbacks()
+        {
+            var mapped = Result.Failed(HttpStatusCode.Conflict, "Conflict", 409).Map(() => 10);
+            Assert.False(mapped.Succeeded);
+            Assert.Equal(HttpStatusCode.Conflict, mapped.HttpCode);
+            Assert.Equal("Conflict", mapped.Message);
+            Assert.Equal(409, mapped.Code);
+
+            var bound = Result<int>.Failed("Missing", 404).Bind(_ => Result<string>.Succeed("ok"));
+            Assert.False(bound.Succeeded);
+            Assert.Equal("Missing", bound.Message);
+            Assert.Equal(404, bound.Code);
+            Assert.Null(bound.Value);
         }
 
         /// <summary>

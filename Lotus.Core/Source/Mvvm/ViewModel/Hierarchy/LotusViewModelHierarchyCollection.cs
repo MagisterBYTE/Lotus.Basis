@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Lotus.Core
 {
@@ -38,14 +39,14 @@ namespace Lotus.Core
     /// Шаблон коллекции для элементов ViewModel, поддерживающий иерархические данные.
     /// </summary>
     /// <remarks>
-    /// Данная коллекции позволяет управлять видимостью данных, обеспечивает их сортировку, группировку, фильтрацию, 
-    /// позволяет выбирать данные и производить над ними операции.
+    /// Данная коллекция позволяет управлять видимостью данных, обеспечивает их сортировку, группировку, фильтрацию, 
+    /// позволяет выбирать данные и производить над ними операции. Поддерживает синхронизацию с <see cref="ILotusTreeNode"/>.
     /// </remarks>
     /// <typeparam name="TViewModelHierarchy">Тип элемента ViewModel.</typeparam>
     /// <typeparam name="TModel">Тип модели.</typeparam>
     public class CollectionViewModelHierarchy<TViewModelHierarchy, TModel> : CollectionViewModel<TViewModelHierarchy, TModel>,
         ILotusCollectionViewModelHierarchy,
-        ILotusMementoOriginator<HierarchyTreeSnapshot<TModel>>
+        ILotusMementoOriginator<TreeNodeSnapshotHierarchy<TModel>>
         where TViewModelHierarchy : ILotusViewModelHierarchy
         where TModel : class
     {
@@ -78,7 +79,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Рекурсивное создание элементов ViewModel.
+        /// Рекурсивное создание дочерних элементов ViewModel для родительского узла.
         /// </summary>
         /// <param name="parent">Родительский элемент ViewModel.</param>
         /// <param name="owner">Коллекция владелец.</param>
@@ -89,8 +90,23 @@ namespace Lotus.Core
                 return;
             }
 
-            // 1) Проверяем в порядке приоритета
-            // Если есть поддержка интерфеса для построения используем его
+            // 1) Приоритет: модель реализует ILotusTreeNode
+            if (data is ILotusTreeNode treeNode)
+            {
+                if (treeNode.IChildNodes != null)
+                {
+                    foreach (var child in treeNode.IChildNodes)
+                    {
+                        if (child is TModel nodeData)
+                        {
+                            Build(nodeData, parent, owner);
+                        }
+                    }
+                }
+                return;
+            }
+
+            // 2) Модель реализует ILotusViewModelBuilder
             if (data is ILotusViewModelBuilder viewBuilder)
             {
                 var countChild = viewBuilder.GetCountChildrenNode();
@@ -101,10 +117,12 @@ namespace Lotus.Core
                         Build(nodeData, parent, owner);
                     }
                 }
+                return;
             }
-            else if (data is System.Collections.IList list)
+
+            // 3) Модель является обобщенным списком IList
+            if (data is IList list)
             {
-                // 2) Проверяем на обобщенный список
                 for (var i = 0; i < list.Count; i++)
                 {
                     if (list[i] is TModel nodeData)
@@ -112,10 +130,12 @@ namespace Lotus.Core
                         Build(nodeData, parent, owner);
                     }
                 }
+                return;
             }
-            else if (data is System.Collections.IEnumerable enumerable)
+
+            // 4) Модель является перечислением IEnumerable
+            if (data is IEnumerable enumerable)
             {
-                // 3) Проверяем на обобщенное перечисление
                 foreach (var item in enumerable)
                 {
                     if (item is TModel nodeData)
@@ -127,7 +147,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Рекурсивное создание элементов ViewModel.
+        /// Рекурсивное создание отфильтрованных элементов ViewModel.
         /// </summary>
         /// <param name="rootModel">Корневая модель.</param>
         /// <param name="filter">Предикат фильтрации.</param>
@@ -139,7 +159,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Рекурсивное создание элементов ViewModel.
+        /// Рекурсивное создание отфильтрованных элементов ViewModel.
         /// </summary>
         /// <param name="model">Модель.</param>
         /// <param name="parent">Родительский элемент ViewModel.</param>
@@ -261,6 +281,7 @@ namespace Lotus.Core
 
         /// <summary>
         /// Получение редактируемого списка дочерних моделей для указанного родительского узла (или корня коллекции).
+        /// Поддерживает <see cref="ILotusTreeNode.IChildNodes"/> и <see cref="IList"/>.
         /// </summary>
         /// <param name="parent">Родительский узел или <c>null</c> для корня коллекции.</param>
         /// <returns>Список дочерних моделей.</returns>
@@ -268,10 +289,67 @@ namespace Lotus.Core
         {
             if (parent == null)
             {
+                if (_source is ILotusTreeNode rootTreeNode)
+                {
+                    return rootTreeNode.IChildNodes as IList;
+                }
+
                 return _source as IList;
             }
 
+            if (parent.Model is ILotusTreeNode treeNode)
+            {
+                return treeNode.IChildNodes as IList;
+            }
+
             return parent.Model as IList;
+        }
+
+        /// <summary>
+        /// Синхронизация метаданных узла дерева (<see cref="ILotusTreeNode.IParentTreeNode"/>, <see cref="ILotusTreeNode{TKey}.ParentId"/> и <see cref="ILotusTreeNode.Order"/>) при перемещении или вставке.
+        /// </summary>
+        /// <param name="childModel">Модель перемещаемого дочернего узла.</param>
+        /// <param name="newParent">Новый родительский элемент ViewModel или <c>null</c> для корня.</param>
+        /// <param name="siblingModels">Коллекция моделей на уровне вставки для обновления <see cref="ILotusTreeNode.Order"/>.</param>
+        protected virtual void SyncTreeNodeLinks(object? childModel, ILotusViewModelHierarchy? newParent, IList? siblingModels)
+        {
+            if (childModel is not ILotusTreeNode childTreeNode)
+            {
+                return;
+            }
+
+            var parentTreeNode = newParent?.Model as ILotusTreeNode ?? _source as ILotusTreeNode;
+            childTreeNode.IParentTreeNode = parentTreeNode;
+
+            if (childTreeNode is ILotusTreeNode<Guid> guidChild)
+            {
+                guidChild.ParentId = parentTreeNode is ILotusIdentifierId<Guid> guidParent
+                    ? guidParent.Id
+                    : Guid.Empty;
+            }
+            else if (childTreeNode is ILotusTreeNode<int> intChild)
+            {
+                intChild.ParentId = parentTreeNode is ILotusIdentifierId<int> intParent
+                    ? intParent.Id
+                    : 0;
+            }
+            else if (childTreeNode is ILotusTreeNode<long> longChild)
+            {
+                longChild.ParentId = parentTreeNode is ILotusIdentifierId<long> longParent
+                    ? longParent.Id
+                    : 0L;
+            }
+
+            if (siblingModels != null)
+            {
+                for (var i = 0; i < siblingModels.Count; i++)
+                {
+                    if (siblingModels[i] is ILotusTreeNode siblingNode)
+                    {
+                        siblingNode.Order = i;
+                    }
+                }
+            }
         }
         #endregion
 
@@ -319,6 +397,16 @@ namespace Lotus.Core
                     var viewItemHierarchy = _isFiltered && _filter != null
                         ? BuildFilter(listData[i], _filter, this)
                         : Build(listData[i], this);
+                    Add(viewItemHierarchy);
+                }
+            }
+            else if (_source is IEnumerable<TModel> enumerableData)
+            {
+                foreach (var item in enumerableData)
+                {
+                    var viewItemHierarchy = _isFiltered && _filter != null
+                        ? BuildFilter(item, _filter, this)
+                        : Build(item, this);
                     Add(viewItemHierarchy);
                 }
             }
@@ -420,7 +508,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Получение количество выделенных элементов ViewModel включая дочерние.
+        /// Получение количества выделенных элементов ViewModel, включая дочерние.
         /// </summary>
         /// <returns>Количество выделенных элементов ViewModel.</returns>
         public virtual int GetCountChecked()
@@ -461,7 +549,7 @@ namespace Lotus.Core
 
         /// <summary>
         /// Перемещение или копирование узла в иерархии с пересчётом <see cref="ILotusViewModelHierarchy.IParent"/>,
-        /// <see cref="ILotusViewModelHierarchy.Level"/> и синхронизацией дочерних коллекций моделей.
+        /// <see cref="ILotusViewModelHierarchy.Level"/> и синхронизацией дочерних коллекций моделей (<see cref="ILotusTreeNode"/>).
         /// </summary>
         /// <param name="source">Перетаскиваемый узел.</param>
         /// <param name="target">Целевой узел-ориентир.</param>
@@ -549,11 +637,12 @@ namespace Lotus.Core
             }
 
             // Если это перемещение — извлекаем узел из старого родителя
+            IList? oldModelList = null;
             if (!isCopy)
             {
                 var oldParent = source.IParent;
                 var oldVmList = oldParent != null ? oldParent.IViewModels : this;
-                var oldModelList = GetChildModelList(oldParent);
+                oldModelList = GetChildModelList(oldParent);
 
                 var oldIndex = oldVmList.IndexOf(source);
                 if (oldIndex >= 0)
@@ -590,7 +679,20 @@ namespace Lotus.Core
                 }
             }
 
-            // Обновляем связи и уровни вложенности у вставляемого поддерева
+            // Обновляем связи и порядок в ILotusTreeNode (IParentTreeNode, ParentId, Order)
+            if (oldModelList != null && !ReferenceEquals(oldModelList, targetModelList))
+            {
+                for (var i = 0; i < oldModelList.Count; i++)
+                {
+                    if (oldModelList[i] is ILotusTreeNode oldSibling)
+                    {
+                        oldSibling.Order = i;
+                    }
+                }
+            }
+            SyncTreeNodeLinks(nodeModel, newParent, targetModelList);
+
+            // Обновляем связи и уровни вложенности у вставляемого поддерева ViewModel
             nodeToInsert.IParent = newParent;
             nodeToInsert.IOwner = this;
             UpdateSubtreeLevels(nodeToInsert, newParent != null ? newParent.Level + 1 : 0);
@@ -633,12 +735,12 @@ namespace Lotus.Core
             TTreeViewNodeDropPosition position,
             bool isCopy = false)
         {
-            MementoCaretakerChanged<HierarchyTreeSnapshot<TModel>>? caretaker = null;
+            MementoCaretakerChanged<TreeNodeSnapshotHierarchy<TModel>>? caretaker = null;
 
             if (MementoManager is { IsEnabled: true })
             {
                 // Захватываем состояние ДО перемещения
-                caretaker = new MementoCaretakerChanged<HierarchyTreeSnapshot<TModel>>(
+                caretaker = new MementoCaretakerChanged<TreeNodeSnapshotHierarchy<TModel>>(
                     this,
                     StateHierarchyStructure);
             }
@@ -713,11 +815,11 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="stateName">Наименование состояния объекта.</param>
         /// <returns>Снимок иерархии.</returns>
-        public HierarchyTreeSnapshot<TModel> GetMemento(string stateName)
+        public TreeNodeSnapshotHierarchy<TModel> GetMemento(string stateName)
         {
-            var snapshots = new List<HierarchyNodeSnapshot<TModel>>();
+            var snapshots = new List<TreeNodeSnapshotModel<TModel>>();
             CaptureNodesRecursive(this, parentId: null, snapshots);
-            return new HierarchyTreeSnapshot<TModel>(snapshots);
+            return new TreeNodeSnapshotHierarchy<TModel>(snapshots);
         }
 
         /// <summary>
@@ -725,7 +827,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="memento">Снимок иерархии.</param>
         /// <param name="stateName">Наименование состояния объекта.</param>
-        public void SetMemento(HierarchyTreeSnapshot<TModel> memento, string stateName)
+        public void SetMemento(TreeNodeSnapshotHierarchy<TModel> memento, string stateName)
         {
             if (memento == null)
             {
@@ -772,9 +874,9 @@ namespace Lotus.Core
         {
             return model switch
             {
+                ILotusIdentifierId<Guid> identifierGuid => identifierGuid.Id,
                 ILotusIdentifierInt identifierInt => identifierInt.Id,
                 ILotusIdentifierLong identifierLong => identifierLong.Id,
-                ILotusIdentifierGlobal identifierGlobal => identifierGlobal.Id,
                 _ => model
             };
         }
@@ -788,7 +890,7 @@ namespace Lotus.Core
         private void CaptureNodesRecursive(
             IList items,
             object? parentId,
-            List<HierarchyNodeSnapshot<TModel>> result)
+            List<TreeNodeSnapshotModel<TModel>> result)
         {
             var orderIndex = 0;
             for (var i = 0; i < items.Count; i++)
@@ -805,7 +907,7 @@ namespace Lotus.Core
                 }
 
                 var id = GetHierarchyNodeId(model);
-                result.Add(new HierarchyNodeSnapshot<TModel>(model, parentId, orderIndex++));
+                result.Add(new TreeNodeSnapshotModel<TModel>(model, parentId, orderIndex++));
 
                 if (item.IViewModels.Count > 0)
                 {
@@ -818,7 +920,7 @@ namespace Lotus.Core
         /// Восстановление структуры дерева из снимка с пересчетом <see cref="ILotusViewModelHierarchy.IParent"/> и <see cref="ILotusViewModelHierarchy.Level"/>.
         /// </summary>
         /// <param name="memento">Снимок иерархии.</param>
-        private void RebuildHierarchyFromSnapshot(HierarchyTreeSnapshot<TModel> memento)
+        private void RebuildHierarchyFromSnapshot(TreeNodeSnapshotHierarchy<TModel> memento)
         {
             var existingViewModels = new List<TViewModelHierarchy>();
             var existingByModel = new Dictionary<TModel, TViewModelHierarchy>();
@@ -1091,11 +1193,11 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Синхронизация списка моделей с списком узлов иерархии.
+        /// Синхронизация списка моделей со списком узлов иерархии.
         /// </summary>
         private void SynchronizeModelFromHierarchy()
         {
-            SynchronizeModelList(GetChildModelList(null), this);
+            SynchronizeModelList(GetChildModelList(null), this, null);
 
             for (var i = 0; i < Count; i++)
             {
@@ -1107,12 +1209,12 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Синхронизация списка моделей с списком узлов иерархии рекурсивно.
+        /// Синхронизация списка моделей со списком узлов иерархии рекурсивно.
         /// </summary>
         /// <param name="node">Узел иерархии.</param>
         private void SynchronizeModelFromHierarchyRecursive(TViewModelHierarchy node)
         {
-            SynchronizeModelList(GetChildModelList(node), node.IViewModels);
+            SynchronizeModelList(GetChildModelList(node), node.IViewModels, node);
 
             var children = node.IViewModels;
             for (var i = 0; i < children.Count; i++)
@@ -1125,11 +1227,12 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Синхронизация списка моделей с списком узлов иерархии.
+        /// Синхронизация списка моделей со списком узлов иерархии и обновление связей <see cref="ILotusTreeNode"/>.
         /// </summary>
         /// <param name="modelList">Список моделей.</param>
         /// <param name="viewModels">Список узлов иерархии.</param>
-        private static void SynchronizeModelList(IList? modelList, IList viewModels)
+        /// <param name="parentViewModel">Родительский узел ViewModel.</param>
+        private void SynchronizeModelList(IList? modelList, IList viewModels, ILotusViewModelHierarchy? parentViewModel)
         {
             if (modelList == null || modelList.IsReadOnly || modelList.IsFixedSize)
             {
@@ -1142,6 +1245,11 @@ namespace Lotus.Core
                 if (viewModels[i] is ILotusViewModel viewModel && viewModel.Model != null)
                 {
                     modelList.Add(viewModel.Model);
+                    SyncTreeNodeLinks(viewModel.Model, parentViewModel, null);
+                    if (viewModel.Model is ILotusTreeNode treeNode)
+                    {
+                        treeNode.Order = i;
+                    }
                 }
             }
         }

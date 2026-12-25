@@ -10,7 +10,7 @@ namespace Lotus.Core.Tree
         public void Constructor_ShouldInitializeProperties()
         {
             // Arrange & Act
-            var node = new TreeNodeObservable();
+            var node = new LotusTreeNodeObservable();
 
             // Assert
             Assert.Equal(Guid.Empty, node.Id);
@@ -30,7 +30,7 @@ namespace Lotus.Core.Tree
         public void PropertyChanges_ShouldRaisePropertyChanged()
         {
             // Arrange
-            var node = new TreeNodeObservable();
+            var node = new LotusTreeNodeObservable();
             var changedProperties = new List<string>();
             node.PropertyChanged += (s, e) => changedProperties.Add(e.PropertyName);
 
@@ -43,19 +43,19 @@ namespace Lotus.Core.Tree
             node.Order = 1;
 
             // Assert
-            Assert.Contains(nameof(TreeNodeObservable.TextNode), changedProperties);
-            Assert.Contains(nameof(TreeNodeObservable.IsSelected), changedProperties);
-            Assert.Contains(nameof(TreeNodeObservable.IsExpanded), changedProperties);
-            Assert.Contains(nameof(TreeNodeObservable.IsChecked), changedProperties);
-            Assert.Contains(nameof(TreeNodeObservable.Order), changedProperties);
+            Assert.Contains(nameof(LotusTreeNodeObservable.TextNode), changedProperties);
+            Assert.Contains(nameof(LotusTreeNodeObservable.IsSelected), changedProperties);
+            Assert.Contains(nameof(LotusTreeNodeObservable.IsExpanded), changedProperties);
+            Assert.Contains(nameof(LotusTreeNodeObservable.IsChecked), changedProperties);
+            Assert.Contains(nameof(LotusTreeNodeObservable.Order), changedProperties);
         }
 
         [Fact]
         public void CheckOne_ShouldReturnTrueWhenPredicateMatches()
         {
             // Arrange
-            var node = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var child = new TreeNodeObservable { Id = Guid.NewGuid() };
+            var node = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var child = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
             node.ChildNodes.Add(child);
 
             // Act & Assert
@@ -68,9 +68,9 @@ namespace Lotus.Core.Tree
         public void UpdateParentsCheckedStatus_ShouldUpdateParentCheckedState()
         {
             // Arrange
-            var parent = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
+            var parent = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
             parent.ChildNodes.Add(child1);
             parent.ChildNodes.Add(child2);
 
@@ -86,9 +86,9 @@ namespace Lotus.Core.Tree
         public void UpdateChildsCheckedStatus_ShouldUpdateChildrenCheckedState()
         {
             // Arrange
-            var parent = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
+            var parent = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
             parent.ChildNodes.Add(child1);
             parent.ChildNodes.Add(child2);
 
@@ -104,7 +104,7 @@ namespace Lotus.Core.Tree
         public void Attributes_ShouldStoreAndRetrieveValues()
         {
             // Arrange
-            var node = new TreeNodeObservable();
+            var node = new LotusTreeNodeObservable();
             const string key = "test";
             const int value = 42;
 

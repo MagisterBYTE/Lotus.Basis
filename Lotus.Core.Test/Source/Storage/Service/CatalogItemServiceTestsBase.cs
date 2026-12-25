@@ -25,6 +25,8 @@ namespace Lotus.Core.Storage.Service
             var loaded = await service.GetByIdAsync(created.Id);
             Assert.NotNull(loaded);
             Assert.Equal("Office", loaded!.Category);
+            Assert.Equal("OfficePro", loaded.Manufacturer!.Name);
+            Assert.Equal("Germany", loaded.Manufacturer.Country!.Name);
             Assert.Equal("Notebook", (await service.GetByNameAsync("Notebook"))!.Name);
 
             var updated = await service.UpdateAsync(created.Id, "Notebook Pro", "Office", 18m, isActive: false);
@@ -75,6 +77,8 @@ namespace Lotus.Core.Storage.Service
             Assert.Single(page.Payload);
             Assert.Equal("Pen", page.Payload.First().Name);
             Assert.Equal(15m, page.Payload.First().Price);
+            Assert.Equal("OfficePro", page.Payload.First().Manufacturer!.Name);
+            Assert.Equal("Germany", page.Payload.First().Manufacturer!.Country!.Name);
         }
 
         [Fact]
@@ -101,6 +105,51 @@ namespace Lotus.Core.Storage.Service
             var updated = await service.UpdateAsync(42, "Missing", "Office", 1m, true);
 
             Assert.Null(updated);
+        }
+
+        [Fact]
+        public async ThreadingTask GetById_Include_ThenInclude_LoadsManufacturerAndCountry()
+        {
+            var service = CreateService();
+            await SeedCatalogAsync(service);
+
+            var notebook = await service.GetByIdAsync(1);
+            var mouse = await service.GetByNameAsync("Mouse");
+
+            Assert.NotNull(notebook);
+            Assert.Equal("OfficePro", notebook!.Manufacturer!.Name);
+            Assert.Equal("Germany", notebook.Manufacturer.Country!.Name);
+
+            Assert.NotNull(mouse);
+            Assert.Equal("Acme", mouse!.Manufacturer!.Name);
+            Assert.Equal("USA", mouse.Manufacturer.Country!.Name);
+        }
+
+        [Fact]
+        public async ThreadingTask GetManufacturers_Include_ThenInclude_LoadsItemsAndNestedCountry()
+        {
+            var service = CreateService();
+            await SeedCatalogAsync(service);
+
+            var manufacturers = service.GetManufacturers();
+
+            Assert.Equal(2, manufacturers.Count);
+
+            var acme = manufacturers.Single(x => x.Name == "Acme");
+            Assert.Equal("USA", acme.Country!.Name);
+            Assert.Equal(2, acme.Items.Count);
+            Assert.Contains(acme.Items, x => x.Name == "Mouse");
+            Assert.Contains(acme.Items, x => x.Name == "Legacy Cable");
+            Assert.All(acme.Items, item =>
+            {
+                Assert.Equal("Acme", item.Manufacturer!.Name);
+                Assert.Equal("USA", item.Manufacturer.Country!.Name);
+            });
+
+            var officePro = manufacturers.Single(x => x.Name == "OfficePro");
+            Assert.Equal("Germany", officePro.Country!.Name);
+            Assert.Equal(2, officePro.Items.Count);
+            Assert.All(officePro.Items, item => Assert.Equal("Office", item.Category));
         }
 
         /// <summary>

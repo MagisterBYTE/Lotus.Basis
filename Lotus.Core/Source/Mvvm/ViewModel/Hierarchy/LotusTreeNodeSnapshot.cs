@@ -7,7 +7,7 @@ namespace Lotus.Core
     /// <summary>
     /// Снимок одного узла дерева для восстановления структуры и позиции.
     /// </summary>
-    public sealed record HierarchyNodeSnapshot<TModel>(
+    public sealed record TreeNodeSnapshotModel<TModel>(
         TModel Model,
         object? ParentId,
         int OrderIndex);
@@ -15,14 +15,18 @@ namespace Lotus.Core
     /// <summary>
     /// Снимок состояния всей иерархии.
     /// </summary>
-    public sealed class HierarchyTreeSnapshot<TModel>
+    public sealed class TreeNodeSnapshotHierarchy<TModel>
     {
         /// <summary>
         /// Узлы дерева.
         /// </summary>
-        public IReadOnlyList<HierarchyNodeSnapshot<TModel>> Nodes { get; }
+        public IReadOnlyList<TreeNodeSnapshotModel<TModel>> Nodes { get; }
 
-        public HierarchyTreeSnapshot(IReadOnlyList<HierarchyNodeSnapshot<TModel>> nodes)
+        /// <summary>
+        /// Конструктор.
+        /// </summary>
+        /// <param name="nodes">Узлы дерева.</param>
+        public TreeNodeSnapshotHierarchy(IReadOnlyList<TreeNodeSnapshotModel<TModel>> nodes)
         {
             Nodes = nodes;
         }

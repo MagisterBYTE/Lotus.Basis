@@ -9,10 +9,10 @@ namespace Lotus.Core.Tree
         public void ExpandAll_ShouldSetIsExpandedTrueForAllNodes()
         {
             // Arrange
-            var root = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
-            var grandChild = new TreeNodeObservable();
+            var root = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
+            var grandChild = new LotusTreeNodeObservable();
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -31,10 +31,10 @@ namespace Lotus.Core.Tree
         public void CollapseAll_ShouldSetIsExpandedFalseForAllNodes()
         {
             // Arrange
-            var root = new TreeNodeObservable { IsExpanded = true };
-            var child1 = new TreeNodeObservable { IsExpanded = true };
-            var child2 = new TreeNodeObservable { IsExpanded = true };
-            var grandChild = new TreeNodeObservable { IsExpanded = true };
+            var root = new LotusTreeNodeObservable { IsExpanded = true };
+            var child1 = new LotusTreeNodeObservable { IsExpanded = true };
+            var child2 = new LotusTreeNodeObservable { IsExpanded = true };
+            var grandChild = new LotusTreeNodeObservable { IsExpanded = true };
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -53,10 +53,10 @@ namespace Lotus.Core.Tree
         public void CheckAll_ShouldSetIsCheckedTrueForAllNodes()
         {
             // Arrange
-            var root = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
-            var grandChild = new TreeNodeObservable();
+            var root = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
+            var grandChild = new LotusTreeNodeObservable();
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -75,10 +75,10 @@ namespace Lotus.Core.Tree
         public void UncheckAll_ShouldSetIsCheckedFalseForAllNodes()
         {
             // Arrange
-            var root = new TreeNodeObservable { IsChecked = true };
-            var child1 = new TreeNodeObservable { IsChecked = true };
-            var child2 = new TreeNodeObservable { IsChecked = true };
-            var grandChild = new TreeNodeObservable { IsChecked = true };
+            var root = new LotusTreeNodeObservable { IsChecked = true };
+            var child1 = new LotusTreeNodeObservable { IsChecked = true };
+            var child2 = new LotusTreeNodeObservable { IsChecked = true };
+            var grandChild = new LotusTreeNodeObservable { IsChecked = true };
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -97,16 +97,16 @@ namespace Lotus.Core.Tree
         public void ToFlatListDescendants_ShouldReturnAllDescendants()
         {
             // Arrange
-            var root = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
-            var grandChild = new TreeNodeObservable();
+            var root = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
+            var grandChild = new LotusTreeNodeObservable();
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
 
             // Act
-            var flatList = root.ToFlatListDescendants<TreeNodeObservable>();
+            var flatList = root.ToFlatListDescendants<LotusTreeNodeObservable>();
 
             // Assert
             Assert.Equal(3, flatList.Count);
@@ -119,10 +119,10 @@ namespace Lotus.Core.Tree
         public void FindDescendants_ShouldFindMatchingNode()
         {
             // Arrange
-            var root = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var child1 = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var child2 = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var grandChild = new TreeNodeObservable { Id = Guid.NewGuid() };
+            var root = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var child1 = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var child2 = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var grandChild = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -140,10 +140,10 @@ namespace Lotus.Core.Tree
         public void FindAncestors_ShouldFindMatchingNode()
         {
             // Arrange
-            var root = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var child1 = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var child2 = new TreeNodeObservable { Id = Guid.NewGuid() };
-            var grandChild = new TreeNodeObservable { Id = Guid.NewGuid() };
+            var root = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var child1 = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var child2 = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
+            var grandChild = new LotusTreeNodeObservable { Id = Guid.NewGuid() };
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);
@@ -161,10 +161,10 @@ namespace Lotus.Core.Tree
         public void UpdateOrderDescendants_ShouldSetOrderForAllNodes()
         {
             // Arrange
-            var root = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
-            var grandChild = new TreeNodeObservable();
+            var root = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
+            var grandChild = new LotusTreeNodeObservable();
             root.ChildNodes.Add(child1);
             root.ChildNodes.Add(child2);
             child1.ChildNodes.Add(grandChild);

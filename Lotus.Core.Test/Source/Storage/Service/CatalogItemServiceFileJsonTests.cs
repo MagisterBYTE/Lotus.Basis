@@ -55,6 +55,8 @@ namespace Lotus.Core.Storage.Service
             Assert.NotNull(restored);
             Assert.Equal("Notebook Pro", restored!.Name);
             Assert.Equal(18m, restored.Price);
+            Assert.Equal("OfficePro", restored.Manufacturer!.Name);
+            Assert.Equal("Germany", restored.Manufacturer.Country!.Name);
             Assert.Null(await reader.GetByIdAsync(mouse.Id));
             Assert.Single((await reader.ListAsync(new Request())).Payload);
         }
@@ -79,6 +81,11 @@ namespace Lotus.Core.Storage.Service
 
             Assert.Equal(3, page.PageInfo.TotalCount);
             Assert.Equal(["Mouse", "Notebook", "Pen"], page.Payload.Select(x => x.Name).ToArray());
+            Assert.All(page.Payload, item => Assert.NotNull(item.Manufacturer?.Country));
+
+            var manufacturers = reader.GetManufacturers();
+            Assert.Equal("USA", manufacturers.Single(x => x.Name == "Acme").Country!.Name);
+            Assert.Contains(manufacturers.Single(x => x.Name == "OfficePro").Items, x => x.Name == "Pen");
         }
 
         private DataStorageFile OpenStorage()

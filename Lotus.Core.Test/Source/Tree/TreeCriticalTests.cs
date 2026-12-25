@@ -15,9 +15,9 @@ namespace Lotus.Core.Tree
         public void TreeNodeExtension_CompareByOrder_ShouldUseCorrectClassName()
         {
             // Arrange
-            var node1 = new TreeNodeObservable { Order = 1 };
-            var node2 = new TreeNodeObservable { Order = 2 };
-            var node3 = new TreeNodeObservable { Order = 3 };
+            var node1 = new LotusTreeNodeObservable { Order = 1 };
+            var node2 = new LotusTreeNodeObservable { Order = 2 };
+            var node3 = new LotusTreeNodeObservable { Order = 3 };
 
             // Act - используем исправленное имя класса TreeNodeOrderCompare (не TreeNodeOrderComprare)
             var comparer = XTreeNodeExtension.CompareByOrder;
@@ -37,14 +37,14 @@ namespace Lotus.Core.Tree
         public void TreeNodeExtension_ClearAndAddTreeNodes_ShouldHaveCorrectComment()
         {
             // Arrange
-            var parent = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable();
-            var child2 = new TreeNodeObservable();
+            var parent = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable();
+            var child2 = new LotusTreeNodeObservable();
             parent.AddTreeNode(child1);
             parent.AddTreeNode(child2);
 
             // Act - метод с исправленным комментарием "Очистить" (не "Отчистить")
-            var newChildren = new List<ILotusTreeNode> { new TreeNodeObservable() };
+            var newChildren = new List<ILotusTreeNode> { new LotusTreeNodeObservable() };
             parent.ClearAndAddTreeNodes(newChildren);
 
             // Assert
@@ -58,16 +58,16 @@ namespace Lotus.Core.Tree
         public void TreeNodeBuilder_ByFilter_ShouldUseCorrectVariableNames()
         {
             // Arrange
-            var rootNode = new TreeNodeObservable { TextNode = "Root" };
-            var child1 = new TreeNodeObservable { TextNode = "Child1" };
-            var child2 = new TreeNodeObservable { TextNode = "Child2" };
+            var rootNode = new LotusTreeNodeObservable { TextNode = "Root" };
+            var child1 = new LotusTreeNodeObservable { TextNode = "Child1" };
+            var child2 = new LotusTreeNodeObservable { TextNode = "Child2" };
             rootNode.AddTreeNode(child1);
             rootNode.AddTreeNode(child2);
 
             // Act - используем метод с исправленными именами переменных nodeNew и nodeRoot
-            var result = TreeNodeBuilder.ByFilter(rootNode, 
+            var result = LotusTreeNodeBuilder.ByFilter(rootNode, 
                 node => node != null, 
-                node => new TreeNodeObservable { TextNode = node.ToString() + "_Copy" });
+                node => new LotusTreeNodeObservable { TextNode = node.ToString() + "_Copy" });
 
             // Assert
             Assert.NotNull(result);
@@ -81,10 +81,10 @@ namespace Lotus.Core.Tree
         public void TreeNodeObservable_UpdateParentsCheckedStatus_ShouldUseOptimizedCode()
         {
             // Arrange
-            var grandParent = new TreeNodeObservable { TextNode = "GrandParent" };
-            var parent = new TreeNodeObservable { TextNode = "Parent" };
-            var child1 = new TreeNodeObservable { TextNode = "Child1" };
-            var child2 = new TreeNodeObservable { TextNode = "Child2" };
+            var grandParent = new LotusTreeNodeObservable { TextNode = "GrandParent" };
+            var parent = new LotusTreeNodeObservable { TextNode = "Parent" };
+            var child1 = new LotusTreeNodeObservable { TextNode = "Child1" };
+            var child2 = new LotusTreeNodeObservable { TextNode = "Child2" };
 
             parent.AddTreeNode(child1);
             parent.AddTreeNode(child2);
@@ -105,9 +105,9 @@ namespace Lotus.Core.Tree
         public void TreeNodeObservable_UpdateParentsCheckedStatus_WithPartiallyChecked_ShouldSetNull()
         {
             // Arrange
-            var parent = new TreeNodeObservable { TextNode = "Parent" };
-            var child1 = new TreeNodeObservable { TextNode = "Child1" };
-            var child2 = new TreeNodeObservable { TextNode = "Child2" };
+            var parent = new LotusTreeNodeObservable { TextNode = "Parent" };
+            var child1 = new LotusTreeNodeObservable { TextNode = "Child1" };
+            var child2 = new LotusTreeNodeObservable { TextNode = "Child2" };
 
             parent.AddTreeNode(child1);
             parent.AddTreeNode(child2);
@@ -127,9 +127,9 @@ namespace Lotus.Core.Tree
         public void TreeNodeObservable_UpdateParentsCheckedStatus_WithUnchecked_ShouldSetFalse()
         {
             // Arrange
-            var parent = new TreeNodeObservable { TextNode = "Parent" };
-            var child1 = new TreeNodeObservable { TextNode = "Child1" };
-            var child2 = new TreeNodeObservable { TextNode = "Child2" };
+            var parent = new LotusTreeNodeObservable { TextNode = "Parent" };
+            var child1 = new LotusTreeNodeObservable { TextNode = "Child1" };
+            var child2 = new LotusTreeNodeObservable { TextNode = "Child2" };
 
             parent.AddTreeNode(child1);
             parent.AddTreeNode(child2);
@@ -149,10 +149,10 @@ namespace Lotus.Core.Tree
         public void TreeNodeExtension_SortChilds_ShouldUseCorrectComparerName()
         {
             // Arrange
-            var parent = new TreeNodeObservable();
-            var child1 = new TreeNodeObservable { Order = 3 };
-            var child2 = new TreeNodeObservable { Order = 1 };
-            var child3 = new TreeNodeObservable { Order = 2 };
+            var parent = new LotusTreeNodeObservable();
+            var child1 = new LotusTreeNodeObservable { Order = 3 };
+            var child2 = new LotusTreeNodeObservable { Order = 1 };
+            var child3 = new LotusTreeNodeObservable { Order = 2 };
             parent.AddTreeNode(child1);
             parent.AddTreeNode(child2);
             parent.AddTreeNode(child3);

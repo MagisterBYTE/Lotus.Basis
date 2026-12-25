@@ -21,7 +21,23 @@ namespace Lotus.Core
         ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent);
 
         /// <summary>
-        /// Перемещение элемента ViewModel.
+        /// Проверка возможности перемещения или копирования группы элементов ViewModel.
+        /// </summary>
+        /// <param name="sources">Список перемещаемых элементов.</param>
+        /// <param name="target">Целевой элемент-ориентир.</param>
+        /// <param name="position">Положение вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Флаг копирования вместо перемещения.</param>
+        /// <param name="allowPartial">Политика частичного переноса (<c>false</c> — строгий режим, <c>true</c> — разрешить частичный перенос валидных узлов).</param>
+        /// <returns><c>true</c>, если операция допустима согласно политике <paramref name="allowPartial"/>.</returns>
+        bool CanMoveNodes(
+            IReadOnlyList<ILotusViewModelHierarchy> sources,
+            ILotusViewModelHierarchy? target,
+            TTreeViewNodeDropPosition? position,
+            bool isCopy = false,
+            bool allowPartial = false);
+
+        /// <summary>
+        /// Перемещение или копирование одного элемента ViewModel.
         /// </summary>
         /// <param name="source">Источник.</param>
         /// <param name="target">Целевой элемент.</param>
@@ -33,6 +49,22 @@ namespace Lotus.Core
             ILotusViewModelHierarchy? target,
             TTreeViewNodeDropPosition? position,
             bool isCopy = false);
+
+        /// <summary>
+        /// Перемещение или копирование группы элементов ViewModel.
+        /// </summary>
+        /// <param name="sources">Список перемещаемых элементов.</param>
+        /// <param name="target">Целевой элемент-ориентир.</param>
+        /// <param name="position">Положение вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Флаг копирования вместо перемещения.</param>
+        /// <param name="allowPartial">Политика частичного переноса (<c>false</c> — строгий атомарный режим, <c>true</c> — перенос только валидных узлов).</param>
+        /// <returns>Количество успешно перемещённых или скопированных верхнеуровневых узлов.</returns>
+        int MoveNodes(
+            IReadOnlyList<ILotusViewModelHierarchy> sources,
+            ILotusViewModelHierarchy? target,
+            TTreeViewNodeDropPosition? position,
+            bool isCopy = false,
+            bool allowPartial = false);
     }
 
     /// <summary>
@@ -351,6 +383,91 @@ namespace Lotus.Core
                 }
             }
         }
+
+        /// <summary>
+        /// Проверка валидности отдельного узла для перемещения или копирования в <paramref name="target"/>.
+        /// </summary>
+        /// <param name="source">Проверяемый узел.</param>
+        /// <param name="target">Целевой узел-ориентир.</param>
+        /// <param name="position">Позиция вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Признак копирования вместо перемещения.</param>
+        /// <returns><c>true</c>, если узел может быть перенесён.</returns>
+        protected virtual bool CanMoveSingleNode(
+            ILotusViewModelHierarchy source,
+            ILotusViewModelHierarchy target,
+            TTreeViewNodeDropPosition position,
+            bool isCopy)
+        {
+            if (source == null || source.Model == null)
+            {
+                return false;
+            }
+
+            if (!isCopy)
+            {
+                if (ReferenceEquals(source, target) || IsDescendantOf(target, source))
+                {
+                    return false;
+                }
+            }
+            else if (source.Model is not ILotusDuplicate<TModel>)
+            {
+                return false;
+            }
+
+            if (position == TTreeViewNodeDropPosition.Into)
+            {
+                return target.CanAcceptChildViewModel(source);
+            }
+
+            return target.IsSupportViewModel(source);
+        }
+
+        /// <summary>
+        /// Фильтрация верхнеуровневых узлов и отбор валидных кандидатов с учётом политики <paramref name="allowPartial"/>.
+        /// </summary>
+        /// <param name="sources">Исходный список узлов.</param>
+        /// <param name="target">Целевой узел-ориентир.</param>
+        /// <param name="position">Позиция вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Признак копирования вместо перемещения.</param>
+        /// <param name="allowPartial">Политика частичного переноса.</param>
+        /// <returns>Список готовых к переносу узлов (пустой, если операция запрещена).</returns>
+        private List<ILotusViewModelHierarchy> PrepareMovableNodes(
+            IReadOnlyList<ILotusViewModelHierarchy>? sources,
+            ILotusViewModelHierarchy? target,
+            TTreeViewNodeDropPosition? position,
+            bool isCopy,
+            bool allowPartial)
+        {
+            if (sources == null || sources.Count == 0 || target == null || position == null)
+            {
+                return [];
+            }
+
+            var topLevelNodes = sources.FilterTopLevelNodes();
+            if (topLevelNodes.Count == 0)
+            {
+                return [];
+            }
+
+            var pos = position.Value;
+            var validNodes = new List<ILotusViewModelHierarchy>(topLevelNodes.Count);
+
+            for (var i = 0; i < topLevelNodes.Count; i++)
+            {
+                var node = topLevelNodes[i];
+                if (CanMoveSingleNode(node, target, pos, isCopy))
+                {
+                    validNodes.Add(node);
+                }
+                else if (!allowPartial)
+                {
+                    return [];
+                }
+            }
+
+            return validNodes;
+        }
         #endregion
 
         #region ILotusCollectionViewModel methods
@@ -538,17 +655,36 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработчик события завершения перетаскивания узла из <see cref="TreeViewNodeDragEventArgs"/>.
+        /// Обработчик события завершения перетаскивания одного или нескольких узлов из <see cref="TreeViewNodeDragEventArgs"/>.
         /// </summary>
         /// <param name="sender">Источник события.</param>
-        /// <param name="args">Аргументы перетаскивания узла.</param>
+        /// <param name="args">Аргументы перетаскивания узлов.</param>
         public void OnNodeDropped(object? sender, TreeViewNodeDragEventArgs args)
         {
-            MoveNode(args.Source, args.Target, args.Position, args.IsCopy);
+            MoveNodes(args.Sources, args.Target, args.Position, args.IsCopy, args.AllowPartial);
         }
 
         /// <summary>
-        /// Перемещение или копирование узла в иерархии с пересчётом <see cref="ILotusViewModelHierarchy.IParent"/>,
+        /// Проверка возможности перемещения или копирования группы элементов ViewModel.
+        /// </summary>
+        /// <param name="sources">Список перемещаемых элементов.</param>
+        /// <param name="target">Целевой элемент-ориентир.</param>
+        /// <param name="position">Положение вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Флаг копирования вместо перемещения.</param>
+        /// <param name="allowPartial">Политика частичного переноса (<c>false</c> — строгий режим, <c>true</c> — разрешить частичный перенос валидных узлов).</param>
+        /// <returns><c>true</c>, если операция допустима согласно политике <paramref name="allowPartial"/>.</returns>
+        public virtual bool CanMoveNodes(
+            IReadOnlyList<ILotusViewModelHierarchy> sources,
+            ILotusViewModelHierarchy? target,
+            TTreeViewNodeDropPosition? position,
+            bool isCopy = false,
+            bool allowPartial = false)
+        {
+            return PrepareMovableNodes(sources, target, position, isCopy, allowPartial).Count > 0;
+        }
+
+        /// <summary>
+        /// Перемещение или копирование одного узла в иерархии с пересчётом <see cref="ILotusViewModelHierarchy.IParent"/>,
         /// <see cref="ILotusViewModelHierarchy.Level"/> и синхронизацией дочерних коллекций моделей (<see cref="ILotusTreeNode"/>).
         /// </summary>
         /// <param name="source">Перетаскиваемый узел.</param>
@@ -567,23 +703,35 @@ namespace Lotus.Core
                 return false;
             }
 
-            if (ReferenceEquals(source, target) || IsDescendantOf(target, source))
+            return MoveNodes([source], target, position, isCopy, allowPartial: false) > 0;
+        }
+
+        /// <summary>
+        /// Перемещение или копирование группы узлов в иерархии с отсеиванием вложенных потомков,
+        /// сохранением исходного относительного порядка при любых позициях вставки (<c>Before</c>, <c>After</c>, <c>Into</c>),
+        /// пересчётом <see cref="ILotusViewModelHierarchy.IParent"/>, <see cref="ILotusViewModelHierarchy.Level"/>
+        /// и синхронизацией дочерних коллекций моделей (<see cref="ILotusTreeNode"/>).
+        /// </summary>
+        /// <param name="sources">Список перемещаемых элементов.</param>
+        /// <param name="target">Целевой элемент-ориентир.</param>
+        /// <param name="position">Позиция вставки относительно <paramref name="target"/>.</param>
+        /// <param name="isCopy">Признак копирования вместо перемещения.</param>
+        /// <param name="allowPartial">Политика частичного переноса (<c>false</c> — строгий атомарный режим, <c>true</c> — перенос только валидных узлов).</param>
+        /// <returns>Количество успешно перемещённых или скопированных верхнеуровневых узлов.</returns>
+        public virtual int MoveNodes(
+            IReadOnlyList<ILotusViewModelHierarchy> sources,
+            ILotusViewModelHierarchy? target,
+            TTreeViewNodeDropPosition? position,
+            bool isCopy = false,
+            bool allowPartial = false)
+        {
+            var validNodes = PrepareMovableNodes(sources, target, position, isCopy, allowPartial);
+            if (validNodes.Count == 0 || target == null || position == null)
             {
-                return false;
+                return 0;
             }
 
             var pos = position.Value;
-            if (pos == TTreeViewNodeDropPosition.Into && !target.CanAcceptChildViewModel(source))
-            {
-                return false;
-            }
-
-            if (pos != TTreeViewNodeDropPosition.Into && !target.IsSupportViewModel(source))
-            {
-                return false;
-            }
-
-            // Определяем нового родителя и целевую коллекцию ViewModel
             var newParent = pos == TTreeViewNodeDropPosition.Into
                 ? target
                 : target.IParent;
@@ -591,35 +739,47 @@ namespace Lotus.Core
             var targetVmList = newParent != null ? newParent.IViewModels : this;
             var targetModelList = GetChildModelList(newParent);
 
-            // Подготавливаем узел для вставки (копия или исходный)
-            ILotusViewModelHierarchy nodeToInsert;
-            if (isCopy)
+            // Подготавливаем экземпляры для вставки (копии или исходные узлы)
+            var preparedNodes = new List<(ILotusViewModelHierarchy Source, ILotusViewModelHierarchy NodeToInsert)>(validNodes.Count);
+            for (var i = 0; i < validNodes.Count; i++)
             {
-                if (source.Model is not ILotusDuplicate<TModel> duplicatable)
+                var src = validNodes[i];
+                if (isCopy)
                 {
-                    return false;
-                }
+                    if (src.Model is not ILotusDuplicate<TModel> duplicatable)
+                    {
+                        if (!allowPartial)
+                        {
+                            return 0;
+                        }
+                        continue;
+                    }
 
-                var clonedModel = duplicatable.Duplicate();
-                if (clonedModel is not TModel typedClonedModel)
+                    var clonedModel = duplicatable.Duplicate();
+                    if (clonedModel is not TModel typedClonedModel)
+                    {
+                        if (!allowPartial)
+                        {
+                            return 0;
+                        }
+                        continue;
+                    }
+
+                    var clonedVm = Build(typedClonedModel, null, this);
+                    preparedNodes.Add((src, clonedVm));
+                }
+                else
                 {
-                    return false;
+                    preparedNodes.Add((src, src));
                 }
-
-                nodeToInsert = Build(typedClonedModel, null, this);
             }
-            else
+
+            if (preparedNodes.Count == 0)
             {
-                nodeToInsert = source;
+                return 0;
             }
 
-            var nodeModel = nodeToInsert.Model;
-            if (nodeModel == null)
-            {
-                return false;
-            }
-
-            // Вычисляем индекс вставки до удаления исходного узла, чтобы учесть сдвиг внутри одного родителя
+            // Вычисляем базовый индекс вставки до извлечения узлов из целевой коллекции
             int insertIndex;
             if (pos == TTreeViewNodeDropPosition.Into)
             {
@@ -630,96 +790,135 @@ namespace Lotus.Core
                 var targetIndex = targetVmList.IndexOf(target);
                 if (targetIndex < 0)
                 {
-                    return false;
+                    return 0;
                 }
 
                 insertIndex = pos == TTreeViewNodeDropPosition.Before ? targetIndex : targetIndex + 1;
             }
 
-            // Если это перемещение — извлекаем узел из старого родителя
-            IList? oldModelList = null;
+            var modifiedOldModelLists = new HashSet<IList>();
+
+            // 1. При перемещении извлекаем все переносимые узлы из их прежних родителей
             if (!isCopy)
             {
-                var oldParent = source.IParent;
-                var oldVmList = oldParent != null ? oldParent.IViewModels : this;
-                oldModelList = GetChildModelList(oldParent);
-
-                var oldIndex = oldVmList.IndexOf(source);
-                if (oldIndex >= 0)
+                for (var i = 0; i < preparedNodes.Count; i++)
                 {
-                    if (ReferenceEquals(oldVmList, targetVmList) && oldIndex < insertIndex)
-                    {
-                        insertIndex--;
-                    }
+                    var node = preparedNodes[i].NodeToInsert;
+                    var nodeModel = node.Model;
+                    var oldParent = node.IParent;
+                    var oldVmList = oldParent != null ? oldParent.IViewModels : this;
+                    var oldModelList = GetChildModelList(oldParent);
 
-                    // Если модель подписана на INotifyCollectionChanged, синхронизируем аккуратно без дублей
-                    if (oldModelList != null && !oldModelList.IsReadOnly && !oldModelList.IsFixedSize)
+                    var oldIndex = oldVmList.IndexOf(node);
+                    if (oldIndex >= 0)
                     {
-                        var modelIdx = oldModelList.IndexOf(nodeModel);
-                        if (modelIdx >= 0)
+                        // Если узел стоял до точки вставки в том же списке, корректируем целевой индекс
+                        if (ReferenceEquals(oldVmList, targetVmList) && oldIndex < insertIndex)
                         {
-                            oldModelList.RemoveAt(modelIdx);
+                            insertIndex--;
+                        }
+
+                        if (nodeModel != null && oldModelList != null && !oldModelList.IsReadOnly && !oldModelList.IsFixedSize)
+                        {
+                            var modelIdx = oldModelList.IndexOf(nodeModel);
+                            if (modelIdx >= 0)
+                            {
+                                oldModelList.RemoveAt(modelIdx);
+                                if (!ReferenceEquals(oldModelList, targetModelList))
+                                {
+                                    modifiedOldModelLists.Add(oldModelList);
+                                }
+                            }
+                        }
+
+                        if (oldVmList.Contains(node))
+                        {
+                            oldVmList.Remove(node);
                         }
                     }
-
-                    if (oldVmList.Contains(source))
-                    {
-                        oldVmList.Remove(source);
-                    }
                 }
             }
 
-            // Синхронизируем модель в новом родителе
-            if (targetModelList != null && !targetModelList.IsReadOnly && !targetModelList.IsFixedSize)
+            // Пересчитываем Order у прежних списков моделей, откуда были извлечены узлы
+            foreach (var oldList in modifiedOldModelLists)
             {
-                if (!targetModelList.Contains(nodeModel))
+                for (var i = 0; i < oldList.Count; i++)
                 {
-                    var clampedModelIndex = Math.Clamp(insertIndex, 0, targetModelList.Count);
-                    targetModelList.Insert(clampedModelIndex, nodeModel);
-                }
-            }
-
-            // Обновляем связи и порядок в ILotusTreeNode (IParentTreeNode, ParentId, Order)
-            if (oldModelList != null && !ReferenceEquals(oldModelList, targetModelList))
-            {
-                for (var i = 0; i < oldModelList.Count; i++)
-                {
-                    if (oldModelList[i] is ILotusTreeNode oldSibling)
+                    if (oldList[i] is ILotusTreeNode oldSibling)
                     {
                         oldSibling.Order = i;
                     }
                 }
             }
-            SyncTreeNodeLinks(nodeModel, newParent, targetModelList);
 
-            // Обновляем связи и уровни вложенности у вставляемого поддерева ViewModel
-            nodeToInsert.IParent = newParent;
-            nodeToInsert.IOwner = this;
-            UpdateSubtreeLevels(nodeToInsert, newParent != null ? newParent.Level + 1 : 0);
+            // 2. Вставляем узлы последовательно в целевую коллекцию с сохранением их исходного порядка
+            var currentInsertIndex = Math.Clamp(insertIndex, 0, targetVmList.Count);
+            var movedCount = 0;
 
-            // Вставляем ViewModel, если она ещё не была добавлена автоматически через INotifyCollectionChanged
-            if (!targetVmList.Contains(nodeToInsert))
+            for (var i = 0; i < preparedNodes.Count; i++)
             {
-                var clampedVmIndex = Math.Clamp(insertIndex, 0, targetVmList.Count);
-                targetVmList.Insert(clampedVmIndex, nodeToInsert);
-            }
-            else
-            {
-                var currentIdx = targetVmList.IndexOf(nodeToInsert);
-                var clampedVmIndex = Math.Clamp(insertIndex, 0, targetVmList.Count - 1);
-                if (currentIdx != clampedVmIndex)
+                var nodeToInsert = preparedNodes[i].NodeToInsert;
+                var nodeModel = nodeToInsert.Model;
+                if (nodeModel == null)
                 {
-                    targetVmList.RemoveAt(currentIdx);
+                    continue;
+                }
+
+                // Синхронизируем модель в новом родителе
+                if (targetModelList != null && !targetModelList.IsReadOnly && !targetModelList.IsFixedSize)
+                {
+                    if (!targetModelList.Contains(nodeModel))
+                    {
+                        var clampedModelIndex = Math.Clamp(currentInsertIndex, 0, targetModelList.Count);
+                        targetModelList.Insert(clampedModelIndex, nodeModel);
+                    }
+                }
+
+                // Обновляем связи и уровни вложенности у вставляемого поддерева ViewModel
+                nodeToInsert.IParent = newParent;
+                nodeToInsert.IOwner = this;
+                UpdateSubtreeLevels(nodeToInsert, newParent != null ? newParent.Level + 1 : 0);
+
+                // Вставляем ViewModel (если ещё не добавлена автоматически через INotifyCollectionChanged)
+                if (!targetVmList.Contains(nodeToInsert))
+                {
+                    var clampedVmIndex = Math.Clamp(currentInsertIndex, 0, targetVmList.Count);
                     targetVmList.Insert(clampedVmIndex, nodeToInsert);
+                }
+                else
+                {
+                    var currentIdx = targetVmList.IndexOf(nodeToInsert);
+                    var clampedVmIndex = Math.Clamp(currentInsertIndex, 0, targetVmList.Count - 1);
+                    if (currentIdx != clampedVmIndex)
+                    {
+                        targetVmList.RemoveAt(currentIdx);
+                        targetVmList.Insert(clampedVmIndex, nodeToInsert);
+                    }
+                }
+
+                SyncTreeNodeLinks(nodeModel, newParent, null);
+                currentInsertIndex++;
+                movedCount++;
+            }
+
+            // 3. Обновляем порядок Order в целевой коллекции моделей одним проходом
+            if (targetModelList != null)
+            {
+                for (var i = 0; i < targetModelList.Count; i++)
+                {
+                    if (targetModelList[i] is ILotusTreeNode siblingNode)
+                    {
+                        siblingNode.Order = i;
+                    }
                 }
             }
 
-            if (newParent != null && pos == TTreeViewNodeDropPosition.Into)
+            if (movedCount > 0 && newParent != null && pos == TTreeViewNodeDropPosition.Into)
             {
                 newParent.IsExpanded = true;
             }
 
-            return true;
+            return movedCount;
         }
 
         /// <summary>
@@ -729,83 +928,61 @@ namespace Lotus.Core
         /// <param name="targetNode">Целевой узел-ориентир.</param>
         /// <param name="position">Позиция вставки относительно <paramref name="targetNode"/>.</param>
         /// <param name="isCopy">Признак копирования вместо перемещения.</param>
-        public virtual void MoveNodeWithHistory(
+        /// <returns><c>true</c>, если операция выполнена успешно.</returns>
+        public virtual bool MoveNodeWithHistory(
             ILotusViewModelHierarchy sourceNode,
             ILotusViewModelHierarchy? targetNode,
             TTreeViewNodeDropPosition position,
             bool isCopy = false)
         {
-            MementoCaretakerChanged<TreeNodeSnapshotHierarchy<TModel>>? caretaker = null;
-
-            if (MementoManager is { IsEnabled: true })
+            if (sourceNode == null)
             {
-                // Захватываем состояние ДО перемещения
-                caretaker = new MementoCaretakerChanged<TreeNodeSnapshotHierarchy<TModel>>(
-                    this,
-                    StateHierarchyStructure);
+                return false;
             }
 
-            // Выполняем саму операцию перемещения / копирования
-            var moved = MoveNode(sourceNode, targetNode, position, isCopy);
-
-            if (moved && caretaker != null && MementoManager != null)
-            {
-                // Фиксируем состояние ПОСЛЕ перемещения и отправляем в менеджер
-                // (если открыта транзакция — добавится в буфер транзакции)
-                caretaker.CommitAfterState();
-                MementoManager.AddStateToHistory(caretaker);
-            }
+            return MoveNodesBatchWithHistory([sourceNode], targetNode, position, isCopy, allowPartial: false) > 0;
         }
 
         /// <summary>
-        /// Групповое перемещение нескольких узлов как единое транзакционное действие.
+        /// Групповое перемещение нескольких узлов как единое атомарное действие в истории <see cref="MementoManager"/>.
         /// </summary>
         /// <param name="sourceNodes">Перетаскиваемые узлы.</param>
         /// <param name="targetNode">Целевой узел-ориентир.</param>
         /// <param name="position">Позиция вставки относительно <paramref name="targetNode"/>.</param>
         /// <param name="isCopy">Признак копирования вместо перемещения.</param>
-        public virtual void MoveNodesBatchWithHistory(
+        /// <param name="allowPartial">Политика частичного переноса (<c>false</c> — строгий атомарный режим, <c>true</c> — перенос только валидных узлов).</param>
+        /// <returns>Количество успешно перемещённых или скопированных верхнеуровневых узлов.</returns>
+        public virtual int MoveNodesBatchWithHistory(
             IReadOnlyList<ILotusViewModelHierarchy> sourceNodes,
             ILotusViewModelHierarchy? targetNode,
             TTreeViewNodeDropPosition position,
-            bool isCopy = false)
+            bool isCopy = false,
+            bool allowPartial = false)
         {
             if (sourceNodes == null || sourceNodes.Count == 0)
             {
-                return;
+                return 0;
             }
 
             if (MementoManager == null || !MementoManager.IsEnabled)
             {
-                foreach (var node in sourceNodes)
-                {
-                    MoveNode(node, targetNode, position, isCopy);
-                }
-                return;
+                return MoveNodes(sourceNodes, targetNode, position, isCopy, allowPartial);
             }
 
-            // Открываем транзакцию: все вызовы AddStateToHistory внутри блока
-            // объединятся в один CompositeMementoState при выходе из using
-            using var transaction = MementoManager.BeginTransaction(
-                $"Перемещение узлов ({sourceNodes.Count} шт.)");
+            // Захватываем состояние иерархии ДО группового перемещения (единый снимок на весь пакет)
+            var caretaker = new MementoCaretakerChanged<TreeNodeSnapshotHierarchy<TModel>>(
+                this,
+                StateHierarchyStructure);
 
-            try
+            var movedCount = MoveNodes(sourceNodes, targetNode, position, isCopy, allowPartial);
+
+            if (movedCount > 0)
             {
-                foreach (var node in sourceNodes)
-                {
-                    MoveNodeWithHistory(node, targetNode, position, isCopy);
-                }
+                caretaker.CommitAfterState();
+                MementoManager.AddStateToHistory(caretaker);
+            }
 
-                // Явный Commit (можно не вызывать — Dispose сделает его автоматически)
-                transaction.Commit();
-            }
-            catch
-            {
-                // При любой ошибке откатываем все уже перемещенные в цикле узлы,
-                // в историю ничего не попадет
-                transaction.Rollback();
-                throw;
-            }
+            return movedCount;
         }
         #endregion
 

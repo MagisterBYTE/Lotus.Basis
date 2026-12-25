@@ -1,18 +1,19 @@
+using System;
 using System.IO;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreFileSystem
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Статический класс реализующий методы для работы с расширениями файлов.
+    /// Статический класс, реализующий константы и методы для работы с расширениями файлов.
     /// </summary>
     /// <remarks>
     /// Типовые расширения файлов приведены без точек и с точками в начале.
     /// </remarks>
     public static class XFileExtension
     {
-        #region Typical file extensions 
+        #region Typical file extensions
         /// <summary>
         /// Расширение текстового файла.
         /// </summary>
@@ -72,6 +73,16 @@ namespace Lotus.Core
         /// Расширение файла с бинарными данными для TextAsset с начальной точкой.
         /// </summary>
         public const string BYTES_D = ".bytes";
+
+        /// <summary>
+        /// Расширение мета-файла Unity.
+        /// </summary>
+        public const string META = "meta";
+
+        /// <summary>
+        /// Расширение мета-файла Unity с начальной точкой.
+        /// </summary>
+        public const string META_D = ".meta";
         #endregion
 
         #region Main methods
@@ -80,15 +91,10 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsTextFileName(string fileName)
+        public static bool IsTextFileName(string? fileName)
         {
-            var exe = Path.GetExtension(fileName).ToLower();
-            if (exe == TXT_D)
-            {
-                return true;
-            }
-
-            return false;
+            if (string.IsNullOrWhiteSpace(fileName)) return false;
+            return string.Equals(Path.GetExtension(fileName), TXT_D, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -96,15 +102,12 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsBinaryFileName(string fileName)
+        public static bool IsBinaryFileName(string? fileName)
         {
-            var exe = Path.GetExtension(fileName).ToLower();
-            if (exe == BIN_D || exe == BYTES_D)
-            {
-                return true;
-            }
-
-            return false;
+            if (string.IsNullOrWhiteSpace(fileName)) return false;
+            var ext = Path.GetExtension(fileName);
+            return string.Equals(ext, BIN_D, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(ext, BYTES_D, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -112,15 +115,10 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsXmlFileName(string fileName)
+        public static bool IsXmlFileName(string? fileName)
         {
-            var exe = Path.GetExtension(fileName).ToLower();
-            if (exe == XML_D)
-            {
-                return true;
-            }
-
-            return false;
+            if (string.IsNullOrWhiteSpace(fileName)) return false;
+            return string.Equals(Path.GetExtension(fileName), XML_D, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -128,126 +126,133 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsJSONFileName(string fileName)
+        public static bool IsJSONFileName(string? fileName)
         {
-            var exe = Path.GetExtension(fileName).ToLower();
-            if (exe == JSON_D)
-            {
-                return true;
-            }
+            if (string.IsNullOrWhiteSpace(fileName)) return false;
+            return string.Equals(Path.GetExtension(fileName), JSON_D, StringComparison.OrdinalIgnoreCase);
+        }
 
-            return false;
+        /// <summary>
+        /// Проверка расширения имени файла на принадлежность к мета-файлам Unity.
+        /// </summary>
+        /// <param name="fileName">Имя файла.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool IsMetaFileName(string? fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName)) return false;
+            return string.Equals(Path.GetExtension(fileName), META_D, StringComparison.OrdinalIgnoreCase);
         }
         #endregion
     }
 
     /// <summary>
-    /// Статический класс реализующий методы для работы с путями, имена файлов и директорий в файловой системе.
+    /// Статический класс, реализующий методы для работы с путями, именами файлов и директорий в файловой системе.
     /// </summary>
     public static class XFilePath
     {
         #region Main methods
         /// <summary>
-        /// Получение имени файла доступного для загрузки.
+        /// Нормализация разделителей пути для текущей платформы (Unity или .NET).
+        /// </summary>
+        /// <param name="path">Исходный путь.</param>
+        /// <returns>Нормализованный путь.</returns>
+        public static string NormalizeSeparators(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return string.Empty;
+            }
+
+#if UNITY_2017_1_OR_NEWER
+            return path.Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+#else
+            return path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
+#endif
+        }
+
+        /// <summary>
+        /// Получение имени файла, доступного для загрузки или сохранения.
         /// </summary>
         /// <remarks>
         /// Метод анализирует имя файла и при необходимости добавляет путь и расширение.
         /// </remarks>
-        /// <param name="path">Путь.</param>
-        /// <param name="fileName">Имя файла.</param>
-        /// <param name="ext">Расширение файла.</param>
-        /// <returns>Имя файла доступного для загрузки.</returns>
-        public static string GetFileName(string path, string fileName, string ext)
+        /// <param name="path">Базовый путь директории.</param>
+        /// <param name="fileName">Имя файла или относительный/полный путь.</param>
+        /// <param name="ext">Опциональное расширение файла (с точкой или без).</param>
+        /// <returns>Результирующий путь к файлу.</returns>
+        public static string GetFileName(string path, string fileName, string? ext = null)
         {
-#if UNITY_2017_1_OR_NEWER
-			fileName = fileName.Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-#else
-            fileName = fileName.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-#endif
+            ArgumentNullException.ThrowIfNull(fileName);
 
-            var result = "";
-            if (fileName.IndexOf(Path.DirectorySeparatorChar) > -1 || fileName.IndexOf(Path.AltDirectorySeparatorChar) > -1)
+            var normalizedInput = NormalizeSeparators(fileName);
+            string result;
+
+            if (normalizedInput.IndexOf(Path.DirectorySeparatorChar) > -1 ||
+                normalizedInput.IndexOf(Path.AltDirectorySeparatorChar) > -1)
             {
 #if UNITY_2017_1_OR_NEWER
-				if(fileName.Contains(XCoreSettings.ASSETS_PATH))
-				{
-					result = fileName;
-				}
-				else
-				{
-					result = Path.Combine(path, fileName);
-				}
+                if (normalizedInput.Contains(XCoreSettings.ASSETS_PATH))
+                {
+                    result = normalizedInput;
+                }
+                else
+                {
+                    result = string.IsNullOrEmpty(path) ? normalizedInput : Path.Combine(path, normalizedInput);
+                }
 #else
-                result = fileName;
+                result = Path.IsPathRooted(normalizedInput) || string.IsNullOrEmpty(path)
+                    ? normalizedInput
+                    : Path.Combine(path, normalizedInput);
 #endif
             }
             else
             {
-                result = Path.Combine(path, fileName);
+                result = string.IsNullOrEmpty(path) ? normalizedInput : Path.Combine(path, normalizedInput);
             }
 
-            if (Path.HasExtension(result) == false)
+            if (!string.IsNullOrWhiteSpace(ext) && !Path.HasExtension(result))
             {
-                if (ext[0] != XCharHelper.Dot)
-                {
-                    result = result + XCharHelper.Dot + ext;
-                }
-                else
-                {
-                    result = result + ext;
-                }
+                result = ext[0] != XCharHelper.Dot
+                    ? result + XCharHelper.Dot + ext
+                    : result + ext;
             }
 
-#if UNITY_2017_1_OR_NEWER
-			result = result.Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-#else
-            result = result.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-#endif
-
-            return result;
+            return NormalizeSeparators(result);
         }
 
         /// <summary>
-        /// Получение полного пути файла с новым именем.
+        /// Получение полного пути файла с новым именем (сохраняет исходное расширение, если новое имя его не содержит).
         /// </summary>
-        /// <param name="path">Путь.</param>
+        /// <param name="path">Исходный путь к файлу.</param>
         /// <param name="newFileName">Новое имя файла.</param>
         /// <returns>Путь с новым именем файла.</returns>
         public static string GetPathForRenameFile(string path, string newFileName)
         {
-            var dir = Path.GetDirectoryName(path);
-            var exe = Path.GetExtension(path);
+            ArgumentNullException.ThrowIfNull(path);
+            ArgumentNullException.ThrowIfNull(newFileName);
 
-            var result = "";
-            if (Path.HasExtension(newFileName))
-            {
-                result = Path.Combine(dir ?? string.Empty, newFileName);
-            }
-            else
-            {
-                result = Path.Combine(dir ?? string.Empty, newFileName + exe);
-            }
+            var dir = Path.GetDirectoryName(path) ?? string.Empty;
+            var ext = Path.GetExtension(path);
 
-#if UNITY_2017_1_OR_NEWER
-			result = result.Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-#else
-            result = result.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-#endif
+            var result = Path.HasExtension(newFileName)
+                ? Path.Combine(dir, newFileName)
+                : Path.Combine(dir, newFileName + ext);
 
-            return result;
+            return NormalizeSeparators(result);
         }
 
         /// <summary>
-        /// Проверка на корректность имени файла для сохранения.
+        /// Проверка на корректность имени файла или директории для сохранения в файловой системе.
         /// </summary>
         /// <remarks>
-        /// Имя файла корректно, если оно не пустое, длиной меньше 240 символов и не содержит запрещающих символов.
+        /// Имя корректно, если оно не пустое, длиной меньше 240 символов, не содержит запрещённых символов ОС
+        /// и не состоит только из точек или пробелов.
         /// </remarks>
-        /// <param name="fileName">Имя файла.</param>
-        /// <returns>Статус корректности имени файла.</returns>
-        public static bool CheckCorrectFileName(string fileName)
+        /// <param name="fileName">Имя файла или директории.</param>
+        /// <returns>Статус корректности имени.</returns>
+        public static bool CheckCorrectFileName(string? fileName)
         {
-            if (string.IsNullOrEmpty(fileName))
+            if (string.IsNullOrWhiteSpace(fileName))
             {
                 return false;
             }
@@ -257,7 +262,96 @@ namespace Lotus.Core
                 return false;
             }
 
+            if (fileName == "." || fileName == "..")
+            {
+                return false;
+            }
+
+            var invalidChars = Path.GetInvalidFileNameChars();
+            if (fileName.IndexOfAny(invalidChars) >= 0)
+            {
+                return false;
+            }
+
             return true;
+        }
+
+        /// <summary>
+        /// Генерация уникального пути файла в целевой директории путём добавления суффикса <c> (1)</c>, <c> (2)</c> при конфликте имён.
+        /// </summary>
+        /// <param name="targetDirectory">Целевая директория.</param>
+        /// <param name="fileName">Желаемое имя файла.</param>
+        /// <returns>Уникальный полный путь к файлу.</returns>
+        public static string GetUniqueFilePath(string targetDirectory, string fileName)
+        {
+            ArgumentNullException.ThrowIfNull(targetDirectory);
+            ArgumentNullException.ThrowIfNull(fileName);
+
+            var candidate = Path.Combine(targetDirectory, fileName);
+            if (!File.Exists(candidate))
+            {
+                return NormalizeSeparators(candidate);
+            }
+
+            var nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
+            var ext = Path.GetExtension(fileName);
+            var counter = 1;
+
+            while (true)
+            {
+                var nextName = $"{nameWithoutExt} ({counter}){ext}";
+                candidate = Path.Combine(targetDirectory, nextName);
+                if (!File.Exists(candidate))
+                {
+                    return NormalizeSeparators(candidate);
+                }
+                counter++;
+            }
+        }
+
+        /// <summary>
+        /// Нормализация полного пути.
+        /// </summary>
+        /// <param name="path">Путь.</param>
+        /// <returns>Нормализованный путь.</returns>
+        public static string NormalizeFullPath(string path)
+        {
+            return Path.GetFullPath(path)
+                .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
+                .TrimEnd(Path.DirectorySeparatorChar);
+        }
+
+        /// <summary>
+        /// Проверка, нужно ли игнорировать путь.
+        /// </summary>
+        /// <param name="fullPath">Полный путь к файлу или директории.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool ShouldIgnorePath(string? fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath))
+            {
+                return true;
+            }
+
+            if (fullPath.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) ||
+                fullPath.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var parts = fullPath.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                if (string.Equals(part, ".git", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, ".vs", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(part, ".idea", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
         #endregion
     }

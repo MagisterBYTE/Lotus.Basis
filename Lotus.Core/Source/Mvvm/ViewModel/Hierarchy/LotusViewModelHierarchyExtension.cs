@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace Lotus.Core
@@ -187,6 +186,60 @@ namespace Lotus.Core
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Фильтрация коллекции элементов ViewModel с оставлением только верхнеуровневых узлов
+        /// (исключаются <c>null</c>, дубликаты и узлы, чей предок уже присутствует в исходной коллекции).
+        /// Сохраняет исходный относительный порядок элементов.
+        /// </summary>
+        /// <param name="nodes">Исходная коллекция элементов ViewModel.</param>
+        /// <returns>Список верхнеуровневых элементов ViewModel.</returns>
+        public static List<ILotusViewModelHierarchy> FilterTopLevelNodes(this IEnumerable<ILotusViewModelHierarchy?> nodes)
+        {
+            ArgumentNullException.ThrowIfNull(nodes);
+
+            var uniqueNodes = new List<ILotusViewModelHierarchy>();
+            var nodeSet = new HashSet<ILotusViewModelHierarchy>();
+
+            foreach (var node in nodes)
+            {
+                if (node != null && nodeSet.Add(node))
+                {
+                    uniqueNodes.Add(node);
+                }
+            }
+
+            if (uniqueNodes.Count <= 1)
+            {
+                return uniqueNodes;
+            }
+
+            var result = new List<ILotusViewModelHierarchy>(uniqueNodes.Count);
+            for (var i = 0; i < uniqueNodes.Count; i++)
+            {
+                var candidate = uniqueNodes[i];
+                var hasAncestorInSelection = false;
+                var visitedAncestors = new HashSet<ILotusViewModelHierarchy> { candidate };
+                var currentParent = candidate.IParent;
+
+                while (currentParent != null && visitedAncestors.Add(currentParent))
+                {
+                    if (nodeSet.Contains(currentParent))
+                    {
+                        hasAncestorInSelection = true;
+                        break;
+                    }
+                    currentParent = currentParent.IParent;
+                }
+
+                if (!hasAncestorInSelection)
+                {
+                    result.Add(candidate);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>

@@ -12,6 +12,15 @@ namespace Lotus.Core.Repository
     {
         private class MyEntity : ILotusIdentifierId<Guid>, ILotusNameable
         {
+            public MyEntity()
+            {
+            }
+
+            public MyEntity(Guid id)
+            {
+                Id = id;
+            }
+
             public Guid Id { get; set; }
             public string Name { get; set; } = string.Empty;
         }

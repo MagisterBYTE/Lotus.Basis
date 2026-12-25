@@ -6,15 +6,15 @@ namespace Lotus.Core
      * \defgroup CoreResultsSystem Подсистема результата операции
      * \ingroup Core
      * \brief Подсистема результата операции реализует общую схему ответа/результата выполнения различных 
-		операций(вызов метода, дополнительные данные в ответе и т.д) от различных подсистем и определяет 
-		успешность/не успешность ответа, а также вспомогательную информацию.
+        операций (вызов метода, дополнительные данные в ответе и т.д.) от различных подсистем и определяет 
+        успешность/неуспешность ответа, а также вспомогательную информацию.
      * @{
      */
     /// <summary>
     /// Определение интерфейса для представления ответа/результата операции.
     /// </summary>
     /// <remarks>
-    /// Помимо основного назначения - характеристики успешности или неуспешности выполнения, 
+    /// Помимо основного назначения — характеристики успешности или неуспешности выполнения, 
     /// может также нести дополнительную информацию.
     /// </remarks>
     public interface ILotusResult
@@ -23,6 +23,11 @@ namespace Lotus.Core
         /// Статус успешности выполнения операции.
         /// </summary>
         bool Succeeded { get; }
+
+        /// <summary>
+        /// Статус неуспешности выполнения операции.
+        /// </summary>
+        bool Fail => !Succeeded;
 
         /// <summary>
         /// Код ответа.
@@ -35,7 +40,7 @@ namespace Lotus.Core
         /// <summary>
         /// Код статуса Http.
         /// </summary>
-        public HttpStatusCode? HttpCode { get; set; }
+        HttpStatusCode? HttpCode { get; }
 
         /// <summary>
         /// Сообщение о результате выполнения операции.
@@ -45,7 +50,7 @@ namespace Lotus.Core
         /// <summary>
         /// Значение результата выполнения операции.
         /// </summary>
-        object? Value { get; set; }
+        object? Value { get; }
     }
 
     /// <summary>
@@ -53,12 +58,12 @@ namespace Lotus.Core
     /// с типизированным значением результата выполнения операции.
     /// </summary>
     /// <typeparam name="TValue">Тип значения результата операции.</typeparam>
-    public interface ILotusResult<TValue> : ILotusResult
+    public interface ILotusResult<out TValue> : ILotusResult
     {
         /// <summary>
-        /// Значение результата выполнения операции.
+        /// Типизированное значение результата выполнения операции.
         /// </summary>
-        new TValue? Value { get; set; }
+        new TValue? Value { get; }
     }
     /**@}*/
 }

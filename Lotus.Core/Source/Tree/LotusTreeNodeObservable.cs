@@ -304,7 +304,7 @@ namespace Lotus.Core
         /// </summary>
         public LotusTreeNodeObservable()
         {
-            _childNodes = new();
+            _childNodes = new TreeNodeChildCollection<LotusTreeNodeObservable>(this);
             _attributes = [];
         }
         /// <summary>

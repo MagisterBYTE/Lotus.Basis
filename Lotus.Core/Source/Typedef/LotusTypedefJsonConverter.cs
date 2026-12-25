@@ -45,6 +45,10 @@ namespace Lotus.Core
         /// <summary>
         /// Поиск базового открытого типа <see cref="TypedefRegistry{TSelf, TEnum}"/> в иерархии наследования.
         /// </summary>
+        /// <param name="type">Тип для проверки.</param>
+        /// <param name="selfType">Базовый открытый тип <see cref="TypedefRegistry{TSelf, TEnum}"/>.</param>
+        /// <param name="enumType">Тип базового перечисления.</param>
+        /// <returns>True, если тип наследуется от <see cref="TypedefRegistry{TSelf, TEnum}"/>; иначе false.</returns>
         private static bool TryGetTypedefTypes(Type type, out Type selfType, out Type enumType)
         {
             var current = type;
@@ -144,6 +148,10 @@ namespace Lotus.Core
         /// <summary>
         /// Поддержка использования константного объекта в качестве ключа словаря (Dictionary&lt;TSelf, TValue&gt;).
         /// </summary>
+        /// <param name="reader">Читатель JSON.</param>
+        /// <param name="typeToConvert">Целевой тип.</param>
+        /// <param name="options">Параметры сериализации.</param>
+        /// <returns>Экземпляр константного объекта из реестра.</returns>
         public override TSelf ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             var enumName = reader.GetString();
@@ -158,6 +166,9 @@ namespace Lotus.Core
         /// <summary>
         /// Запись строкового имени перечисления при использовании объекта в качестве ключа словаря.
         /// </summary>
+        /// <param name="writer">Писатель JSON.</param>
+        /// <param name="value">Сериализуемый константный объект.</param>
+        /// <param name="options">Параметры сериализации.</param>
         public override void WriteAsPropertyName(Utf8JsonWriter writer, TSelf value, JsonSerializerOptions options)
         {
             if (value is null)

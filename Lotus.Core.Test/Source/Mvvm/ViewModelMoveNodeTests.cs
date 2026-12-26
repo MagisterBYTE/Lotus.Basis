@@ -280,9 +280,9 @@ namespace Lotus.Core.Mvvm
         {
             var fixture = CreateFixture();
             var args = new TreeViewNodeDragEventArgs(
-                fixture.C,
-                fixture.A,
-                TTreeViewNodeDropPosition.Before);
+                source: fixture.C,
+                target: fixture.A,
+                position: TTreeViewNodeDropPosition.Before);
 
             fixture.Collection.OnNodeDropped(null, args);
 

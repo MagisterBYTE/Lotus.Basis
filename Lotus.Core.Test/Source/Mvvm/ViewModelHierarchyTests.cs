@@ -144,6 +144,7 @@ namespace Lotus.Core.Mvvm
             });
             Assert.Equal(["Root", "Child"], visited);
 
+            collection.IsMultiSelected = true;
             rootVm.IsSelected = true;
             childVm.IsSelected = true;
             collection.UnsetAllSelected(rootVm);

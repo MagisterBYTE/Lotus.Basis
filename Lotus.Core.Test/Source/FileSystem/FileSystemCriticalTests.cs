@@ -1,41 +1,36 @@
 using System;
 using System.IO;
 
-namespace Lotus.Core.FileSystem
+namespace Lotus.Core
 {
     /// <summary>
-    /// Тесты для критических участков FileSystem (исправление RecursiveFileSystemInfo).
+    /// Тесты для критических участков FileSystem.
     /// </summary>
     public class FileSystemCriticalTests
     {
         /// <summary>
-        /// Тест RecursiveFileSystemInfo - корректное имя метода (было исправлено с RecursiveFileSysteInfo).
+        /// Рекурсивная синхронная загрузка существующей директории заполняет дочерние элементы.
         /// </summary>
         [Fact]
-        public void RecursiveFileSystemInfo_WithValidPath_WorksCorrectly()
+        public void LoadRecursiveSync_WithValidPath_WorksCorrectly()
         {
-            // Arrange - создаем временную директорию
             var tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             var tempDir = new DirectoryInfo(tempPath);
             tempDir.Create();
 
             try
             {
-                // Создаем поддиректорию и файл
-                var subDir = tempDir.CreateSubdirectory("SubDir");
+                tempDir.CreateSubdirectory("SubDir");
                 var testFile = new FileInfo(Path.Combine(tempPath, "test.txt"));
                 File.WriteAllText(testFile.FullName, "test");
 
-                // Act - используем исправленный метод RecursiveFileSystemInfo
-                var directory = new CFileSystemDirectory(tempDir);
-                directory.RecursiveFileSystemInfo();
+                var directory = new FileSystemDirectory(tempDir);
+                directory.LoadRecursiveSync();
 
-                // Assert - проверяем что метод выполнился без ошибок
                 Assert.True(directory.Entities.Count > 0, "Directory should contain entities");
             }
             finally
             {
-                // Cleanup
                 if (tempDir.Exists)
                 {
                     tempDir.Delete(true);
@@ -44,25 +39,22 @@ namespace Lotus.Core.FileSystem
         }
 
         /// <summary>
-        /// Тест RecursiveFileSystemInfo - корректная обработка пустой директории.
+        /// Рекурсивная синхронная загрузка пустой директории завершается без ошибки.
         /// </summary>
         [Fact]
-        public void RecursiveFileSystemInfo_WithEmptyDirectory_WorksCorrectly()
+        public void LoadRecursiveSync_WithEmptyDirectory_WorksCorrectly()
         {
-            // Arrange
             var tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             var tempDir = new DirectoryInfo(tempPath);
             tempDir.Create();
 
             try
             {
-                // Act
-                var directory = new CFileSystemDirectory(tempDir);
-                directory.RecursiveFileSystemInfo();
+                var directory = new FileSystemDirectory(tempDir);
+                directory.LoadRecursiveSync();
 
-                // Assert
                 Assert.NotNull(directory.Entities);
-                // Пустая директория может содержать 0 элементов или только саму себя
+                Assert.Empty(directory.Entities);
             }
             finally
             {
@@ -74,49 +66,45 @@ namespace Lotus.Core.FileSystem
         }
 
         /// <summary>
-        /// Тест RecursiveFileSystemInfo - корректная обработка несуществующей директории.
+        /// Рекурсивная синхронная загрузка несуществующей директории обрабатывается без исключения.
         /// </summary>
         [Fact]
-        public void RecursiveFileSystemInfo_WithNonExistentDirectory_HandlesGracefully()
+        public void LoadRecursiveSync_WithNonExistentDirectory_HandlesGracefully()
         {
-            // Arrange
             var nonExistentPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             var nonExistentDir = new DirectoryInfo(nonExistentPath);
 
-            // Act & Assert - должно обработать без исключения или выбросить ожидаемое исключение
-            var directory = new CFileSystemDirectory(nonExistentDir);
-            
-            // Метод может выбросить исключение для несуществующей директории, что нормально
-            Assert.Throws<DirectoryNotFoundException>(() =>
-            {
-                directory.RecursiveFileSystemInfo();
-            });
+            var directory = new FileSystemDirectory(nonExistentDir);
+            directory.LoadRecursiveSync();
+
+            Assert.False(directory.Exists);
+            Assert.Empty(directory.Entities);
         }
 
         /// <summary>
-        /// Тест RecursiveFileSystemInfoTwoLevel - корректное имя метода.
+        /// Рекурсивная загрузка двух уровней заполняет дочерние элементы вложенных директорий.
         /// </summary>
         [Fact]
-        public void RecursiveFileSystemInfoTwoLevel_WithValidPath_WorksCorrectly()
+        public void LoadRecursiveSync_WithNestedDirectories_WorksCorrectly()
         {
-            // Arrange
             var tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             var tempDir = new DirectoryInfo(tempPath);
             tempDir.Create();
 
             try
             {
-                // Создаем структуру директорий
                 var subDir1 = tempDir.CreateSubdirectory("Level1");
                 var subDir2 = subDir1.CreateSubdirectory("Level2");
                 File.WriteAllText(Path.Combine(subDir2.FullName, "test.txt"), "test");
 
-                // Act
-                var directory = new CFileSystemDirectory(tempDir);
-                directory.RecursiveFileSystemInfoTwoLevel();
+                var directory = new FileSystemDirectory(tempDir);
+                directory.LoadRecursiveSync();
 
-                // Assert
                 Assert.True(directory.Entities.Count > 0, "Directory should contain entities");
+                var level1 = Assert.IsType<FileSystemDirectory>(directory.Entities[0]);
+                Assert.True(level1.Entities.Count > 0, "First nested directory should be loaded");
+                var level2 = Assert.IsType<FileSystemDirectory>(level1.Entities[0]);
+                Assert.True(level2.Entities.Count > 0, "Second nested directory should be loaded");
             }
             finally
             {

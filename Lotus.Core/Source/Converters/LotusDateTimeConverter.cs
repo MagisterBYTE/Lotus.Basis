@@ -30,6 +30,65 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Попытка преобразования объекта в значение даты-времени.
+        /// </summary>
+        /// <param name="value">Объект.</param>
+        /// <param name="result">Значение даты-времени.</param>
+        /// <returns>Статус успешности преобразования.</returns>
+        public static bool TryToDateTime(object? value, out DateTime result)
+        {
+            if (value == null)
+            {
+                result = default;
+                return false;
+            }
+
+            if (value is DateTime dateTimeValue)
+            {
+                result = dateTimeValue;
+                return true;
+            }
+
+            if (value is DateTimeOffset dtoValue)
+            {
+                result = dtoValue.DateTime;
+                return true;
+            }
+
+            if (value is int intValue)
+            {
+                result = FromTimestamp(intValue);
+                return true;
+            }
+
+            if (value is long longValue)
+            {
+                result = FromTimestamp(longValue);
+                return true;
+            }
+
+            if (value is float floatValue)
+            {
+                result = FromTimestamp(floatValue);
+                return true;
+            }
+
+            if (value is double doubleValue)
+            {
+                result = FromTimestamp(doubleValue);
+                return true;
+            }
+
+            if (value is string stringValue)
+            {
+                return TryParse(stringValue, out result);
+            }
+
+            result = default;
+            return false;
+        }
+
+        /// <summary>
         /// Преобразование в текст который можно сконвертировать в тип дата-время.
         /// </summary>
         /// <param name="text">Текст.</param>

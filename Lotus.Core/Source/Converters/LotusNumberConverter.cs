@@ -473,6 +473,101 @@ namespace Lotus.Core
             var written = ExtractRealChars(text.AsSpan(), buffer);
             return double.TryParse(buffer[..written], RealNumberStyles, CultureInfo.InvariantCulture, out result);
         }
+
+        /// <summary>
+        /// Попытка преобразования объекта в вещественное значение двойной точности.
+        /// </summary>
+        /// <param name="value">Объект.</param>
+        /// <param name="result">Вещественное значение двойной точности.</param>
+        /// <returns>Статус успешности преобразования.</returns>
+        public static bool TryToDouble(object? value, out double result)
+        {
+            if (value == null)
+            {
+                result = 0;
+                return false;
+            }
+
+            if (value is double doubleValue)
+            {
+                result = doubleValue;
+                return true;
+            }
+
+            if (value is int intValue)
+            {
+                result = intValue;
+                return true;
+            }
+
+            if (value is long longValue)
+            {
+                result = longValue;
+                return true;
+            }
+
+            if (value is float floatValue)
+            {
+                result = floatValue;
+                return true;
+            }
+
+            if (value is decimal decimalValue)
+            {
+                result = (double)decimalValue;
+                return true;
+            }
+
+            if (value is byte byteValue)
+            {
+                result = byteValue;
+                return true;
+            }
+
+            if (value is sbyte sbyteValue)
+            {
+                result = sbyteValue;
+                return true;
+            }
+
+            if (value is short shortValue)
+            {
+                result = shortValue;
+                return true;
+            }
+
+            if (value is ushort ushortValue)
+            {
+                result = ushortValue;
+                return true;
+            }
+
+            if (value is uint uintValue)
+            {
+                result = uintValue;
+                return true;
+            }
+
+            if (value is ulong ulongValue)
+            {
+                result = ulongValue;
+                return true;
+            }
+
+            if (value is bool boolValue)
+            {
+                result = boolValue ? 1d : 0d;
+                return true;
+            }
+
+            if (value is string stringValue)
+            {
+                return TryParseDouble(stringValue, out result);
+            }
+
+            result = 0;
+            return false;
+        }
         #endregion
 
         #region Decimal

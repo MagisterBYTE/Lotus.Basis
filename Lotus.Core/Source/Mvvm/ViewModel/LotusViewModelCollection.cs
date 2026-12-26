@@ -1463,6 +1463,30 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Генерация события изменения индекса выбранного элемента.
+        /// </summary>
+        protected virtual void RaiseSelectedIndexChanged()
+        {
+            OnSelectedIndexChanged?.Invoke(_selectedIndex);
+        }
+
+        /// <summary>
+        /// Генерация события изменения текущего выбранного элемента.
+        /// </summary>
+        protected virtual void RaiseCurrentItemChanged()
+        {
+            OnCurrentItemChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Генерация события изменения состава выделенных элементов.
+        /// </summary>
+        protected virtual void RaiseSelectionChanged()
+        {
+            OnSelectionChanged?.Invoke();
+        }
+
+        /// <summary>
         /// Сброс выделения списка.
         /// </summary>
         public void Unselect()

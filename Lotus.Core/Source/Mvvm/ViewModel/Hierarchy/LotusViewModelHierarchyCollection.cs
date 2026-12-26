@@ -80,7 +80,7 @@ namespace Lotus.Core
     public class CollectionViewModelHierarchy<TViewModelHierarchy, TModel> : CollectionViewModel<TViewModelHierarchy, TModel>,
         ILotusCollectionViewModelHierarchy,
         ILotusMementoOriginator<TreeNodeSnapshotHierarchy<TModel>>
-        where TViewModelHierarchy : ILotusViewModelHierarchy
+        where TViewModelHierarchy : class, ILotusViewModelHierarchy
         where TModel : class
     {
         #region Const
@@ -200,10 +200,116 @@ namespace Lotus.Core
         {
             return (TViewModelHierarchy)(ILotusViewModelHierarchy)ViewModelHierarchy<TModel>.BuildFilter(model, parent, filter, owner);
         }
-        #endregion
 
-        #region Fields
-        protected TViewModelHierarchy? _selectionAnchor;
+        /// <summary>
+        /// Сборка списка элементов ViewModel из списка узлов иерархии.
+        /// </summary>
+        /// <param name="items">Список узлов иерархии.</param>
+        /// <param name="all">Список элементов ViewModel.</param>
+        /// <param name="byModel">Словарь элементов ViewModel по модели.</param>
+        private static void CollectViewModels(
+            IList items,
+            List<TViewModelHierarchy> all,
+            Dictionary<TModel, TViewModelHierarchy> byModel)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                all.Add(item);
+                if (item.Model is TModel model && !byModel.ContainsKey(model))
+                {
+                    byModel[model] = item;
+                }
+
+                if (item.IViewModels.Count > 0)
+                {
+                    CollectViewModels(item.IViewModels, all, byModel);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Очистка дочерних элементов ViewModel.
+        /// </summary>
+        /// <param name="node">Узел иерархии.</param>
+        private static void ClearViewModelChildren(ILotusViewModelHierarchy node)
+        {
+            var children = node.IViewModels;
+            for (var i = children.Count - 1; i >= 0; i--)
+            {
+                children.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
+        /// Сортировка элементов ViewModel по порядковому индексу.
+        /// </summary>
+        /// <param name="items">Список элементов ViewModel.</param>
+        private static void SortByOrder(List<(int OrderIndex, TViewModelHierarchy ViewItem)> items)
+        {
+            items.Sort(static (left, right) => left.OrderIndex.CompareTo(right.OrderIndex));
+        }
+
+        /// <summary>
+        /// Проверка наличия элемента ViewModel в списке рекурсивно.
+        /// </summary>
+        /// <param name="items">Список элементов ViewModel.</param>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        /// <returns>Статус наличия.</returns>
+        private static bool ContainsViewModelRecursive(IList items, TViewModelHierarchy viewModel)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                if (ReferenceEquals(item, viewModel) || ContainsViewModelRecursive(item.IViewModels, viewModel))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Установка или сброс подписок на модели узлов иерархии.
+        /// </summary>
+        /// <param name="items">Список элементов ViewModel.</param>
+        /// <param name="subscribe">Флаг подписки.</param>
+        private static void SetHierarchyModelSubscriptions(IList items, bool subscribe)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i] is not TViewModelHierarchy item)
+                {
+                    continue;
+                }
+
+                if (item is ViewModelHierarchy<TModel> typedItem)
+                {
+                    if (subscribe)
+                    {
+                        typedItem.SetModel();
+                    }
+                    else
+                    {
+                        typedItem.UnsetModel();
+                    }
+                }
+
+                if (item.IViewModels.Count > 0)
+                {
+                    SetHierarchyModelSubscriptions(item.IViewModels, subscribe);
+                }
+            }
+        }
         #endregion
 
         #region Properties
@@ -217,8 +323,8 @@ namespace Lotus.Core
         /// </summary>
         public TViewModelHierarchy? SelectionAnchor
         {
-            get => _selectionAnchor;
-            set => _selectionAnchor = value;
+            get => _selectionAnchorViewModel;
+            set => _selectionAnchorViewModel = value;
         }
         #endregion
 
@@ -281,6 +387,9 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка, является ли <paramref name="candidate"/> потомком <paramref name="potentialAncestor"/>.
         /// </summary>
+        /// <param name="candidate">Элемент ViewModel.</param>
+        /// <param name="potentialAncestor">Родительский элемент ViewModel.</param>
+        /// <returns>Статус потомка.</returns>
         protected static bool IsDescendantOf(ILotusViewModelHierarchy candidate, ILotusViewModelHierarchy potentialAncestor)
         {
             var current = candidate.IParent;
@@ -345,12 +454,12 @@ namespace Lotus.Core
         /// <returns>Список верхнеуровневых выделенных узлов.</returns>
         public List<TViewModelHierarchy> GetTopLevelSelectedNodes()
         {
-            if (_selectedItems.Count == 0)
+            if (_selectedViewModels.Count == 0)
             {
                 return [];
             }
 
-            var topLevel = _selectedItems.Cast<ILotusViewModelHierarchy>().FilterTopLevelNodes();
+            var topLevel = _selectedViewModels.Cast<ILotusViewModelHierarchy>().FilterTopLevelNodes();
             var result = new List<TViewModelHierarchy>(topLevel.Count);
             for (var i = 0; i < topLevel.Count; i++)
             {
@@ -369,85 +478,72 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void SyncPrimarySelectionState()
         {
-            var lastSelected = _selectedItems.Count > 0
-                ? _selectedItems[_selectedItems.Count - 1]
+            var lastSelected = _selectedViewModels.Count > 0
+                ? _selectedViewModels[_selectedViewModels.Count - 1]
                 : default;
 
             if (!ReferenceEquals(_selectedViewModel, lastSelected))
             {
-                _selectedViewModel = lastSelected;
-                NotifyPropertyChanged(PropertyArgsSelectedViewModel);
+                SelectedViewModel = lastSelected;
             }
 
-            var rootIndex = -1;
-            if (lastSelected != null)
-            {
-                rootIndex = IndexOf(lastSelected);
-                if (rootIndex == -1)
-                {
-                    var current = lastSelected.IParent;
-                    while (current?.IParent != null)
-                    {
-                        current = current.IParent;
-                    }
-
-                    if (current is TViewModelHierarchy rootVm)
-                    {
-                        rootIndex = IndexOf(rootVm);
-                    }
-                }
-            }
-
+            var rootIndex = GetRootIndex(lastSelected);
             if (_selectedIndex != rootIndex)
             {
                 _prevSelectedIndex = _selectedIndex;
                 _selectedIndex = rootIndex;
-                NotifyPropertyChanged(PropertyArgsSelectedIndex);
+                RaiseSelectedIndexChanged();
             }
+
+            NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+            RaiseCurrentItemChanged();
+            RaiseSelectionChanged();
         }
 
         /// <summary>
-        /// Обработка уведомления об изменении свойства дочернего или корневого узла иерархии.
+        /// Синхронизация состояния выделения коллекции при прямом изменении <see cref="ILotusViewModel.IsSelected"/> у узла иерархии.
         /// </summary>
-        public override void OnNotifyUpdated(ILotusOwnedObject ownedObject, object? data, string dataName)
+        /// <param name="viewModel">Изменённый элемент ViewModel.</param>
+        /// <param name="isSelected">Новое состояние выбора.</param>
+        protected override void SyncSelectionFromViewModel(TViewModelHierarchy viewModel, bool isSelected)
         {
-            if (dataName == nameof(ILotusViewModel.IsSelected) && ownedObject is TViewModelHierarchy hierarchyItem)
+            _isUpdatingSelection = true;
+            try
             {
-                var isSelected = data is bool b && b;
                 if (isSelected)
                 {
-                    if (!IsMultiSelect)
+                    if (!_isMultiSelected)
                     {
-                        UnsetAllSelectedSilent(hierarchyItem);
-                        _selectedItems.Clear();
+                        UnsetAllSelectedSilent(viewModel);
+                        ClearSelectedHierarchyItems();
                     }
 
-                    if (!_selectedItems.Contains(hierarchyItem))
-                    {
-                        _selectedItems.Add(hierarchyItem);
-                    }
-
-                    _selectionAnchor = hierarchyItem;
+                    AddSelectedHierarchyItem(viewModel);
+                    _selectionAnchorViewModel = viewModel;
                 }
                 else
                 {
-                    _selectedItems.Remove(hierarchyItem);
-                    if (ReferenceEquals(_selectionAnchor, hierarchyItem))
+                    RemoveSelectedHierarchyItem(viewModel);
+                    if (ReferenceEquals(_selectionAnchorViewModel, viewModel))
                     {
-                        _selectionAnchor = _selectedItems.Count > 0 ? _selectedItems[_selectedItems.Count - 1] : default;
+                        _selectionAnchorViewModel = _selectedViewModels.Count > 0
+                            ? _selectedViewModels[_selectedViewModels.Count - 1]
+                            : default;
                     }
                 }
 
                 SyncPrimarySelectionState();
-                return;
             }
-
-            base.OnNotifyUpdated(ownedObject, data, dataName);
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
         }
 
         /// <summary>
         /// Снятие выделения со всех узлов дерева без повторных уведомлений владельца.
         /// </summary>
+        /// <param name="exclude">Исключаемый элемент.</param>
         protected void UnsetAllSelectedSilent(ILotusViewModelHierarchy? exclude)
         {
             var stack = new Stack<ILotusViewModelHierarchy>();
@@ -466,14 +562,7 @@ namespace Lotus.Core
                 var current = stack.Pop();
                 if (!ReferenceEquals(current, exclude) && current.IsSelected)
                 {
-                    if (current is ViewModelHierarchy<TModel> typedVm)
-                    {
-                        typedVm.SetSelectedSilent(false);
-                    }
-                    else
-                    {
-                        current.IsSelected = false;
-                    }
+                    current.SetSelectedSilent(false, _isEnabledUnselectingItem);
                 }
 
                 var children = current.IViewModels;
@@ -488,8 +577,86 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Внутреннее снятие выделения со всех узлов иерархии, кроме исключаемого.
+        /// </summary>
+        /// <param name="exclude">Исключаемый элемент.</param>
+        protected override void UnsetAllSelectedInternal(TViewModelHierarchy? exclude)
+        {
+            UnsetAllSelectedSilent(exclude);
+        }
+
+        /// <summary>
+        /// Добавление узла иерархии в списки выделенных ViewModel и моделей.
+        /// </summary>
+        /// <param name="item">Выделяемый узел.</param>
+        protected void AddSelectedHierarchyItem(TViewModelHierarchy item)
+        {
+            if (_selectedViewModels.Contains(item))
+            {
+                return;
+            }
+
+            _selectedViewModels.Add(item);
+            if (item.Model is TModel model && !_selectedItems.Contains(model))
+            {
+                _selectedItems.Add(model);
+            }
+        }
+
+        /// <summary>
+        /// Удаление узла иерархии из списков выделенных ViewModel и моделей.
+        /// </summary>
+        /// <param name="item">Узел, с которого снимается выделение.</param>
+        protected void RemoveSelectedHierarchyItem(TViewModelHierarchy item)
+        {
+            _selectedViewModels.Remove(item);
+            if (item.Model is TModel model)
+            {
+                _selectedItems.Remove(model);
+            }
+        }
+
+        /// <summary>
+        /// Очистка списков выделенных ViewModel и моделей иерархии.
+        /// </summary>
+        protected void ClearSelectedHierarchyItems()
+        {
+            _selectedViewModels.Clear();
+            _selectedItems.Clear();
+        }
+
+        /// <summary>
+        /// Получение индекса корневого узла, которому принадлежит указанный элемент иерархии.
+        /// </summary>
+        /// <param name="viewModel">Узел иерархии.</param>
+        /// <returns>Индекс корневого узла или <c>-1</c>.</returns>
+        protected int GetRootIndex(TViewModelHierarchy? viewModel)
+        {
+            if (viewModel == null)
+            {
+                return -1;
+            }
+
+            var rootIndex = IndexOf(viewModel);
+            if (rootIndex >= 0)
+            {
+                return rootIndex;
+            }
+
+            var current = viewModel.IParent;
+            while (current?.IParent != null)
+            {
+                current = current.IParent;
+            }
+
+            return current is TViewModelHierarchy rootVm ? IndexOf(rootVm) : -1;
+        }
+
+        /// <summary>
         /// Рекурсивное обновление уровня вложенности <see cref="ILotusViewModelHierarchy.Level"/> и владельца <see cref="ILotusOwnedObject.IOwner"/>.
         /// </summary>
+        /// <param name="node">Узел иерархии.</param>
+        /// <param name="level">Уровень вложенности.</param>
         protected void UpdateSubtreeLevels(ILotusViewModelHierarchy node, int level)
         {
             node.Level = level;
@@ -509,6 +676,8 @@ namespace Lotus.Core
         /// <summary>
         /// Получение редактируемого списка дочерних моделей для указанного родительского узла (или корня коллекции).
         /// </summary>
+        /// <param name="parent">Родительский элемент ViewModel.</param>
+        /// <returns>Редактируемый список дочерних моделей.</returns>
         protected virtual IList? GetChildModelList(ILotusViewModelHierarchy? parent)
         {
             if (parent == null)
@@ -532,6 +701,9 @@ namespace Lotus.Core
         /// <summary>
         /// Синхронизация метаданных узла дерева при перемещении или вставке.
         /// </summary>
+        /// <param name="childModel">Модель дочернего узла.</param>
+        /// <param name="newParent">Новый родительский элемент ViewModel.</param>
+        /// <param name="siblingModels">Список соседних моделей.</param>
         protected virtual void SyncTreeNodeLinks(object? childModel, ILotusViewModelHierarchy? newParent, IList? siblingModels)
         {
             if (childModel is not ILotusTreeNode childTreeNode)
@@ -576,6 +748,11 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка валидности отдельного узла для перемещения или копирования в <paramref name="target"/>.
         /// </summary>
+        /// <param name="source">Источник.</param>
+        /// <param name="target">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <returns>Статус валидности.</returns>
         protected virtual bool CanMoveSingleNode(
             ILotusViewModelHierarchy source,
             ILotusViewModelHierarchy target,
@@ -610,6 +787,12 @@ namespace Lotus.Core
         /// <summary>
         /// Фильтрация верхнеуровневых узлов и отбор валидных кандидатов с учётом политики <paramref name="allowPartial"/>.
         /// </summary>
+        /// <param name="sources">Список источников.</param>
+        /// <param name="target">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <param name="allowPartial">Политика частичного переноса.</param>
+        /// <returns>Список валидных узлов.</returns>
         private List<ILotusViewModelHierarchy> PrepareMovableNodes(
             IReadOnlyList<ILotusViewModelHierarchy>? sources,
             ILotusViewModelHierarchy? target,
@@ -660,24 +843,32 @@ namespace Lotus.Core
             {
                 if (!cumulative)
                 {
-                    ClearSelection();
+                    Unselect();
                 }
                 return;
             }
 
-            if (!IsMultiSelect || !cumulative)
+            if (!IsMultiSelected || !cumulative)
             {
-                UnsetAllSelectedSilent(node);
-                _selectedItems.Clear();
-
-                node.IsSelected = true;
-                if (node.IsSelected && !_selectedItems.Contains(node))
+                _isUpdatingSelection = true;
+                try
                 {
-                    _selectedItems.Add(node);
-                }
+                    UnsetAllSelectedSilent(node);
+                    ClearSelectedHierarchyItems();
 
-                _selectionAnchor = node;
-                SyncPrimarySelectionState();
+                    node.SetSelectedSilent(true, true);
+                    if (node.IsSelected)
+                    {
+                        AddSelectedHierarchyItem(node);
+                    }
+
+                    _selectionAnchorViewModel = node;
+                    SyncPrimarySelectionState();
+                }
+                finally
+                {
+                    _isUpdatingSelection = false;
+                }
                 return;
             }
 
@@ -701,7 +892,7 @@ namespace Lotus.Core
         {
             ArgumentNullException.ThrowIfNull(targetNode);
 
-            if (!IsMultiSelect)
+            if (!IsMultiSelected)
             {
                 SelectNode(targetNode, cumulative: false);
                 return;
@@ -715,7 +906,7 @@ namespace Lotus.Core
                 return;
             }
 
-            var anchor = _selectionAnchor ?? _selectedViewModel;
+            var anchor = _selectionAnchorViewModel ?? _selectedViewModel;
             var anchorIndex = anchor != null ? visibleNodes.IndexOf(anchor) : -1;
             if (anchorIndex < 0)
             {
@@ -726,41 +917,41 @@ namespace Lotus.Core
             var start = Math.Min(anchorIndex, targetIndex);
             var end = Math.Max(anchorIndex, targetIndex);
 
-            if (!cumulative)
+            _isUpdatingSelection = true;
+            try
             {
-                UnsetAllSelectedSilent(null);
-                _selectedItems.Clear();
-            }
+                if (!cumulative)
+                {
+                    UnsetAllSelectedSilent(null);
+                    ClearSelectedHierarchyItems();
+                }
 
-            for (var i = start; i <= end; i++)
+                for (var i = start; i <= end; i++)
+                {
+                    var item = visibleNodes[i];
+                    if (!item.CanSelect())
+                    {
+                        continue;
+                    }
+
+                    item.SetSelectedSilent(true, true);
+                    if (item.IsSelected)
+                    {
+                        AddSelectedHierarchyItem(item);
+                    }
+                }
+
+                if (_selectionAnchorViewModel == null)
+                {
+                    _selectionAnchorViewModel = anchor;
+                }
+
+                SyncPrimarySelectionState();
+            }
+            finally
             {
-                var item = visibleNodes[i];
-                if (!item.CanSelect())
-                {
-                    continue;
-                }
-
-                if (item is ViewModelHierarchy<TModel> typedVm)
-                {
-                    typedVm.SetSelectedSilent(true);
-                }
-                else
-                {
-                    item.IsSelected = true;
-                }
-
-                if (item.IsSelected && !_selectedItems.Contains(item))
-                {
-                    _selectedItems.Add(item);
-                }
+                _isUpdatingSelection = false;
             }
-
-            if (_selectionAnchor == null)
-            {
-                _selectionAnchor = anchor;
-            }
-
-            SyncPrimarySelectionState();
         }
 
         /// <summary>
@@ -768,56 +959,91 @@ namespace Lotus.Core
         /// </summary>
         public override void SelectAll()
         {
-            if (!IsMultiSelect)
+            if (!IsMultiSelected)
             {
                 base.SelectAll();
                 return;
             }
 
             var visibleNodes = GetVisibleNodes();
-            UnsetAllSelectedSilent(null);
-            _selectedItems.Clear();
-
-            for (var i = 0; i < visibleNodes.Count; i++)
+            _isUpdatingSelection = true;
+            try
             {
-                var item = visibleNodes[i];
-                if (!item.CanSelect())
+                UnsetAllSelectedSilent(null);
+                ClearSelectedHierarchyItems();
+
+                for (var i = 0; i < visibleNodes.Count; i++)
                 {
-                    continue;
+                    var item = visibleNodes[i];
+                    if (!item.CanSelect())
+                    {
+                        continue;
+                    }
+
+                    item.SetSelectedSilent(true, true);
+                    if (item.IsSelected)
+                    {
+                        AddSelectedHierarchyItem(item);
+                    }
                 }
 
-                if (item is ViewModelHierarchy<TModel> typedVm)
+                if (_selectedViewModels.Count > 0 && _selectionAnchorViewModel == null)
                 {
-                    typedVm.SetSelectedSilent(true);
-                }
-                else
-                {
-                    item.IsSelected = true;
+                    _selectionAnchorViewModel = _selectedViewModels[0];
                 }
 
-                if (item.IsSelected && !_selectedItems.Contains(item))
-                {
-                    _selectedItems.Add(item);
-                }
+                SyncPrimarySelectionState();
             }
-
-            if (_selectedItems.Count > 0 && _selectionAnchor == null)
+            finally
             {
-                _selectionAnchor = _selectedItems[0];
+                _isUpdatingSelection = false;
             }
-
-            SyncPrimarySelectionState();
         }
 
         /// <summary>
-        /// Полная очистка выделения во всей иерархии.
+        /// Выбор одного элемента ViewModel (со сбросом выделения остальных элементов).
         /// </summary>
-        public override void ClearSelection()
+        /// <param name="viewModel">Выбираемый элемент ViewModel.</param>
+        public override void SelectSingle(ILotusViewModel? viewModel)
         {
-            UnsetAllSelectedSilent(null);
-            _selectedItems.Clear();
-            _selectionAnchor = default;
-            SyncPrimarySelectionState();
+            if (viewModel == null)
+            {
+                Unselect();
+                return;
+            }
+
+            if (viewModel is TViewModelHierarchy typed)
+            {
+                SelectNode(typed, cumulative: false);
+            }
+        }
+
+        /// <summary>
+        /// Переключение статуса выделения элемента ViewModel (накопительный выбор / Ctrl+Click).
+        /// </summary>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        public override void ToggleSelection(ILotusViewModel viewModel)
+        {
+            if (viewModel is TViewModelHierarchy typed)
+            {
+                SelectNode(typed, cumulative: IsMultiSelected);
+            }
+        }
+
+        /// <summary>
+        /// Выделение диапазона видимых узлов от якорного до указанного элемента (Shift+Click).
+        /// </summary>
+        /// <param name="targetViewModel">Конечный элемент диапазона.</param>
+        /// <param name="keepExisting">Сохранять ли ранее выделенные элементы вне диапазона.</param>
+        public override void SelectRange(ILotusViewModel targetViewModel, bool keepExisting = false)
+        {
+            if (targetViewModel is TViewModelHierarchy typed)
+            {
+                SelectRangeNodes(typed, keepExisting);
+                return;
+            }
+
+            base.SelectRange(targetViewModel, keepExisting);
         }
         #endregion
 
@@ -825,6 +1051,8 @@ namespace Lotus.Core
         /// <summary>
         /// Создание конкретной ViewModel для указанной модели.
         /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <returns>Элемент ViewModel.</returns>
         public override ILotusViewModel CreateViewModel(object model)
         {
             return CreateViewModelHierarchy(model, null);
@@ -846,8 +1074,8 @@ namespace Lotus.Core
             Clear();
             _selectedIndex = -1;
             _prevSelectedIndex = -1;
-            _selectedItems.Clear();
-            _selectionAnchor = default;
+            ClearSelectedHierarchyItems();
+            _selectionAnchorViewModel = default;
             SelectedViewModel = default;
 
             if (_source is TModel data)
@@ -885,28 +1113,38 @@ namespace Lotus.Core
         /// <summary>
         /// Выключение выбора всех элементов ViewModel кроме исключаемого.
         /// </summary>
+        /// <param name="exclude">Исключаемый элемент.</param>
         public override void UnsetAllSelected(ILotusViewModel? exclude)
         {
             var excludeHierarchy = exclude as ILotusViewModelHierarchy;
-            UnsetAllSelectedSilent(excludeHierarchy);
-
-            _selectedItems.Clear();
-            if (exclude is TViewModelHierarchy typed && typed.IsSelected)
+            _isUpdatingSelection = true;
+            try
             {
-                _selectedItems.Add(typed);
-                _selectionAnchor = typed;
-            }
-            else
-            {
-                _selectionAnchor = default;
-            }
+                UnsetAllSelectedSilent(excludeHierarchy);
+                ClearSelectedHierarchyItems();
+                if (exclude is TViewModelHierarchy typed && typed.IsSelected)
+                {
+                    AddSelectedHierarchyItem(typed);
+                    _selectionAnchorViewModel = typed;
+                }
+                else
+                {
+                    _selectionAnchorViewModel = default;
+                }
 
-            SyncPrimarySelectionState();
+                SyncPrimarySelectionState();
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
         }
 
         /// <summary>
         /// Выключение презентации всех элементов ViewModel кроме исключаемого.
         /// </summary>
+        /// <param name="exclude">Исключаемый элемент.</param>
+        /// <param name="parameters">Параметры контекста исключения.</param>
         public override void UnsetAllPresent(ILotusViewModel? exclude, CParameters? parameters = null)
         {
             var excludeHierarchy = exclude as ILotusViewModelHierarchy;
@@ -936,6 +1174,9 @@ namespace Lotus.Core
         /// <summary>
         /// Создание конкретной ViewModel для указанной модели.
         /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <param name="parent">Родительский элемент ViewModel.</param>
+        /// <returns>Элемент ViewModel.</returns>
         public virtual ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent)
         {
             if (model is TModel typedModel)
@@ -971,6 +1212,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение количества выделенных элементов ViewModel, включая дочерние.
         /// </summary>
+        /// <returns>Количество выделенных элементов ViewModel, включая дочерние.</returns>
         public virtual int GetCountChecked()
         {
             var count = 0;
@@ -988,6 +1230,7 @@ namespace Lotus.Core
         /// <summary>
         /// Посещение каждого элемента ViewModel с указанным предикатом.
         /// </summary>
+        /// <param name="match">Предикат.</param>
         public virtual void Visit(Predicate<ILotusViewModelHierarchy> match)
         {
             for (var i = 0; i < _count; ++i)
@@ -999,6 +1242,8 @@ namespace Lotus.Core
         /// <summary>
         /// Обработчик события завершения перетаскивания одного или нескольких узлов из <see cref="TreeViewNodeDragEventArgs"/>.
         /// </summary>
+        /// <param name="sender">Источник события.</param>
+        /// <param name="args">Аргументы события.</param>
         public void OnNodeDropped(object? sender, TreeViewNodeDragEventArgs args)
         {
             MoveNodes(args.Sources, args.Target, args.Position, args.IsCopy, args.AllowPartial);
@@ -1007,6 +1252,12 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка возможности перемещения или копирования группы элементов ViewModel.
         /// </summary>
+        /// <param name="sources">Список источников.</param>
+        /// <param name="target">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <param name="allowPartial">Политика частичного переноса.</param>
+        /// <returns>Статус возможности перемещения.</returns>
         public virtual bool CanMoveNodes(
             IReadOnlyList<ILotusViewModelHierarchy> sources,
             ILotusViewModelHierarchy? target,
@@ -1020,6 +1271,11 @@ namespace Lotus.Core
         /// <summary>
         /// Перемещение или копирование одного узла в иерархии.
         /// </summary>
+        /// <param name="source">Источник.</param>
+        /// <param name="target">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <returns>Статус перемещения.</returns>
         public virtual bool MoveNode(
             ILotusViewModelHierarchy source,
             ILotusViewModelHierarchy? target,
@@ -1037,6 +1293,12 @@ namespace Lotus.Core
         /// <summary>
         /// Перемещение или копирование группы узлов в иерархии.
         /// </summary>
+        /// <param name="sources">Список источников.</param>
+        /// <param name="target">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <param name="allowPartial">Политика частичного переноса.</param>
+        /// <returns>Количество успешно перемещённых или скопированных верхнеуровневых узлов.</returns>
         public virtual int MoveNodes(
             IReadOnlyList<ILotusViewModelHierarchy> sources,
             ILotusViewModelHierarchy? target,
@@ -1233,6 +1495,11 @@ namespace Lotus.Core
         /// <summary>
         /// Перемещение одного узла с автоматической записью в историю MementoManager.
         /// </summary>
+        /// <param name="sourceNode">Источник.</param>
+        /// <param name="targetNode">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <returns>Статус перемещения.</returns>
         public virtual bool MoveNodeWithHistory(
             ILotusViewModelHierarchy sourceNode,
             ILotusViewModelHierarchy? targetNode,
@@ -1250,6 +1517,12 @@ namespace Lotus.Core
         /// <summary>
         /// Групповое перемещение нескольких узлов как единое атомарное действие в истории <see cref="MementoManager"/>.
         /// </summary>
+        /// <param name="sourceNodes">Список источников.</param>
+        /// <param name="targetNode">Целевой элемент.</param>
+        /// <param name="position">Положение.</param>
+        /// <param name="isCopy">Флаг копирования.</param>
+        /// <param name="allowPartial">Политика частичного переноса.</param>
+        /// <returns>Количество успешно перемещённых или скопированных верхнеуровневых узлов.</returns>
         public virtual int MoveNodesBatchWithHistory(
             IReadOnlyList<ILotusViewModelHierarchy> sourceNodes,
             ILotusViewModelHierarchy? targetNode,
@@ -1287,6 +1560,8 @@ namespace Lotus.Core
         /// <summary>
         /// Захват текущего состояния дерева (порядок узлов и связи родитель-потомок).
         /// </summary>
+        /// <param name="stateName">Имя состояния.</param>
+        /// <returns>Снимок иерархии.</returns>
         public TreeNodeSnapshotHierarchy<TModel> GetMemento(string stateName)
         {
             var snapshots = new List<TreeNodeSnapshotModel<TModel>>();
@@ -1297,6 +1572,8 @@ namespace Lotus.Core
         /// <summary>
         /// Восстановление структуры дерева из снимка с пересчетом <see cref="ILotusViewModelHierarchy.IParent"/> и <see cref="ILotusViewModelHierarchy.Level"/>.
         /// </summary>
+        /// <param name="memento">Снимок иерархии.</param>
+        /// <param name="stateName">Имя состояния.</param>
         public void SetMemento(TreeNodeSnapshotHierarchy<TModel> memento, string stateName)
         {
             if (memento == null)
@@ -1326,6 +1603,8 @@ namespace Lotus.Core
         /// <summary>
         /// Получение модели узла иерархии.
         /// </summary>
+        /// <param name="item">Элемент ViewModel.</param>
+        /// <returns>Модель узла иерархии.</returns>
         protected virtual TModel? GetHierarchyNodeModel(ILotusViewModelHierarchy item)
         {
             return item.Model as TModel;
@@ -1334,6 +1613,8 @@ namespace Lotus.Core
         /// <summary>
         /// Получение идентификатора узла для снимка иерархии.
         /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <returns>Идентификатор узла иерархии.</returns>
         protected virtual object GetHierarchyNodeId(TModel model)
         {
             return model switch
@@ -1345,6 +1626,12 @@ namespace Lotus.Core
             };
         }
 
+        /// <summary>
+        /// Захват узлов иерархии рекурсивно.
+        /// </summary>
+        /// <param name="items">Список элементов ViewModel.</param>
+        /// <param name="parentId">Идентификатор родительского узла.</param>
+        /// <param name="result">Список снимков узлов.</param>
         private void CaptureNodesRecursive(
             IList items,
             object? parentId,
@@ -1374,6 +1661,10 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Восстановление структуры иерархии из снимка.
+        /// </summary>
+        /// <param name="memento">Снимок иерархии.</param>
         private void RebuildHierarchyFromSnapshot(TreeNodeSnapshotHierarchy<TModel> memento)
         {
             var existingViewModels = new List<TViewModelHierarchy>();
@@ -1490,17 +1781,18 @@ namespace Lotus.Core
                     }
                 }
 
-                for (var i = _selectedItems.Count - 1; i >= 0; i--)
+                for (var i = _selectedViewModels.Count - 1; i >= 0; i--)
                 {
-                    if (!ContainsViewModelRecursive(this, _selectedItems[i]))
+                    var selected = _selectedViewModels[i];
+                    if (!ContainsViewModelRecursive(this, selected))
                     {
-                        _selectedItems.RemoveAt(i);
+                        RemoveSelectedHierarchyItem(selected);
                     }
                 }
 
-                if (_selectionAnchor != null && !ContainsViewModelRecursive(this, _selectionAnchor))
+                if (_selectionAnchorViewModel != null && !ContainsViewModelRecursive(this, _selectionAnchorViewModel))
                 {
-                    _selectionAnchor = default;
+                    _selectionAnchorViewModel = default;
                 }
 
                 SyncPrimarySelectionState();
@@ -1513,6 +1805,12 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Получение или создание элемента ViewModel для модели.
+        /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <param name="existingByModel">Словарь существующих элементов ViewModel по модели.</param>
+        /// <returns>Элемент ViewModel.</returns>
         private TViewModelHierarchy GetOrCreateViewItem(
             TModel model,
             Dictionary<TModel, TViewModelHierarchy> existingByModel)
@@ -1538,91 +1836,9 @@ namespace Lotus.Core
             return viewItem;
         }
 
-        private static void CollectViewModels(
-            IList items,
-            List<TViewModelHierarchy> all,
-            Dictionary<TModel, TViewModelHierarchy> byModel)
-        {
-            for (var i = 0; i < items.Count; i++)
-            {
-                if (items[i] is not TViewModelHierarchy item)
-                {
-                    continue;
-                }
-
-                all.Add(item);
-                if (item.Model is TModel model && !byModel.ContainsKey(model))
-                {
-                    byModel[model] = item;
-                }
-
-                if (item.IViewModels.Count > 0)
-                {
-                    CollectViewModels(item.IViewModels, all, byModel);
-                }
-            }
-        }
-
-        private static void ClearViewModelChildren(ILotusViewModelHierarchy node)
-        {
-            var children = node.IViewModels;
-            for (var i = children.Count - 1; i >= 0; i--)
-            {
-                children.RemoveAt(i);
-            }
-        }
-
-        private static void SortByOrder(List<(int OrderIndex, TViewModelHierarchy ViewItem)> items)
-        {
-            items.Sort(static (left, right) => left.OrderIndex.CompareTo(right.OrderIndex));
-        }
-
-        private static bool ContainsViewModelRecursive(IList items, TViewModelHierarchy viewModel)
-        {
-            for (var i = 0; i < items.Count; i++)
-            {
-                if (items[i] is not TViewModelHierarchy item)
-                {
-                    continue;
-                }
-
-                if (ReferenceEquals(item, viewModel) || ContainsViewModelRecursive(item.IViewModels, viewModel))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static void SetHierarchyModelSubscriptions(IList items, bool subscribe)
-        {
-            for (var i = 0; i < items.Count; i++)
-            {
-                if (items[i] is not TViewModelHierarchy item)
-                {
-                    continue;
-                }
-
-                if (item is ViewModelHierarchy<TModel> typedItem)
-                {
-                    if (subscribe)
-                    {
-                        typedItem.SetModel();
-                    }
-                    else
-                    {
-                        typedItem.UnsetModel();
-                    }
-                }
-
-                if (item.IViewModels.Count > 0)
-                {
-                    SetHierarchyModelSubscriptions(item.IViewModels, subscribe);
-                }
-            }
-        }
-
+        /// <summary>
+        /// Синхронизация моделей из иерархии.
+        /// </summary>
         private void SynchronizeModelFromHierarchy()
         {
             SynchronizeModelList(GetChildModelList(null), this, null);
@@ -1636,6 +1852,10 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Синхронизация моделей из иерархии рекурсивно.
+        /// </summary>
+        /// <param name="node">Узел иерархии.</param>
         private void SynchronizeModelFromHierarchyRecursive(TViewModelHierarchy node)
         {
             SynchronizeModelList(GetChildModelList(node), node.IViewModels, node);
@@ -1650,6 +1870,12 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Синхронизация списка моделей из иерархии.
+        /// </summary>
+        /// <param name="modelList">Список моделей.</param>
+        /// <param name="viewModels">Список элементов ViewModel.</param>
+        /// <param name="parentViewModel">Родительский элемент ViewModel.</param>
         private void SynchronizeModelList(IList? modelList, IList viewModels, ILotusViewModelHierarchy? parentViewModel)
         {
             if (modelList == null || modelList.IsReadOnly || modelList.IsFixedSize)
@@ -1712,14 +1938,7 @@ namespace Lotus.Core
                 var vmList = parent != null ? parent.IViewModels : this;
                 var modelList = GetChildModelList(parent);
 
-                if (node is ViewModelHierarchy<TModel> typedVm)
-                {
-                    typedVm.UnsetSelectedDescendants();
-                }
-                else
-                {
-                    node.UnsetAllSelected(null);
-                }
+                node.UnsetAllSelected(null);
 
                 if (node.IsSelected)
                 {
@@ -1758,7 +1977,7 @@ namespace Lotus.Core
                 }
             }
 
-            ClearSelection();
+            Unselect();
         }
 
         /// <summary>
@@ -1818,7 +2037,7 @@ namespace Lotus.Core
 
             if (createdNodes.Count > 0)
             {
-                ClearSelection();
+                Unselect();
                 for (var i = 0; i < createdNodes.Count; i++)
                 {
                     createdNodes[i].IsSelected = true;
@@ -1831,7 +2050,7 @@ namespace Lotus.Core
         /// </summary>
         public override void DeleteSelectedItem()
         {
-            if (_selectedItems.Count > 0)
+            if (_selectedViewModels.Count > 0)
             {
                 DeleteSelectedItems();
                 return;

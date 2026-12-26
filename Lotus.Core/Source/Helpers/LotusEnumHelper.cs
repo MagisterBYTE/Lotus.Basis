@@ -26,9 +26,7 @@ namespace Lotus.Core
             var values = new List<string>();
             foreach (var fi in enumType.GetFields())
             {
-                var dna = Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) as DescriptionAttribute;
-
-                if (dna != null)
+                if (Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) is DescriptionAttribute dna)
                 {
                     values.Add(dna.Description);
                 }
@@ -56,9 +54,7 @@ namespace Lotus.Core
 
             if (fi == null) return string.Empty;
 
-            var dna = Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) as DescriptionAttribute;
-
-            if (dna != null)
+            if (Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) is DescriptionAttribute dna)
             {
                 return dna.Description;
             }
@@ -80,8 +76,7 @@ namespace Lotus.Core
 
             if (fi == null) return string.Empty;
 
-            var abbr = Attribute.GetCustomAttribute(fi, typeof(LotusAbbreviationAttribute)) as LotusAbbreviationAttribute;
-            if (abbr != null)
+            if (Attribute.GetCustomAttribute(fi, typeof(LotusAbbreviationAttribute)) is LotusAbbreviationAttribute abbr)
             {
                 return abbr.Name;
             }
@@ -101,9 +96,7 @@ namespace Lotus.Core
         {
             foreach (var fi in enumType.GetFields())
             {
-                var dna = Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) as DescriptionAttribute;
-
-                if ((dna != null) && (value == dna.Description))
+                if ((Attribute.GetCustomAttribute(fi, typeof(DescriptionAttribute)) is DescriptionAttribute dna) && (value == dna.Description))
                 {
                     return (Enum)Enum.Parse(enumType, fi.Name);
                 }
@@ -122,9 +115,7 @@ namespace Lotus.Core
         {
             foreach (var fi in enumType.GetFields())
             {
-                var abbr = Attribute.GetCustomAttribute(fi, typeof(LotusAbbreviationAttribute)) as LotusAbbreviationAttribute;
-
-                if ((abbr != null) && (value == abbr.Name))
+                if ((Attribute.GetCustomAttribute(fi, typeof(LotusAbbreviationAttribute)) is LotusAbbreviationAttribute abbr) && (value == abbr.Name))
                 {
                     return (Enum)Enum.Parse(enumType, fi.Name);
                 }

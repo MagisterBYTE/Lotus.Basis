@@ -83,6 +83,46 @@ namespace Lotus.Core
         /// Расширение мета-файла Unity с начальной точкой.
         /// </summary>
         public const string META_D = ".meta";
+
+        /// <summary>
+        /// Расширение JSON-файла проекта DeNova.
+        /// </summary>
+        public const string DENOVAJSON = "denovajson";
+
+        /// <summary>
+        /// Расширение JSON-файла проекта DeNova с начальной точкой.
+        /// </summary>
+        public const string DENOVAJSON_D = ".denovajson";
+
+        /// <summary>
+        /// Расширение бинарного файла проекта DeNova.
+        /// </summary>
+        public const string DENOVABIN = "denovabin";
+
+        /// <summary>
+        /// Расширение бинарного файла проекта DeNova с начальной точкой.
+        /// </summary>
+        public const string DENOVABIN_D = ".denovabin";
+
+        /// <summary>
+        /// Расширение JSON-файла карты DeNova.
+        /// </summary>
+        public const string DENOVAMAPJSON = "denovamapjson";
+
+        /// <summary>
+        /// Расширение JSON-файла карты DeNova с начальной точкой.
+        /// </summary>
+        public const string DENOVAMAPJSON_D = ".denovamapjson";
+
+        /// <summary>
+        /// Расширение бинарного файла карты DeNova.
+        /// </summary>
+        public const string DENOVAMAPBIN = "denovamapbin";
+
+        /// <summary>
+        /// Расширение бинарного файла карты DeNova с начальной точкой.
+        /// </summary>
+        public const string DENOVAMAPBIN_D = ".denovamapbin";
         #endregion
 
         #region Main methods
@@ -141,6 +181,49 @@ namespace Lotus.Core
         {
             if (string.IsNullOrWhiteSpace(fileName)) return false;
             return string.Equals(Path.GetExtension(fileName), META_D, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Получение соответствующего фильтра диалога по указанному расширению файла.
+        /// </summary>
+        /// <param name="extension">Расширение файла без точки.</param>
+        /// <returns>Фильтр диалога или пустая строка, если расширение неизвестно.</returns>
+        public static string GetFilterFromExt(string extension)
+        {
+            if (string.IsNullOrWhiteSpace(extension))
+            {
+                return string.Empty;
+            }
+
+            var normalizedExtension = extension[0] == '.'
+                ? extension[1..]
+                : extension;
+
+            switch (normalizedExtension.ToLowerInvariant())
+            {
+                case TXT:
+                    return XFileDialog.TXT_FILTER;
+                case XML:
+                    return XFileDialog.XML_FILTER;
+                case JSON:
+                    return XFileDialog.JSON_FILTER;
+                case LUA:
+                    return XFileDialog.LUA_FILTER;
+                case BIN:
+                    return XFileDialog.BIN_FILTER;
+                case BYTES:
+                    return XFileDialog.BYTES_FILTER;
+                case DENOVAJSON:
+                    return "DeNova Project (*.denovajson)|*.denovajson";
+                case DENOVABIN:
+                    return "DeNova Project (*.denovabin)|*.denovabin";
+                case DENOVAMAPJSON:
+                    return "DeNova Map (*.denovamapjson)|*.denovamapjson";
+                case DENOVAMAPBIN:
+                    return "DeNova Map (*.denovamapbin)|*.denovamapbin";
+                default:
+                    return string.Empty;
+            }
         }
         #endregion
     }

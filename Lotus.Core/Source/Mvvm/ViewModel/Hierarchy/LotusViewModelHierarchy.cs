@@ -228,7 +228,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Проверка соответствия модели или ее потомков предикату.
+        /// Проверка соответствия модели или её потомков предикату.
         /// </summary>
         /// <param name="model">Модель.</param>
         /// <param name="filter">Предикат.</param>
@@ -441,6 +441,11 @@ namespace Lotus.Core
                         nodeState.IsExpanded = value;
                     }
 
+                    if (!_isExpanded && _count > 0)
+                    {
+                        UnsetSelectedDescendants();
+                    }
+
                     NotifyPropertyChanged(PropertyArgsIsExpanded);
                 }
             }
@@ -456,19 +461,21 @@ namespace Lotus.Core
             {
                 if (_isSelected != value)
                 {
+                    if (value && !CanSelect())
+                    {
+                        return;
+                    }
+
+                    if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(IsSelected)))
+                    {
+                        return;
+                    }
+
+                    _isSelected = value;
+
                     if (_model is ILotusModelSelected viewSelected)
                     {
-                        if (!viewSelected.CanModelSelected(this))
-                        {
-                            return;
-                        }
-
-                        _isSelected = value;
                         viewSelected.SetModelSelected(this, value);
-                    }
-                    else
-                    {
-                        _isSelected = value;
                     }
 
                     if (!_isSyncingStateFromModel && _model is ILotusTreeNodeState nodeState)
@@ -496,6 +503,11 @@ namespace Lotus.Core
                     if (_model is ILotusModelEnabled viewEnabled)
                     {
                         viewEnabled.SetModelEnabled(this, value);
+                    }
+
+                    if (!_isEnabled && _isSelected)
+                    {
+                        IsSelected = false;
                     }
 
                     NotifyPropertyChanged(PropertyArgsIsEnabled);
@@ -709,6 +721,41 @@ namespace Lotus.Core
         {
             _owner?.OnNotifyUpdated(this, IsPresented, nameof(IsPresented));
         }
+
+        /// <summary>
+        /// Снятие выделения со всех дочерних и вложенных элементов при сворачивании узла.
+        /// </summary>
+        protected virtual void UnsetSelectedDescendants()
+        {
+            var stack = new Stack<ILotusViewModelHierarchy>();
+            var visited = new HashSet<ILotusViewModelHierarchy> { this };
+
+            for (var i = _count - 1; i >= 0; i--)
+            {
+                if (_arrayOfItems[i] != null && visited.Add(_arrayOfItems[i]!))
+                {
+                    stack.Push(_arrayOfItems[i]!);
+                }
+            }
+
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                if (current.IsSelected)
+                {
+                    current.IsSelected = false;
+                }
+
+                var children = current.IViewModels;
+                for (var i = children.Count - 1; i >= 0; i--)
+                {
+                    if (children[i] is ILotusViewModelHierarchy child && visited.Add(child))
+                    {
+                        stack.Push(child);
+                    }
+                }
+            }
+        }
         #endregion
 
         #region ILotusOwnerObject methods
@@ -734,6 +781,11 @@ namespace Lotus.Core
                 {
                     Add(viewModel);
                 }
+
+                if (viewModel.IsSelected)
+                {
+                    _owner?.OnNotifyUpdated(viewModel, true, nameof(IsSelected));
+                }
             }
         }
 
@@ -746,6 +798,12 @@ namespace Lotus.Core
         {
             if (ownedObject is ViewModelHierarchy<TModel> viewModel)
             {
+                viewModel.UnsetSelectedDescendants();
+                if (viewModel.IsSelected)
+                {
+                    viewModel.IsSelected = false;
+                }
+
                 viewModel.IParent = null;
                 if (remove)
                 {
@@ -791,7 +849,15 @@ namespace Lotus.Core
         /// <param name="data">Данные.</param>
         /// <param name="dataName">Имя данных.</param>
         /// <returns>Статус обработки.</returns>
-        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName) => true;
+        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName)
+        {
+            if (_owner != null)
+            {
+                return _owner.OnNotifyUpdating(ownedObject, data, dataName);
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Обработка уведомления об обновлении статуса элемента ViewModel.
@@ -801,11 +867,62 @@ namespace Lotus.Core
         /// <param name="dataName">Имя данных.</param>
         public virtual void OnNotifyUpdated(ILotusOwnedObject ownedObject, object? data, string dataName)
         {
-            _owner?.OnNotifyUpdated(this, ownedObject, dataName);
+            _owner?.OnNotifyUpdated(ownedObject, data, dataName);
         }
         #endregion
 
         #region ILotusViewModel methods
+        /// <summary>
+        /// Проверка возможности выбора элемента ViewModel.
+        /// </summary>
+        /// <returns>Статус возможности выбора.</returns>
+        public virtual bool CanSelect()
+        {
+            if (!_isEnabled)
+            {
+                return false;
+            }
+
+            if (_model is ILotusModelSelected modelSelected)
+            {
+                return modelSelected.CanModelSelected(this);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Установка статуса выбора без уведомления владельца (для внутренней синхронизации коллекцией).
+        /// </summary>
+        /// <param name="selected">Статус выбора.</param>
+        /// <param name="notifyModel">Уведомлять ли модель через <see cref="ILotusModelSelected"/>.</param>
+        public virtual void SetSelectedSilent(bool selected, bool notifyModel = true)
+        {
+            if (_isSelected == selected)
+            {
+                return;
+            }
+
+            if (selected && !CanSelect())
+            {
+                return;
+            }
+
+            _isSelected = selected;
+
+            if (notifyModel && _model is ILotusModelSelected viewSelected)
+            {
+                viewSelected.SetModelSelected(this, selected);
+            }
+
+            if (!_isSyncingStateFromModel && _model is ILotusTreeNodeState nodeState)
+            {
+                nodeState.IsSelected = selected;
+            }
+
+            NotifyPropertyChanged(PropertyArgsIsSelected);
+        }
+
         /// <summary>
         /// Открытие контекстного меню элемента ViewModel.
         /// </summary>
@@ -819,6 +936,9 @@ namespace Lotus.Core
         /// <summary>
         /// Создание конкретной ViewModel для указанной модели.
         /// </summary>
+        /// <param name="model">Модель.</param>
+        /// <param name="parent">Родительский элемент ViewModel.</param>
+        /// <returns>Элемент ViewModel.</returns>
         public virtual ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent)
         {
             if (_owner != null)
@@ -1134,6 +1254,8 @@ namespace Lotus.Core
         /// <summary>
         /// Изменение дочерней коллекции модели.
         /// </summary>
+        /// <param name="sender">Источник события.</param>
+        /// <param name="args">Аргументы события.</param>
         private void OnCollectionChangedHandler(object? sender, NotifyCollectionChangedEventArgs args)
         {
             switch (args.Action)
@@ -1194,6 +1316,12 @@ namespace Lotus.Core
                                 var viewModel = Search(item => ReferenceEquals(item?.Model, model));
                                 if (viewModel != null)
                                 {
+                                    viewModel.UnsetSelectedDescendants();
+                                    if (viewModel.IsSelected)
+                                    {
+                                        viewModel.IsSelected = false;
+                                    }
+
                                     viewModel.Dispose();
                                     Remove(viewModel);
                                 }
@@ -1212,6 +1340,12 @@ namespace Lotus.Core
                                 var oldVm = Search(item => ReferenceEquals(item?.Model, oldModel));
                                 if (oldVm != null)
                                 {
+                                    oldVm.UnsetSelectedDescendants();
+                                    if (oldVm.IsSelected)
+                                    {
+                                        oldVm.IsSelected = false;
+                                    }
+
                                     oldVm.Dispose();
                                     Remove(oldVm);
                                 }
@@ -1253,7 +1387,16 @@ namespace Lotus.Core
                 case NotifyCollectionChangedAction.Reset:
                     for (var i = 0; i < _count; i++)
                     {
-                        _arrayOfItems[i]?.Dispose();
+                        if (_arrayOfItems[i] != null)
+                        {
+                            _arrayOfItems[i]!.UnsetSelectedDescendants();
+                            if (_arrayOfItems[i]!.IsSelected)
+                            {
+                                _arrayOfItems[i]!.IsSelected = false;
+                            }
+
+                            _arrayOfItems[i]!.Dispose();
+                        }
                     }
                     Clear();
                     break;

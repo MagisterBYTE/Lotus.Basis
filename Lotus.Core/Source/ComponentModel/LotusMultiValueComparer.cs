@@ -52,6 +52,9 @@ namespace Lotus.Core
         /// <summary>
         /// Сравнивает два массива поэлементно.
         /// </summary>
+        /// <param name="left">Первый массив.</param>
+        /// <param name="right">Второй массив.</param>
+        /// <returns>True, если массивы считаются одинаковыми.</returns>
         private static bool ArraysEqual(Array left, Array right)
         {
             if (left.Rank != right.Rank || left.Length != right.Length)
@@ -73,6 +76,9 @@ namespace Lotus.Core
         /// <summary>
         /// Сравнивает две последовательности поэлементно.
         /// </summary>
+        /// <param name="left">Первая последовательность.</param>
+        /// <param name="right">Вторая последовательность.</param>
+        /// <returns>True, если последовательности считаются одинаковыми.</returns>
         private static bool EnumerablesEqual(IEnumerable left, IEnumerable right)
         {
             var leftEnumerator = left.GetEnumerator();

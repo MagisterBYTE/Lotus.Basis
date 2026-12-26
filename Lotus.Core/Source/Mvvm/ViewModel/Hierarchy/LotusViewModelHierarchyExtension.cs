@@ -162,6 +162,81 @@ namespace Lotus.Core
         }
         #endregion
 
+        #region State multi selected operations
+        /// <summary>
+        /// Итеративное выделение текущего элемента ViewModel и всех его потомков.
+        /// </summary>
+        /// <param name="this">Текущий элемент ViewModel.</param>
+        public static void SelectAll(this ILotusViewModelHierarchy @this)
+        {
+            ArgumentNullException.ThrowIfNull(@this);
+
+            if (@this.CanSelect())
+            {
+                @this.IsSelected = true;
+            }
+
+            @this.VisitDescendants(vm =>
+            {
+                if (vm.CanSelect())
+                {
+                    vm.IsSelected = true;
+                }
+            });
+        }
+
+        /// <summary>
+        /// Итеративное снятие выделения с текущего элемента ViewModel и всех его потомков.
+        /// </summary>
+        /// <param name="this">Текущий элемент ViewModel.</param>
+        public static void UnselectAll(this ILotusViewModelHierarchy @this)
+        {
+            ArgumentNullException.ThrowIfNull(@this);
+
+            @this.IsSelected = false;
+            @this.VisitDescendants(vm => vm.IsSelected = false);
+        }
+
+        /// <summary>
+        /// Итеративное получение всех выделенных дочерних элементов ViewModel в поддереве.
+        /// </summary>
+        /// <param name="this">Текущий элемент ViewModel.</param>
+        /// <param name="includeSelf">Включать ли сам текущий элемент в результат, если он выделен.</param>
+        /// <returns>Список выделенных элементов ViewModel.</returns>
+        public static List<ILotusViewModelHierarchy> GetSelectedDescendants(this ILotusViewModelHierarchy @this, bool includeSelf = false)
+        {
+            ArgumentNullException.ThrowIfNull(@this);
+
+            var result = new List<ILotusViewModelHierarchy>();
+            if (includeSelf && @this.IsSelected)
+            {
+                result.Add(@this);
+            }
+
+            @this.VisitDescendants(vm =>
+            {
+                if (vm.IsSelected)
+                {
+                    result.Add(vm);
+                }
+            });
+
+            return result;
+        }
+
+        /// <summary>
+        /// Проверка наличия хотя бы одного выделенного потомка у текущего элемента ViewModel.
+        /// </summary>
+        /// <param name="this">Текущий элемент ViewModel.</param>
+        /// <returns><c>true</c>, если среди потомков есть хотя бы один выделенный элемент.</returns>
+        public static bool HasSelectedDescendants(this ILotusViewModelHierarchy @this)
+        {
+            ArgumentNullException.ThrowIfNull(@this);
+
+            return @this.FindDescendants(vm => !ReferenceEquals(vm, @this) && vm.IsSelected) != null;
+        }
+        #endregion
+
         #region Hierarchy & Collection operations
         /// <summary>
         /// Проверка, является ли текущий элемент предком (или совпадает) для указанного элемента ViewModel (защита от циклов).

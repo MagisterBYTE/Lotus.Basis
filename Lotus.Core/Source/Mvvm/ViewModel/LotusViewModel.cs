@@ -18,7 +18,7 @@ namespace Lotus.Core
         /// Модель.
         /// </summary>
         /// <remarks>
-        /// Ссылка на данные которые связаны с данным элементом ViewModel.
+        /// Ссылка на данные, которые связаны с данным элементом ViewModel.
         /// </remarks>
         object? Model { get; }
 
@@ -26,8 +26,8 @@ namespace Lotus.Core
         /// Выбор элемента ViewModel.
         /// </summary>
         /// <remarks>
-        /// Подразумевает выбор элемента пользователем для просмотра свойств.
-        /// По умолчанию может быть активировано только для одного элемента списка
+        /// Подразумевает выбор элемента пользователем для просмотра свойств или групповых операций.
+        /// В зависимости от настроек коллекции-владельца может быть активировано для одного или нескольких элементов списка.
         /// </remarks>
         bool IsSelected { get; set; }
 
@@ -36,7 +36,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Подразумевается некая логическая доступность элемента.
-        /// Активировано может быть для нескольких элементов списка
+        /// Активировано может быть для нескольких элементов списка.
         /// </remarks>
         bool IsEnabled { get; set; }
 
@@ -45,7 +45,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Подразумевает выбор элемента пользователем для каких-либо действий.
-        /// Активировано может быть для нескольких элементов списка
+        /// Активировано может быть для нескольких элементов списка.
         /// </remarks>
         bool? IsChecked { get; set; }
 
@@ -53,8 +53,8 @@ namespace Lotus.Core
         /// Отображение элемента ViewModel в отдельном контексте.
         /// </summary>
         /// <remarks>
-        /// Подразумевает отображение элемента в отдельном контексте
-        /// По умолчанию может быть активировано только для одного элемента списка
+        /// Подразумевает отображение элемента в отдельном контексте.
+        /// По умолчанию может быть активировано только для одного элемента списка.
         /// </remarks>
         bool IsPresented { get; set; }
 
@@ -84,6 +84,19 @@ namespace Lotus.Core
 
         #region Methods 
         /// <summary>
+        /// Проверка возможности выбора элемента ViewModel.
+        /// </summary>
+        /// <returns>Статус возможности выбора.</returns>
+        bool CanSelect();
+
+        /// <summary>
+        /// Установка статуса выбора без уведомления владельца (для внутренней синхронизации коллекцией).
+        /// </summary>
+        /// <param name="selected">Статус выбора.</param>
+        /// <param name="notifyModel">Уведомлять ли модель через <see cref="ILotusModelSelected"/>.</param>
+        void SetSelectedSilent(bool selected, bool notifyModel = true);
+
+        /// <summary>
         /// Открытие контекстного меню.
         /// </summary>
         /// <param name="contextMenu">Контекстное меню.</param>
@@ -102,7 +115,7 @@ namespace Lotus.Core
         /// Модель.
         /// </summary>
         /// <remarks>
-        /// Ссылка на данные которые связаны с данным элементом ViewModel.
+        /// Ссылка на данные, которые связаны с данным элементом ViewModel.
         /// </remarks>
         new TModel Model { get; }
         #endregion
@@ -117,27 +130,27 @@ namespace Lotus.Core
     {
         #region Const
         /// <summary>
-        /// Статус реализации модели интерейса <see cref="ILotusNameable"/>.
+        /// Статус реализации модели интерфейса <see cref="ILotusNameable"/>.
         /// </summary>
         public static readonly bool IsSupportNameable = typeof(TModel).IsSupportInterface<ILotusNameable>();
 
         /// <summary>
-        /// Статус реализации модели интерейса <see cref="ILotusIdentifierInt"/>.
+        /// Статус реализации модели интерфейса <see cref="ILotusIdentifierInt"/>.
         /// </summary>
         public static readonly bool IsSupportIdentifierInt = typeof(TModel).IsSupportInterface<ILotusIdentifierInt>();
 
         /// <summary>
-        /// Статус реализации модели интерейса <see cref="ILotusIdentifierLong"/>.
+        /// Статус реализации модели интерфейса <see cref="ILotusIdentifierLong"/>.
         /// </summary>
         public static readonly bool IsSupportIdentifierLong = typeof(TModel).IsSupportInterface<ILotusIdentifierLong>();
 
         /// <summary>
-        /// Статус реализации модели интерейса <see cref="ILotusModelSelected"/>.
+        /// Статус реализации модели интерфейса <see cref="ILotusModelSelected"/>.
         /// </summary>
         public static readonly bool IsSupportModelSelected = typeof(TModel).IsSupportInterface<ILotusModelSelected>();
 
         /// <summary>
-        /// Статус реализации модели интерейса <see cref="ILotusModelEnabled"/>.
+        /// Статус реализации модели интерфейса <see cref="ILotusModelEnabled"/>.
         /// </summary>
         public static readonly bool IsSupportModelEnabled = typeof(TModel).IsSupportInterface<ILotusModelEnabled>();
         #endregion
@@ -182,7 +195,7 @@ namespace Lotus.Core
         /// Модель.
         /// </summary>
         /// <remarks>
-        /// Ссылка на данные которые связаны с данным элементом ViewModel.
+        /// Ссылка на данные, которые связаны с данным элементом ViewModel.
         /// </remarks>
         object? ILotusViewModel.Model => _model;
 
@@ -190,7 +203,7 @@ namespace Lotus.Core
         /// Модель.
         /// </summary>
         /// <remarks>
-        /// Ссылка на данные которые связаны с данным элементом ViewModel.
+        /// Ссылка на данные, которые связаны с данным элементом ViewModel.
         /// </remarks>
         public TModel Model => _model;
 
@@ -204,19 +217,21 @@ namespace Lotus.Core
             {
                 if (_isSelected != value)
                 {
+                    if (value && !CanSelect())
+                    {
+                        return;
+                    }
+
+                    if (_owner != null && !_owner.OnNotifyUpdating(this, value, nameof(IsSelected)))
+                    {
+                        return;
+                    }
+
+                    _isSelected = value;
+
                     if (_model is ILotusModelSelected viewSelected)
                     {
-                        if (!viewSelected.CanModelSelected(this))
-                        {
-                            return;
-                        }
-
-                        _isSelected = value;
                         viewSelected.SetModelSelected(this, value);
-                    }
-                    else
-                    {
-                        _isSelected = value;
                     }
 
                     OnPropertyChanged(PropertyArgsIsSelected);
@@ -239,6 +254,11 @@ namespace Lotus.Core
                     if (_model is ILotusModelEnabled viewEnabled)
                     {
                         viewEnabled.SetModelEnabled(this, value);
+                    }
+
+                    if (!_isEnabled && _isSelected)
+                    {
+                        IsSelected = false;
                     }
 
                     OnPropertyChanged(PropertyArgsIsEnabled);
@@ -388,6 +408,52 @@ namespace Lotus.Core
 
         #region ILotusViewModel methods
         /// <summary>
+        /// Проверка возможности выбора элемента ViewModel.
+        /// </summary>
+        /// <returns>Статус возможности выбора.</returns>
+        public virtual bool CanSelect()
+        {
+            if (!_isEnabled)
+            {
+                return false;
+            }
+
+            if (_model is ILotusModelSelected modelSelected)
+            {
+                return modelSelected.CanModelSelected(this);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Установка статуса выбора без уведомления владельца (для внутренней синхронизации коллекцией).
+        /// </summary>
+        /// <param name="selected">Статус выбора.</param>
+        /// <param name="notifyModel">Уведомлять ли модель через <see cref="ILotusModelSelected"/>.</param>
+        public virtual void SetSelectedSilent(bool selected, bool notifyModel = true)
+        {
+            if (_isSelected == selected)
+            {
+                return;
+            }
+
+            if (selected && !CanSelect())
+            {
+                return;
+            }
+
+            _isSelected = selected;
+
+            if (notifyModel && _model is ILotusModelSelected viewSelected)
+            {
+                viewSelected.SetModelSelected(this, selected);
+            }
+
+            OnPropertyChanged(PropertyArgsIsSelected);
+        }
+
+        /// <summary>
         /// Открытие контекстного меню.
         /// </summary>
         /// <param name="contextMenu">Контекстное меню.</param>
@@ -429,3 +495,4 @@ namespace Lotus.Core
     }
     /**@}*/
 }
+

@@ -181,6 +181,57 @@ namespace Lotus.Core
 
         #region Static methods
         /// <summary>
+        /// Получение списка целевых элементов ViewModel с учётом режима мультивыделения коллекции-владельца.
+        /// </summary>
+        /// <param name="viewModel">Инициирующий элемент ViewModel.</param>
+        /// <returns>Список элементов ViewModel для выполнения группового действия.</returns>
+        public static List<ILotusViewModel> GetTargetViewModels(ILotusViewModel? viewModel)
+        {
+            if (viewModel == null)
+            {
+                return new List<ILotusViewModel>(0);
+            }
+
+            if (viewModel.IOwner is ILotusCollectionViewModel collectionVm &&
+                collectionVm.IsMultiSelected &&
+                collectionVm.CountSelectedViewModels > 1 &&
+                viewModel.IsSelected)
+            {
+                var selected = collectionVm.ISelectedViewModels;
+                var result = new List<ILotusViewModel>(selected.Count);
+                for (var i = 0; i < selected.Count; i++)
+                {
+                    result.Add(selected[i]);
+                }
+
+                return result;
+            }
+
+            return new List<ILotusViewModel>(1) { viewModel };
+        }
+
+        /// <summary>
+        /// Проверка, применяется ли групповая операция коллекции-владельца.
+        /// </summary>
+        /// <param name="viewModel">Инициирующий элемент ViewModel.</param>
+        /// <param name="collectionVm">Коллекция-владелец.</param>
+        /// <returns>Статус групповой операции.</returns>
+        private static bool IsGroupCollectionOperation(ILotusViewModel viewModel, out ILotusCollectionViewModel collectionVm)
+        {
+            if (viewModel.IOwner is ILotusCollectionViewModel collection &&
+                collection.IsMultiSelected &&
+                collection.CountSelectedViewModels > 1 &&
+                viewModel.IsSelected)
+            {
+                collectionVm = collection;
+                return true;
+            }
+
+            collectionVm = null!;
+            return false;
+        }
+
+        /// <summary>
         /// Обработка события загрузки объекта из файла.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
@@ -246,7 +297,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события удаления объекта.
+        /// Обработка события удаления объекта (или всех выбранных объектов).
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         protected static void OnRemoveItemClick(ILotusViewModel? viewModel)
@@ -256,25 +307,31 @@ namespace Lotus.Core
                 return;
             }
 
-            // Удаляем с отображения
-            if (viewModel.IOwner is ILotusOwnerObject owner)
+            var targets = GetTargetViewModels(viewModel);
+            for (var i = 0; i < targets.Count; i++)
             {
-                owner.DetachOwnedObject(viewModel, true);
-            }
-            else if (viewModel.IOwner is IList list && list.Contains(viewModel))
-            {
-                list.Remove(viewModel);
-            }
+                var target = targets[i];
 
-            // Удаляем реальные данные
-            if (viewModel.Model is ILotusOwnedObject ownedModel && ownedModel.IOwner != null)
-            {
-                ownedModel.IOwner.DetachOwnedObject(ownedModel, true);
+                // Удаляем с отображения
+                if (target.IOwner is ILotusOwnerObject owner)
+                {
+                    owner.DetachOwnedObject(target, true);
+                }
+                else if (target.IOwner is IList list && list.Contains(target))
+                {
+                    list.Remove(target);
+                }
+
+                // Удаляем реальные данные
+                if (target.Model is ILotusOwnedObject ownedModel && ownedModel.IOwner != null)
+                {
+                    ownedModel.IOwner.DetachOwnedObject(ownedModel, true);
+                }
             }
         }
 
         /// <summary>
-        /// Обработка события дублирования объекта.
+        /// Обработка события дублирования объекта (или всех выбранных объектов).
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         protected static void OnDuplicateItemClick(ILotusViewModel? viewModel)
@@ -284,18 +341,24 @@ namespace Lotus.Core
                 return;
             }
 
+            if (IsGroupCollectionOperation(viewModel, out var collectionVm))
+            {
+                collectionVm.DuplicateSelectedItems();
+                return;
+            }
+
             var duplicatedModel = DuplicateModel(viewModel.Model);
             if (duplicatedModel == null)
             {
                 return;
             }
 
-            if (viewModel.IOwner is ILotusCollectionViewModel collectionVm)
+            if (viewModel.IOwner is ILotusCollectionViewModel singleCollectionVm)
             {
-                var duplicatedVm = collectionVm.CreateViewModel(duplicatedModel);
-                duplicatedVm.IOwner = collectionVm;
+                var duplicatedVm = singleCollectionVm.CreateViewModel(duplicatedModel);
+                duplicatedVm.IOwner = singleCollectionVm;
 
-                var list = collectionVm.IViewModels;
+                var list = singleCollectionVm.IViewModels;
                 var index = list.IndexOf(viewModel);
                 if (index >= 0 && index < list.Count - 1)
                 {
@@ -309,12 +372,23 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события перемещения объекта вверх.
+        /// Обработка события перемещения объекта (или выбранных объектов) вверх.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         protected static void OnMoveUpItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel?.IOwner is IList list)
+            if (viewModel == null)
+            {
+                return;
+            }
+
+            if (IsGroupCollectionOperation(viewModel, out var collectionVm))
+            {
+                collectionVm.MoveSelectedBackward();
+                return;
+            }
+
+            if (viewModel.IOwner is IList list)
             {
                 var index = list.IndexOf(viewModel);
                 if (index > 0)
@@ -325,12 +399,23 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события перемещения объекта вниз.
+        /// Обработка события перемещения объекта (или выбранных объектов) вниз.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         protected static void OnMoveDownItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel?.IOwner is IList list)
+            if (viewModel == null)
+            {
+                return;
+            }
+
+            if (IsGroupCollectionOperation(viewModel, out var collectionVm))
+            {
+                collectionVm.MoveSelectedForward();
+                return;
+            }
+
+            if (viewModel.IOwner is IList list)
             {
                 var index = list.IndexOf(viewModel);
                 if (index > -1 && index < list.Count - 1)
@@ -341,14 +426,27 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Обработка события смены статуса учета объекта в расчетах.
+        /// Обработка события смены статуса учета объекта (или выбранных объектов) в расчетах.
         /// </summary>
         /// <param name="viewModel">Элемент отображения.</param>
         protected static void OnNotCalculationItemClick(ILotusViewModel? viewModel)
         {
-            if (viewModel?.Model is ILotusNotCalculation calculation)
+            if (viewModel == null)
             {
-                calculation.NotCalculation = !calculation.NotCalculation;
+                return;
+            }
+
+            var targets = GetTargetViewModels(viewModel);
+            var targetState = viewModel.Model is ILotusNotCalculation primary
+                ? !primary.NotCalculation
+                : true;
+
+            for (var i = 0; i < targets.Count; i++)
+            {
+                if (targets[i].Model is ILotusNotCalculation calculation)
+                {
+                    calculation.NotCalculation = targetState;
+                }
             }
         }
 
@@ -475,3 +573,4 @@ namespace Lotus.Core
     }
     /**@}*/
 }
+

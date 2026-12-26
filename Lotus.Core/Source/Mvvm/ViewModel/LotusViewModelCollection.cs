@@ -101,10 +101,20 @@ namespace Lotus.Core
         /// Режим включения отмены выделения элемента ViewModel.
         /// </summary>
         /// <remarks>
-        /// При его включение будет вызваться метод элемента <see cref="ILotusModelSelected.SetModelSelected(ILotusViewModel, bool)"/>.
-        /// Это может не понадобиться если, например, режим визуального реагирования как у кнопки
+        /// При его включении будет вызваться метод элемента <see cref="ILotusModelSelected.SetModelSelected(ILotusViewModel, bool)"/>.
+        /// Это может не понадобиться, если, например, режим визуального реагирования как у кнопки.
         /// </remarks>
         bool IsEnabledUnselectingItem { get; set; }
+
+        /// <summary>
+        /// Список текущих выбранных элементов ViewModel.
+        /// </summary>
+        IReadOnlyList<ILotusViewModel> ISelectedViewModels { get; }
+
+        /// <summary>
+        /// Количество выбранных элементов ViewModel.
+        /// </summary>
+        int CountSelectedViewModels { get; }
         #endregion
 
         #region Methods 
@@ -121,6 +131,30 @@ namespace Lotus.Core
         void ResetSource();
 
         /// <summary>
+        /// Выбор одного элемента ViewModel (со сбросом выделения остальных элементов).
+        /// </summary>
+        /// <param name="viewModel">Выбираемый элемент ViewModel.</param>
+        void SelectSingle(ILotusViewModel? viewModel);
+
+        /// <summary>
+        /// Переключение статуса выделения элемента ViewModel (накопительный выбор / Ctrl+Click).
+        /// </summary>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        void ToggleSelection(ILotusViewModel viewModel);
+
+        /// <summary>
+        /// Выделение диапазона элементов от якорного до указанного элемента (Shift+Click).
+        /// </summary>
+        /// <param name="targetViewModel">Конечный элемент диапазона.</param>
+        /// <param name="keepExisting">Сохранять ли ранее выделенные элементы вне диапазона.</param>
+        void SelectRange(ILotusViewModel targetViewModel, bool keepExisting = false);
+
+        /// <summary>
+        /// Выделение всех доступных элементов ViewModel.
+        /// </summary>
+        void SelectAll();
+
+        /// <summary>
         /// Выключение выбора всех элементов ViewModel кроме исключаемого.
         /// </summary>
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
@@ -132,6 +166,26 @@ namespace Lotus.Core
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
         /// <param name="parameters">Параметры контекста исключения.</param>
         void UnsetAllPresent(ILotusViewModel? exclude, CParameters? parameters = null);
+
+        /// <summary>
+        /// Дублирование выбранных элементов ViewModel.
+        /// </summary>
+        void DuplicateSelectedItems();
+
+        /// <summary>
+        /// Удаление выбранных элементов ViewModel.
+        /// </summary>
+        void DeleteSelectedItems();
+
+        /// <summary>
+        /// Перемещение выбранных элементов ViewModel назад (вверх).
+        /// </summary>
+        void MoveSelectedBackward();
+
+        /// <summary>
+        /// Перемещение выбранных элементов ViewModel вперёд (вниз).
+        /// </summary>
+        void MoveSelectedForward();
         #endregion
     }
 
@@ -139,18 +193,18 @@ namespace Lotus.Core
     /// Шаблон коллекции для элементов ViewModel, поддерживающий просмотр, фильтрацию, сортировку и выбор элементов.
     /// </summary>
     /// <remarks>
-    /// Данная коллекции позволяет управлять видимостью данных, обеспечивает их сортировку, группировку, фильтрацию, 
+    /// Данная коллекция позволяет управлять видимостью данных, обеспечивает их сортировку, группировку, фильтрацию, 
     /// позволяет выбирать данные и производить над ними операции.
     /// </remarks>
     /// <typeparam name="TViewModel">Тип элемента ViewModel.</typeparam>
     /// <typeparam name="TModel">Тип модели.</typeparam>
     public class CollectionViewModel<TViewModel, TModel> : ListArray<TViewModel>, ILotusNameable, ILotusCollectionViewModel, IDisposable
-        where TViewModel : ILotusViewModel
+        where TViewModel : class, ILotusViewModel
         where TModel : class
     {
         #region Inner types
         /// <summary>
-        /// Компара́тор для сортировки элементов ViewModel по возрастанию.
+        /// Компаратор для сортировки элементов ViewModel по возрастанию.
         /// </summary>
         protected sealed class ComparerAscending : IComparer<TViewModel>
         {
@@ -172,7 +226,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Компара́тор для сортировки элементов ViewModel по убыванию.
+        /// Компаратор для сортировки элементов ViewModel по убыванию.
         /// </summary>
         protected sealed class ComparerDescending : IComparer<TViewModel>
         {
@@ -196,22 +250,22 @@ namespace Lotus.Core
 
         #region Const
         /// <summary>
-        /// Статус реализации типом интерейса <see cref="ILotusNameable"/>.
+        /// Статус реализации типом интерфейса <see cref="ILotusNameable"/>.
         /// </summary>
         public static readonly bool IsSupportNameable = typeof(TModel).IsSupportInterface<ILotusNameable>();
 
         /// <summary>
-        /// Статус реализации типом интерейса <see cref="ILotusIdentifierInt"/>.
+        /// Статус реализации типом интерфейса <see cref="ILotusIdentifierInt"/>.
         /// </summary>
         public static readonly bool IsSupportIdentifierInt = typeof(TModel).IsSupportInterface<ILotusIdentifierInt>();
 
         /// <summary>
-        /// Статус реализации типом интерейса <see cref="ILotusModelSelected"/>.
+        /// Статус реализации типом интерфейса <see cref="ILotusModelSelected"/>.
         /// </summary>
         public static readonly bool IsSupportModelSelected = typeof(TModel).IsSupportInterface<ILotusModelSelected>();
 
         /// <summary>
-        /// Статус реализации типом интерейса <see cref="ILotusModelEnabled"/>.
+        /// Статус реализации типом интерфейса <see cref="ILotusModelEnabled"/>.
         /// </summary>
         public static readonly bool IsSupportModelEnabled = typeof(TModel).IsSupportInterface<ILotusModelEnabled>();
         #endregion
@@ -233,6 +287,7 @@ namespace Lotus.Core
         protected static readonly PropertyChangedEventArgs PropertyArgsModeSelectAddRemove = new(nameof(ModeSelectAddRemove));
         protected static readonly PropertyChangedEventArgs PropertyArgsAlwaysSelectedItem = new(nameof(AlwaysSelectedItem));
         protected static readonly PropertyChangedEventArgs PropertyArgsIsEnabledUnselectingItem = new(nameof(IsEnabledUnselectingItem));
+        protected static readonly PropertyChangedEventArgs PropertyArgsCountSelectedViewModels = new(nameof(CountSelectedViewModels));
         #endregion
 
         #region Static methods
@@ -287,10 +342,13 @@ namespace Lotus.Core
 
         // Множественный выбор
         protected internal bool _isMultiSelected;
-        protected internal bool _modeSelectAddRemove;
+        protected internal bool _modeSelectAddRemove = true;
         protected internal bool _alwaysSelectedItem;
         protected internal bool _isEnabledUnselectingItem = true;
         protected internal readonly ListArray<TModel> _selectedItems = new();
+        protected internal readonly List<TViewModel> _selectedViewModels = new();
+        protected internal TViewModel? _selectionAnchorViewModel;
+        protected internal bool _isUpdatingSelection;
         #endregion
 
         #region Events
@@ -298,38 +356,43 @@ namespace Lotus.Core
         // СОБЫТИЯ
         //
         /// <summary>
-        /// Событие для нотификации об изменение текущего выбранного элемента.
+        /// Событие для нотификации об изменении текущего выбранного элемента.
         /// </summary>
         public event Action? OnCurrentItemChanged;
 
         /// <summary>
-        /// Событие для нотификации об изменение индекса выбранного элемента. Аргумент - индекс выбранного элемента.
+        /// Событие для нотификации об изменении индекса выбранного элемента. Аргумент - индекс выбранного элемента.
         /// </summary>
         public event Action<int>? OnSelectedIndexChanged;
 
         /// <summary>
-        /// Событие для нотификации о добавлении элемента к списку выделенных(после добавления). Аргумент - индекс (позиция) добавляемого элемента.
+        /// Событие для нотификации о добавлении элемента к списку выделенных (после добавления). Аргумент - индекс (позиция) добавляемого элемента.
         /// </summary>
         public event Action<int>? OnSelectionAddItem;
 
         /// <summary>
-        /// Событие для нотификации о удалении элемента из списка выделенных(после удаления). Аргумент - индекс (позиция) удаляемого элемента.
+        /// Событие для нотификации об удалении элемента из списка выделенных (после удаления). Аргумент - индекс (позиция) удаляемого элемента.
         /// </summary>
         public event Action<int>? OnSelectionRemovedItem;
+
+        /// <summary>
+        /// Событие для нотификации об изменении списка выделенных элементов.
+        /// </summary>
+        public event Action? OnSelectionChanged;
 
         /// <summary>
         /// Событие для нотификации о выборе элемента.
         /// </summary>
         /// <remarks>
-        /// В основном применяется(должно применяется) для служебных целей.
+        /// В основном применяется (должно применяться) для служебных целей.
         /// </remarks>
         public event Action<TViewModel>? OnSelectedItem;
 
         /// <summary>
-        /// Событие для нотификации о активации элемента.
+        /// Событие для нотификации об активации элемента.
         /// </summary>
         /// <remarks>
-        /// В основном применяется(должно применяется) для служебных целей.
+        /// В основном применяется (должно применяться) для служебных целей.
         /// </remarks>
         public event Action<TViewModel>? OnActivatedItem;
         #endregion
@@ -473,7 +536,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Функтор осуществляющий фильтрацию данных.
+        /// Функтор, осуществляющий фильтрацию данных.
         /// </summary>
         public Predicate<TModel?>? Filter
         {
@@ -539,6 +602,12 @@ namespace Lotus.Core
                 if (_isMultiSelected != value)
                 {
                     _isMultiSelected = value;
+                    if (!_isMultiSelected && _selectedViewModels.Count > 1)
+                    {
+                        var keep = _selectedViewModel ?? _selectedViewModels[_selectedViewModels.Count - 1];
+                        SelectSingle(keep);
+                    }
+
                     NotifyPropertyChanged(PropertyArgsIsMultiSelected);
                 }
             }
@@ -580,8 +649,8 @@ namespace Lotus.Core
         /// Режим включения отмены выделения элемента.
         /// </summary>
         /// <remarks>
-        /// При его включение будет вызваться метод элемента <see cref="ILotusModelSelected.SetModelSelected(ILotusViewModel, bool)"/>.
-        /// Это может не понадобиться если, например, режим визуального реагирования как у кнопки
+        /// При его включении будет вызваться метод элемента <see cref="ILotusModelSelected.SetModelSelected(ILotusViewModel, bool)"/>.
+        /// Это может не понадобиться, если, например, режим визуального реагирования как у кнопки.
         /// </remarks>
         public bool IsEnabledUnselectingItem
         {
@@ -595,6 +664,26 @@ namespace Lotus.Core
                 }
             }
         }
+
+        /// <summary>
+        /// Список текущих выбранных элементов ViewModel.
+        /// </summary>
+        public IReadOnlyList<ILotusViewModel> ISelectedViewModels => (IReadOnlyList<ILotusViewModel>)_selectedViewModels;
+
+        /// <summary>
+        /// Список текущих выбранных элементов ViewModel.
+        /// </summary>
+        public IReadOnlyList<TViewModel> SelectedViewModels => _selectedViewModels;
+
+        /// <summary>
+        /// Список текущих выбранных моделей.
+        /// </summary>
+        public ListArray<TModel> SelectedModels => _selectedItems;
+
+        /// <summary>
+        /// Количество выбранных элементов ViewModel.
+        /// </summary>
+        public int CountSelectedViewModels => _selectedViewModels.Count;
         #endregion
 
         #region Constructors
@@ -670,14 +759,13 @@ namespace Lotus.Core
         /// <param name="disposing">Статус освобождения.</param>
         protected virtual void Dispose(bool disposing)
         {
-            // Освобождаем только управляемые ресурсы
             if (disposing)
             {
                 UnsubscribeSource();
+                _selectedViewModels.Clear();
                 _selectedItems.Clear();
+                _selectionAnchorViewModel = default;
             }
-
-            // Освобождаем неуправляемые ресурсы
         }
         #endregion
 
@@ -691,7 +779,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Изменение статуса сортировки коллекции.
+        /// Изменение статуса фильтрации коллекции.
         /// Метод автоматически вызывается после установки соответствующего свойства.
         /// </summary>
         protected virtual void RaiseIsFilteredChanged()
@@ -726,6 +814,120 @@ namespace Lotus.Core
                 _subscribedSource = null;
             }
         }
+
+        /// <summary>
+        /// Получение отсортированного по возрастанию списка индексов выделенных элементов.
+        /// </summary>
+        /// <returns>Список индексов выделенных элементов.</returns>
+        protected List<int> GetSortedSelectedIndices()
+        {
+            var indices = new List<int>(_selectedViewModels.Count);
+            for (var i = 0; i < _selectedViewModels.Count; i++)
+            {
+                var idx = IndexOf(_selectedViewModels[i]);
+                if (idx >= 0)
+                {
+                    indices.Add(idx);
+                }
+            }
+
+            indices.Sort();
+            return indices;
+        }
+
+        /// <summary>
+        /// Внутреннее снятие выделения со всех элементов, кроме исключаемого, без генерации внешних событий.
+        /// </summary>
+        /// <param name="exclude">Исключаемый элемент.</param>
+        protected virtual void UnsetAllSelectedInternal(TViewModel? exclude)
+        {
+            for (var i = 0; i < _selectedViewModels.Count; i++)
+            {
+                var item = _selectedViewModels[i];
+                if (item != null && !ReferenceEquals(item, exclude))
+                {
+                    item.SetSelectedSilent(false, _isEnabledUnselectingItem);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Синхронизация состояния выделения коллекции при прямом изменении <see cref="ILotusViewModel.IsSelected"/> у элемента.
+        /// </summary>
+        /// <param name="viewModel">Изменённый элемент ViewModel.</param>
+        /// <param name="isSelected">Новое состояние выбора.</param>
+        protected virtual void SyncSelectionFromViewModel(TViewModel viewModel, bool isSelected)
+        {
+            _isUpdatingSelection = true;
+            try
+            {
+                if (isSelected)
+                {
+                    if (!_isMultiSelected)
+                    {
+                        UnsetAllSelectedInternal(viewModel);
+                        _selectedViewModels.Clear();
+                        _selectedItems.Clear();
+                    }
+
+                    if (!_selectedViewModels.Contains(viewModel))
+                    {
+                        _selectedViewModels.Add(viewModel);
+                        if (viewModel.Model is TModel model && !_selectedItems.Contains(model))
+                        {
+                            _selectedItems.Add(model);
+                        }
+                    }
+
+                    var index = IndexOf(viewModel);
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = index;
+                    _selectionAnchorViewModel = viewModel;
+                    SelectedViewModel = viewModel;
+
+                    NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                    OnCurrentItemChanged?.Invoke();
+                    OnSelectedItem?.Invoke(viewModel);
+                    if (index >= 0)
+                    {
+                        OnSelectionAddItem?.Invoke(index);
+                    }
+                    OnSelectionChanged?.Invoke();
+                }
+                else
+                {
+                    var removedIndex = IndexOf(viewModel);
+                    _selectedViewModels.Remove(viewModel);
+                    if (viewModel.Model is TModel model)
+                    {
+                        _selectedItems.Remove(model);
+                    }
+
+                    if (ReferenceEquals(_selectedViewModel, viewModel))
+                    {
+                        var next = _selectedViewModels.Count > 0 ? _selectedViewModels[_selectedViewModels.Count - 1] : default;
+                        _prevSelectedIndex = _selectedIndex;
+                        _selectedIndex = next != null ? IndexOf(next) : -1;
+                        SelectedViewModel = next;
+
+                        OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                        OnCurrentItemChanged?.Invoke();
+                    }
+
+                    NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                    if (removedIndex >= 0)
+                    {
+                        OnSelectionRemovedItem?.Invoke(removedIndex);
+                    }
+                    OnSelectionChanged?.Invoke();
+                }
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
+        }
         #endregion
 
         #region ILotusCollectionViewModel methods
@@ -740,21 +942,278 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Выбор одного элемента ViewModel (со сбросом выделения остальных элементов).
+        /// </summary>
+        /// <param name="viewModel">Выбираемый элемент ViewModel.</param>
+        public virtual void SelectSingle(ILotusViewModel? viewModel)
+        {
+            if (viewModel == null)
+            {
+                Unselect();
+                return;
+            }
+
+            if (viewModel is not TViewModel typed || !typed.CanSelect())
+            {
+                return;
+            }
+
+            var index = IndexOf(typed);
+            if (index < 0)
+            {
+                return;
+            }
+
+            _isUpdatingSelection = true;
+            try
+            {
+                UnsetAllSelectedInternal(typed);
+                _selectedViewModels.Clear();
+                _selectedItems.Clear();
+
+                typed.SetSelectedSilent(true, true);
+                _selectedViewModels.Add(typed);
+                if (typed.Model is TModel model)
+                {
+                    _selectedItems.Add(model);
+                }
+
+                _prevSelectedIndex = _selectedIndex;
+                _selectedIndex = index;
+                _selectionAnchorViewModel = typed;
+                SelectedViewModel = typed;
+
+                NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                OnCurrentItemChanged?.Invoke();
+                OnSelectedItem?.Invoke(typed);
+                OnSelectionAddItem?.Invoke(index);
+                OnSelectionChanged?.Invoke();
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
+        }
+
+        /// <summary>
+        /// Переключение статуса выделения элемента ViewModel (накопительный выбор / Ctrl+Click).
+        /// </summary>
+        /// <param name="viewModel">Элемент ViewModel.</param>
+        public virtual void ToggleSelection(ILotusViewModel viewModel)
+        {
+            if (viewModel is not TViewModel typed)
+            {
+                return;
+            }
+
+            var index = IndexOf(typed);
+            if (index < 0)
+            {
+                return;
+            }
+
+            SetSelectedItem(index);
+        }
+
+        /// <summary>
+        /// Выделение диапазона элементов от якорного до указанного элемента (Shift+Click).
+        /// </summary>
+        /// <param name="targetViewModel">Конечный элемент диапазона.</param>
+        /// <param name="keepExisting">Сохранять ли ранее выделенные элементы вне диапазона.</param>
+        public virtual void SelectRange(ILotusViewModel targetViewModel, bool keepExisting = false)
+        {
+            if (!_isMultiSelected || targetViewModel is not TViewModel target)
+            {
+                SelectSingle(targetViewModel);
+                return;
+            }
+
+            var endIdx = IndexOf(target);
+            if (endIdx < 0 || !target.CanSelect())
+            {
+                return;
+            }
+
+            var anchor = _selectionAnchorViewModel ?? _selectedViewModel ?? target;
+            var startIdx = IndexOf(anchor);
+            if (startIdx < 0)
+            {
+                startIdx = endIdx;
+            }
+
+            var minIdx = Math.Min(startIdx, endIdx);
+            var maxIdx = Math.Max(startIdx, endIdx);
+
+            _isUpdatingSelection = true;
+            try
+            {
+                if (!keepExisting)
+                {
+                    UnsetAllSelectedInternal(null);
+                    _selectedViewModels.Clear();
+                    _selectedItems.Clear();
+                }
+
+                for (var i = minIdx; i <= maxIdx; i++)
+                {
+                    var item = _arrayOfItems[i];
+                    if (item == null || !item.CanSelect())
+                    {
+                        continue;
+                    }
+
+                    item.SetSelectedSilent(true, true);
+                    if (!_selectedViewModels.Contains(item))
+                    {
+                        _selectedViewModels.Add(item);
+                        if (item.Model is TModel model && !_selectedItems.Contains(model))
+                        {
+                            _selectedItems.Add(model);
+                        }
+                    }
+                }
+
+                if (_selectionAnchorViewModel == null)
+                {
+                    _selectionAnchorViewModel = anchor;
+                }
+
+                _prevSelectedIndex = _selectedIndex;
+                _selectedIndex = endIdx;
+                SelectedViewModel = target;
+
+                NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                OnCurrentItemChanged?.Invoke();
+                OnSelectedItem?.Invoke(target);
+                OnSelectionChanged?.Invoke();
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
+        }
+
+        /// <summary>
+        /// Выделение всех доступных элементов ViewModel.
+        /// </summary>
+        public virtual void SelectAll()
+        {
+            if (!_isMultiSelected)
+            {
+                return;
+            }
+
+            _isUpdatingSelection = true;
+            try
+            {
+                var changed = false;
+                for (var i = 0; i < _count; i++)
+                {
+                    var item = _arrayOfItems[i];
+                    if (item == null || !item.CanSelect())
+                    {
+                        continue;
+                    }
+
+                    if (!item.IsSelected)
+                    {
+                        item.SetSelectedSilent(true, true);
+                        changed = true;
+                    }
+
+                    if (!_selectedViewModels.Contains(item))
+                    {
+                        _selectedViewModels.Add(item);
+                        changed = true;
+                    }
+
+                    if (item.Model is TModel model && !_selectedItems.Contains(model))
+                    {
+                        _selectedItems.Add(model);
+                    }
+                }
+
+                if (_selectedViewModel == null && _selectedViewModels.Count > 0)
+                {
+                    var last = _selectedViewModels[_selectedViewModels.Count - 1];
+                    _selectedIndex = IndexOf(last);
+                    _selectionAnchorViewModel ??= _selectedViewModels[0];
+                    SelectedViewModel = last;
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                    OnCurrentItemChanged?.Invoke();
+                }
+
+                if (changed)
+                {
+                    NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                    OnSelectionChanged?.Invoke();
+                }
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
+        }
+
+        /// <summary>
         /// Выключение выбора всех элементов ViewModel кроме исключаемого.
         /// </summary>
         /// <param name="exclude">Исключаемый элемент ViewModel.</param>
         public virtual void UnsetAllSelected(ILotusViewModel? exclude)
         {
-            for (var i = 0; i < _count; i++)
+            if (_alwaysSelectedItem && exclude == null && _count > 0)
             {
-                var item = _arrayOfItems[i];
-                if (item != null && !ReferenceEquals(item, exclude))
-                {
-                    item.IsSelected = false;
-                }
+                return;
             }
 
-            SelectedViewModel = exclude is TViewModel typed ? typed : default;
+            _isUpdatingSelection = true;
+            try
+            {
+                for (var i = 0; i < _count; i++)
+                {
+                    var item = _arrayOfItems[i];
+                    if (item != null && !ReferenceEquals(item, exclude))
+                    {
+                        item.SetSelectedSilent(false, _isEnabledUnselectingItem);
+                    }
+                }
+
+                _selectedViewModels.Clear();
+                _selectedItems.Clear();
+
+                if (exclude is TViewModel typed && Contains(typed))
+                {
+                    typed.SetSelectedSilent(true, true);
+                    _selectedViewModels.Add(typed);
+                    if (typed.Model is TModel model)
+                    {
+                        _selectedItems.Add(model);
+                    }
+
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = IndexOf(typed);
+                    _selectionAnchorViewModel = typed;
+                    SelectedViewModel = typed;
+                }
+                else
+                {
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = -1;
+                    _selectionAnchorViewModel = default;
+                    SelectedViewModel = default;
+                }
+
+                NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                OnCurrentItemChanged?.Invoke();
+                OnSelectionChanged?.Invoke();
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
+            }
         }
 
         /// <summary>
@@ -792,13 +1251,10 @@ namespace Lotus.Core
         /// <param name="add">Статус добавления в коллекцию.</param>
         public virtual void AttachOwnedObject(ILotusOwnedObject ownedObject, bool add)
         {
-            // Присоединять можем только объекты
             if (ownedObject is TViewModel viewModel)
             {
-                // Если владелец есть
                 if (ownedObject.IOwner != null && !ReferenceEquals(ownedObject.IOwner, this))
                 {
-                    // Отсоединяем
                     ownedObject.IOwner.DetachOwnedObject(ownedObject, add);
                 }
 
@@ -806,6 +1262,11 @@ namespace Lotus.Core
                 if (add)
                 {
                     Add(viewModel);
+                }
+
+                if (viewModel.IsSelected && !_selectedViewModels.Contains(viewModel))
+                {
+                    SyncSelectionFromViewModel(viewModel, true);
                 }
             }
         }
@@ -817,17 +1278,29 @@ namespace Lotus.Core
         /// <param name="remove">Статус удаления из коллекции.</param>
         public virtual void DetachOwnedObject(ILotusOwnedObject ownedObject, bool remove)
         {
-            // Отсоединять можем только объекты
             if (ownedObject is TViewModel viewModel)
             {
+                if (viewModel.IsSelected || _selectedViewModels.Contains(viewModel))
+                {
+                    _isUpdatingSelection = true;
+                    try
+                    {
+                        viewModel.SetSelectedSilent(false, _isEnabledUnselectingItem);
+                    }
+                    finally
+                    {
+                        _isUpdatingSelection = false;
+                    }
+
+                    SyncSelectionFromViewModel(viewModel, false);
+                }
+
                 ownedObject.IOwner = null;
                 if (remove)
                 {
-                    // Ищем его
                     var index = IndexOf(viewModel);
                     if (index != -1)
                     {
-                        // Удаляем
                         RemoveAt(index);
                     }
                 }
@@ -852,19 +1325,43 @@ namespace Lotus.Core
         /// Информирование данного объекта о начале изменения данных указанного объекта.
         /// </summary>
         /// <param name="ownedObject">Зависимый объект.</param>
-        /// <param name="data">Объект данные которого будут меняться.</param>
+        /// <param name="data">Объект, данные которого будут меняться.</param>
         /// <param name="dataName">Имя данных.</param>
         /// <returns>Статус разрешения/согласования изменения данных.</returns>
-        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName) => true;
+        public virtual bool OnNotifyUpdating(ILotusOwnedObject ownedObject, object? data, string dataName)
+        {
+            if (!_isUpdatingSelection &&
+                dataName == nameof(ILotusViewModel.IsSelected) &&
+                ownedObject is TViewModel viewModel &&
+                data is bool isSelected &&
+                !isSelected)
+            {
+                if (_alwaysSelectedItem && _selectedViewModels.Count <= 1 && _selectedViewModels.Contains(viewModel))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>
-        /// Информирование данного объекта об окончании изменении данных указанного объекта.
+        /// Информирование данного объекта об окончании изменения данных указанного объекта.
         /// </summary>
         /// <param name="ownedObject">Зависимый объект.</param>
         /// <param name="data">Объект, данные которого изменились.</param>
         /// <param name="dataName">Имя данных.</param>
         public virtual void OnNotifyUpdated(ILotusOwnedObject ownedObject, object? data, string dataName)
         {
+            if (_isUpdatingSelection || dataName != nameof(ILotusViewModel.IsSelected))
+            {
+                return;
+            }
+
+            if (ownedObject is TViewModel viewModel && data is bool isSelected)
+            {
+                SyncSelectionFromViewModel(viewModel, isSelected);
+            }
         }
         #endregion
 
@@ -880,19 +1377,15 @@ namespace Lotus.Core
                 Clear();
             }
 
-            // Устанавливаем параметры
             _isReadOnly = list.IsReadOnly;
             _isFixedSize = list.IsFixedSize;
 
-            // Смотрим статус фильта
             var useFilter = _filter != null && _isFiltered;
 
             for (var i = 0; i < list.Count; i++)
             {
-                // Если тип поддерживается
                 if (list[i] is TModel model)
                 {
-                    // И проходит условия фильтрации
                     if (useFilter && !_filter!(model))
                     {
                         continue;
@@ -906,7 +1399,6 @@ namespace Lotus.Core
                         viewItemOwner.OwnerViewModel = viewModel;
                     }
 
-                    // Добавляем
                     Add(viewModel);
                 }
             }
@@ -919,8 +1411,11 @@ namespace Lotus.Core
         {
             _selectedIndex = -1;
             _prevSelectedIndex = -1;
+            _selectedViewModels.Clear();
             _selectedItems.Clear();
+            _selectionAnchorViewModel = default;
             SelectedViewModel = default;
+            NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
 
             if (_source == null)
             {
@@ -949,6 +1444,10 @@ namespace Lotus.Core
         public override void SortAscending()
         {
             Sort(ComparerAscending.Instance);
+            if (_selectedViewModel != null)
+            {
+                _selectedIndex = IndexOf(_selectedViewModel);
+            }
         }
 
         /// <summary>
@@ -957,6 +1456,10 @@ namespace Lotus.Core
         public override void SortDescending()
         {
             Sort(ComparerDescending.Instance);
+            if (_selectedViewModel != null)
+            {
+                _selectedIndex = IndexOf(_selectedViewModel);
+            }
         }
 
         /// <summary>
@@ -964,40 +1467,36 @@ namespace Lotus.Core
         /// </summary>
         public void Unselect()
         {
-            if (_selectedIndex != -1 && _selectedIndex < Count)
+            if (_alwaysSelectedItem && _count > 0)
             {
-                if (!_isMultiSelected && _isEnabledUnselectingItem)
-                {
-                    if (_arrayOfItems[_selectedIndex]?.Model is ILotusModelSelected selectedItem)
-                    {
-                        selectedItem.SetModelSelected(_arrayOfItems[_selectedIndex]!, false);
-                    }
-                }
+                return;
+            }
+
+            if (_selectedIndex == -1 && _selectedViewModels.Count == 0 && _selectedViewModel == null)
+            {
+                return;
+            }
+
+            _isUpdatingSelection = true;
+            try
+            {
+                UnsetAllSelectedInternal(null);
+                _selectedViewModels.Clear();
+                _selectedItems.Clear();
+                _selectionAnchorViewModel = default;
 
                 _prevSelectedIndex = _selectedIndex;
                 _selectedIndex = -1;
                 SelectedViewModel = default;
 
-                // Информируем о смене выбранного элемента
+                NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
                 OnSelectedIndexChanged?.Invoke(_selectedIndex);
                 OnCurrentItemChanged?.Invoke();
+                OnSelectionChanged?.Invoke();
             }
-
-            if (_isMultiSelected && _selectedItems.Count > 0)
+            finally
             {
-                if (_isEnabledUnselectingItem)
-                {
-                    for (var i = 0; i < _count; i++)
-                    {
-                        var vm = _arrayOfItems[i];
-                        if (vm != null && vm.Model is ILotusModelSelected modelSelected && _selectedItems.Contains((TModel)vm.Model))
-                        {
-                            modelSelected.SetModelSelected(vm, false);
-                        }
-                    }
-                }
-
-                _selectedItems.Clear();
+                _isUpdatingSelection = false;
             }
         }
         #endregion
@@ -1011,7 +1510,6 @@ namespace Lotus.Core
         {
             for (var i = 0; i < Count; i++)
             {
-                // 1) Смотрим на совпадение
                 if (_arrayOfItems[i] != null && Equals(_arrayOfItems[i]!.Model, item))
                 {
                     SetSelectedItem(i);
@@ -1022,7 +1520,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Установка выбранного элемента.
+        /// Установка выбранного элемента (в режиме мультивыделения работает как накопительный переключатель).
         /// </summary>
         /// <param name="index">Индекс выбранного элемента.</param>
         internal void SetSelectedItem(int index)
@@ -1039,77 +1537,77 @@ namespace Lotus.Core
             }
 
             var currentVm = _arrayOfItems[index];
-            if (currentVm == null)
+            if (currentVm == null || !currentVm.CanSelect())
             {
                 return;
             }
 
-            // Выключенный элемент выбрать нельзя
-            if (currentVm.Model is ILotusModelSelected checkSelected && !checkSelected.CanModelSelected(currentVm))
+            _isUpdatingSelection = true;
+            try
             {
-                return;
-            }
-
-            var oldIndex = _selectedIndex;
-
-            // Если выбран другой элемент
-            if (oldIndex != index)
-            {
-                // Сохраняем старый выбор
-                _prevSelectedIndex = _selectedIndex;
-                _selectedIndex = index;
-                SelectedViewModel = currentVm;
-
-                // Если нет режима мульти выбора
                 if (!_isMultiSelected)
                 {
-                    // Обновляем статус
-                    if (currentVm.Model is ILotusModelSelected selectedItem)
+                    if (_selectedIndex == index && currentVm.IsSelected)
                     {
-                        selectedItem.SetModelSelected(currentVm, true);
+                        return;
                     }
 
-                    // Если предыдущий элемент был выбран, то снимаем выбор
-                    if (_prevSelectedIndex != -1 && _prevSelectedIndex < Count && _isEnabledUnselectingItem)
+                    UnsetAllSelectedInternal(currentVm);
+                    _selectedViewModels.Clear();
+                    _selectedItems.Clear();
+
+                    currentVm.SetSelectedSilent(true, true);
+                    _selectedViewModels.Add(currentVm);
+                    if (currentVm.Model is TModel singleModel)
                     {
-                        var prevVm = _arrayOfItems[_prevSelectedIndex];
-                        if (prevVm?.Model is ILotusModelSelected prevSelectedItem)
-                        {
-                            prevSelectedItem.SetModelSelected(prevVm, false);
-                        }
+                        _selectedItems.Add(singleModel);
                     }
+
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = index;
+                    _selectionAnchorViewModel = currentVm;
+                    SelectedViewModel = currentVm;
+
+                    NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                    OnCurrentItemChanged?.Invoke();
+                    OnSelectedItem?.Invoke(currentVm);
+                    OnSelectionAddItem?.Invoke(index);
+                    OnSelectionChanged?.Invoke();
+                    return;
                 }
 
-                // Информируем о смене выбранного элемента
-                OnSelectedIndexChanged?.Invoke(_selectedIndex);
-                OnCurrentItemChanged?.Invoke();
-                OnSelectedItem?.Invoke(currentVm);
-            }
-
-            // Пользователь выбрал тот же элемент  - Только если включен мультирежим 
-            if (_isMultiSelected && currentVm.Model is TModel typedModel)
-            {
-                // Смотрим, есть ли у нас элемент в выделенных
-                if (_selectedItems.Contains(typedModel))
+                // Режим множественного выделения (накопительный клик: если нет — добавить, если есть — удалить)
+                var alreadySelected = _selectedViewModels.Contains(currentVm);
+                if (alreadySelected)
                 {
-                    // Есть
-                    // Режим снятие/выделения
                     if (_modeSelectAddRemove)
                     {
-                        // Только если мы можем оставлять элементе на невыбранными
-                        if (!_alwaysSelectedItem || _selectedItems.Count > 1)
+                        if (!_alwaysSelectedItem || _selectedViewModels.Count > 1)
                         {
-                            // Убираем выделение
-                            if (_isEnabledUnselectingItem && currentVm.Model is ILotusModelSelected selectedItem)
+                            currentVm.SetSelectedSilent(false, _isEnabledUnselectingItem);
+                            _selectedViewModels.Remove(currentVm);
+                            if (currentVm.Model is TModel typedModel)
                             {
-                                selectedItem.SetModelSelected(currentVm, false);
+                                _selectedItems.Remove(typedModel);
                             }
 
-                            // Удаляем
-                            _selectedItems.Remove(typedModel);
+                            if (ReferenceEquals(_selectedViewModel, currentVm))
+                            {
+                                var next = _selectedViewModels.Count > 0
+                                    ? _selectedViewModels[_selectedViewModels.Count - 1]
+                                    : default;
+                                _prevSelectedIndex = _selectedIndex;
+                                _selectedIndex = next != null ? IndexOf(next) : -1;
+                                SelectedViewModel = next;
 
-                            // Информируем - вызываем событие
+                                OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                                OnCurrentItemChanged?.Invoke();
+                            }
+
+                            NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
                             OnSelectionRemovedItem?.Invoke(index);
+                            OnSelectionChanged?.Invoke();
                         }
                         else
                         {
@@ -1123,18 +1621,29 @@ namespace Lotus.Core
                 }
                 else
                 {
-                    // Нету - добавляем
-                    _selectedItems.Add(typedModel);
-
-                    // Выделяем элемент
-                    if (currentVm.Model is ILotusModelSelected selectedItem)
+                    currentVm.SetSelectedSilent(true, true);
+                    _selectedViewModels.Add(currentVm);
+                    if (currentVm.Model is TModel typedModel && !_selectedItems.Contains(typedModel))
                     {
-                        selectedItem.SetModelSelected(currentVm, true);
+                        _selectedItems.Add(typedModel);
                     }
 
-                    // Информируем - вызываем событие
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = index;
+                    _selectionAnchorViewModel = currentVm;
+                    SelectedViewModel = currentVm;
+
+                    NotifyPropertyChanged(PropertyArgsCountSelectedViewModels);
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                    OnCurrentItemChanged?.Invoke();
+                    OnSelectedItem?.Invoke(currentVm);
                     OnSelectionAddItem?.Invoke(index);
+                    OnSelectionChanged?.Invoke();
                 }
+            }
+            finally
+            {
+                _isUpdatingSelection = false;
             }
         }
 
@@ -1164,6 +1673,48 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Дублирование всех выбранных элементов (или текущего элемента при одиночном выборе).
+        /// </summary>
+        public virtual void DuplicateSelectedItems()
+        {
+            if (_selectedViewModels.Count <= 1)
+            {
+                DuplicateSelectedItem();
+                return;
+            }
+
+            var indices = GetSortedSelectedIndices();
+            var insertedOffset = 0;
+
+            for (var i = 0; i < indices.Count; i++)
+            {
+                var currentIndex = indices[i] + insertedOffset;
+                if (currentIndex < 0 || currentIndex >= Count)
+                {
+                    continue;
+                }
+
+                var current = _arrayOfItems[currentIndex];
+                if (current?.Model is ILotusDuplicate<TModel> duplicatable)
+                {
+                    var duplicatedModel = duplicatable.Duplicate();
+                    if (_source is IList sourceList && !sourceList.IsReadOnly)
+                    {
+                        sourceList.Insert(currentIndex + 1, duplicatedModel);
+                    }
+                    else
+                    {
+                        var vm = (TViewModel)CreateViewModel(duplicatedModel);
+                        vm.IOwner = this;
+                        Insert(currentIndex + 1, vm);
+                    }
+
+                    insertedOffset++;
+                }
+            }
+        }
+
+        /// <summary>
         /// Удаление текущего элемента из списка (удаляется объект).
         /// </summary>
         public virtual void DeleteSelectedItem()
@@ -1171,36 +1722,124 @@ namespace Lotus.Core
             if (_selectedIndex != -1 && _selectedIndex < Count)
             {
                 var indexToRemove = _selectedIndex;
-                SelectedIndex = -1;
-                RemoveAt(indexToRemove);
+                var vmToRemove = _arrayOfItems[indexToRemove];
+                if (vmToRemove != null)
+                {
+                    DetachOwnedObject(vmToRemove, true);
+                }
+                else
+                {
+                    SelectedIndex = -1;
+                    RemoveAt(indexToRemove);
+                }
             }
         }
 
         /// <summary>
-        /// Перемещение текущего элемента назад.
+        /// Удаление всех выбранных элементов из списка.
+        /// </summary>
+        public virtual void DeleteSelectedItems()
+        {
+            if (_selectedViewModels.Count == 0)
+            {
+                DeleteSelectedItem();
+                return;
+            }
+
+            var toDelete = new List<TViewModel>(_selectedViewModels);
+            for (var i = 0; i < toDelete.Count; i++)
+            {
+                var vm = toDelete[i];
+                if (vm == null)
+                {
+                    continue;
+                }
+
+                if (_source is IList sourceList && !sourceList.IsReadOnly && vm.Model != null && sourceList.Contains(vm.Model))
+                {
+                    DetachOwnedObject(vm, false);
+                    sourceList.Remove(vm.Model);
+                }
+                else
+                {
+                    DetachOwnedObject(vm, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Перемещение выбранных элементов назад (вверх).
         /// </summary>
         public virtual void MoveSelectedBackward()
         {
-            // Корректируем индекс
-            if (SelectedViewModel != null && _selectedIndex > 0)
+            if (!_isMultiSelected || _selectedViewModels.Count <= 1)
             {
-                var targetIndex = _selectedIndex - 1;
-                MoveUp(_selectedIndex);
-                SetSelectedItem(targetIndex);
+                if (SelectedViewModel != null && _selectedIndex > 0)
+                {
+                    var targetIndex = _selectedIndex - 1;
+                    MoveUp(_selectedIndex);
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = targetIndex;
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                }
+
+                return;
+            }
+
+            var indices = GetSortedSelectedIndices();
+            if (indices.Count == 0 || indices[0] <= 0)
+            {
+                return;
+            }
+
+            for (var i = 0; i < indices.Count; i++)
+            {
+                MoveUp(indices[i]);
+            }
+
+            if (_selectedViewModel != null)
+            {
+                _prevSelectedIndex = _selectedIndex;
+                _selectedIndex = IndexOf(_selectedViewModel);
+                OnSelectedIndexChanged?.Invoke(_selectedIndex);
             }
         }
 
         /// <summary>
-        /// Перемещение текущего элемента вперед.
+        /// Перемещение выбранных элементов вперёд (вниз).
         /// </summary>
         public virtual void MoveSelectedForward()
         {
-            // Корректируем индекс
-            if (SelectedViewModel != null && _selectedIndex < Count - 1)
+            if (!_isMultiSelected || _selectedViewModels.Count <= 1)
             {
-                var targetIndex = _selectedIndex + 1;
-                MoveDown(_selectedIndex);
-                SetSelectedItem(targetIndex);
+                if (SelectedViewModel != null && _selectedIndex >= 0 && _selectedIndex < Count - 1)
+                {
+                    var targetIndex = _selectedIndex + 1;
+                    MoveDown(_selectedIndex);
+                    _prevSelectedIndex = _selectedIndex;
+                    _selectedIndex = targetIndex;
+                    OnSelectedIndexChanged?.Invoke(_selectedIndex);
+                }
+
+                return;
+            }
+
+            var indices = GetSortedSelectedIndices();
+            if (indices.Count == 0 || indices[indices.Count - 1] >= Count - 1)
+            {
+                return;
+            }
+
+            for (var i = indices.Count - 1; i >= 0; i--)
+            {
+                MoveDown(indices[i]);
+            }
+
+            if (_selectedViewModel != null)
+            {
+                _prevSelectedIndex = _selectedIndex;
+                _selectedIndex = IndexOf(_selectedViewModel);
+                OnSelectedIndexChanged?.Invoke(_selectedIndex);
             }
         }
 
@@ -1210,12 +1849,13 @@ namespace Lotus.Core
         /// <returns>Список выделенных индексов.</returns>
         public string GetSelectedIndexes()
         {
-            var result = "{" + _selectedItems.Count + "} ";
-            for (var i = 0; i < _selectedItems.Count; i++)
+            var result = "{" + _selectedViewModels.Count + "} ";
+            for (var i = 0; i < _selectedViewModels.Count; i++)
             {
-                if (_selectedItems[i] != null)
+                var idx = IndexOf(_selectedViewModels[i]);
+                if (idx >= 0)
                 {
-                    result += _selectedItems[i] + "; ";
+                    result += idx + "; ";
                 }
             }
 
@@ -1244,7 +1884,6 @@ namespace Lotus.Core
                                 continue;
                             }
 
-                            // Проверяем на дубликаты
                             var isDuplicate = false;
                             for (var j = 0; j < Count; j++)
                             {
@@ -1265,7 +1904,6 @@ namespace Lotus.Core
                                     viewItemOwner.OwnerViewModel = viewModel;
                                 }
 
-                                // Добавляем
                                 if (startIndex >= 0 && startIndex + i <= Count)
                                 {
                                     Insert(startIndex + i, viewModel);
@@ -1283,6 +1921,10 @@ namespace Lotus.Core
                     if (args.OldStartingIndex >= 0 && args.NewStartingIndex >= 0)
                     {
                         Move(args.OldStartingIndex, args.NewStartingIndex);
+                        if (_selectedViewModel != null)
+                        {
+                            _selectedIndex = IndexOf(_selectedViewModel);
+                        }
                     }
                     break;
 
@@ -1293,13 +1935,14 @@ namespace Lotus.Core
                         {
                             if (args.OldItems[i] is TModel model)
                             {
-                                _selectedItems.Remove(model);
-
-                                // Находим элемент с данным контекстом
                                 var viewModel = Search(item => ReferenceEquals(item?.Model, model));
                                 if (viewModel != null)
                                 {
-                                    Remove(viewModel);
+                                    DetachOwnedObject(viewModel, true);
+                                }
+                                else
+                                {
+                                    _selectedItems.Remove(model);
                                 }
                             }
                         }
@@ -1314,6 +1957,12 @@ namespace Lotus.Core
                             var idx = args.OldStartingIndex + i;
                             if (idx < Count && args.NewItems[i] is TModel newModel)
                             {
+                                var oldVm = _arrayOfItems[idx];
+                                if (oldVm != null)
+                                {
+                                    DetachOwnedObject(oldVm, false);
+                                }
+
                                 var viewModel = (TViewModel)CreateViewModel(newModel);
                                 viewModel.IOwner = this;
                                 this[idx] = viewModel;

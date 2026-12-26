@@ -272,7 +272,9 @@ namespace Lotus.Core
             {
                 _handler = handler;
             }
+            #endregion
 
+            #region Main methods
             /// <summary>
             /// Информирует о прогрессе выполнения задачи.
             /// </summary>
@@ -281,6 +283,7 @@ namespace Lotus.Core
             {
                 _handler?.Invoke(value);
             }
+            #endregion
         }
         #endregion
 

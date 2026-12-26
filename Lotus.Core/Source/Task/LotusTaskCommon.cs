@@ -6,29 +6,29 @@ namespace Lotus.Core
      * \defgroup CoreTask Подсистема задач
      * \ingroup Core
      * \brief Подсистема задач (не потоки) предназначена для формирования задачи или группы задачи которая может выполняться
-		последовательно или параллельно, с определенным режимом выполнения, а также с возможностью приостановки и 
-		дальнейшего выполнения.
-	 * \details
-		## Возможности/особенности
-		1. Выполнение задачи по критериям интерфейса \ref Lotus.Core.ILotusTask.
-		2. Поддержка задержки начала выполнения, паузы, информирования о ходе выполнения задачи.
-		3. Работа с группами задач, возможность запускать последовательно и параллельно исполнения в группе.
-		4. Задержка при выполнение задач группы, информирования об окончании выполнения каждой задачи.
-		
-		## Описание
-		Соответствующая задача формируется классом на основе реализации интерфейса.
-		Под задачей понимается элементарная единица выполнения с правильно реализованным интерфейсов, выполняемая
-		определённым способом с возможностью информирования об окончании задачи, паузой и принудительной остановкой
-		выполнения задачи.
+        последовательно или параллельно, с определенным режимом выполнения, а также с возможностью приостановки и 
+        дальнейшего выполнения.
+     * \details
+        ## Возможности/особенности
+        1. Выполнение задачи по критериям интерфейса \ref Lotus.Core.ILotusTask.
+        2. Поддержка задержки начала выполнения, паузы, информирования о ходе выполнения задачи.
+        3. Работа с группами задач, возможность запускать последовательно и параллельно исполнения в группе.
+        4. Задержка при выполнение задач группы, информирования об окончании выполнения каждой задачи.
+        
+        ## Описание
+        Соответствующая задача формируется классом на основе реализации интерфейса.
+        Под задачей понимается элементарная единица выполнения с правильно реализованным интерфейсов, выполняемая
+        определённым способом с возможностью информирования об окончании задачи, паузой и принудительной остановкой
+        выполнения задачи.
 
-		Под группой задач понимается несколько задач выполняемых параллельно или последовательно определённым
-		способом(в том числе с задержкой) с возможностью информирования об окончании выполнения всех задач группы,
-		паузой и принудительной остановкой выполнения группы задачи.
+        Под группой задач понимается несколько задач выполняемых параллельно или последовательно определённым
+        способом(в том числе с задержкой) с возможностью информирования об окончании выполнения всех задач группы,
+        паузой и принудительной остановкой выполнения группы задачи.
 
-		## Использование
-		1. Правильно реализовать интерфейс \ref Lotus.Core.ILotusTask.
-		2. Сформировать задачу или группу задач и запустить на исполнение методами \ref Lotus.Core.TaskExecutor или \ref Lotus.Core.TaskGroupExecutor
-		3. Методы исполнителя задач нужно использовать в ручную(непосредственно вызывать его методы в нужных местах)
+        ## Использование
+        1. Правильно реализовать интерфейс \ref Lotus.Core.ILotusTask.
+        2. Сформировать задачу или группу задач и запустить на исполнение методами \ref Lotus.Core.TaskExecutor или \ref Lotus.Core.TaskGroupExecutor
+        3. Методы исполнителя задач нужно использовать в ручную(непосредственно вызывать его методы в нужных местах)
      * @{
      */
     /// <summary>
@@ -78,7 +78,7 @@ namespace Lotus.Core
     /// <remarks>
     /// Под задачей понимается элементарная единица выполнения с правильно реализованным интерфейсов, выполняемая
     /// определённым способом с возможностью информирования об окончании задачи и принудительной остановкой
-    /// выполнения задачи
+    /// выполнения задачи.
     /// </remarks>
     public interface ILotusTask
     {
@@ -88,7 +88,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Свойство обязательное для реализации.
-        /// Реализация должна предусматривать максимальную эффективность получения данных
+        /// Реализация должна предусматривать максимальную эффективность получения данных.
         /// </remarks>
         bool IsTaskCompleted { get; }
         #endregion
@@ -99,7 +99,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Здесь должна выполняться первоначальная работа по подготовки к выполнению задачи.
-        /// После запуска этого метода задача будет запущена
+        /// После запуска этого метода задача будет запущена.
         /// </remarks>
         void RunTask();
 
@@ -108,7 +108,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Непосредственное выполнение задачи.
-        /// Метод будет вызываться каждый раз в зависимости от способа и режима выполнения задачи
+        /// Метод будет вызываться каждый раз в зависимости от способа и режима выполнения задачи.
         /// </remarks>
         void ExecuteTask();
 
@@ -153,9 +153,9 @@ namespace Lotus.Core
     {
         #region Fields
         // Основные параметры
-        protected internal ILotusTask _task;
+        protected internal ILotusTask? _task;
         protected internal int _id;
-        protected internal string _name;
+        protected internal string _name = string.Empty;
         protected internal bool _isCompleted;
         protected internal bool _isRunning;
         protected internal bool _isPause;
@@ -164,11 +164,12 @@ namespace Lotus.Core
         protected internal float _startTaskTime;
         protected internal TTaskMethod _methodMode;
         protected internal int _methodFrame;
+        protected internal int _frameCounter;
         protected internal bool _isPoolObject;
 
         // События
-        protected internal Action _onTaskStarted;
-        protected internal Action _onTaskCompleted;
+        protected internal Action? _onTaskStarted;
+        protected internal Action? _onTaskCompleted;
         #endregion
 
         #region Properties
@@ -178,7 +179,7 @@ namespace Lotus.Core
         /// <summary>
         /// Задача.
         /// </summary>
-        public ILotusTask Task
+        public ILotusTask? Task
         {
             get { return _task; }
             set { _task = value; }
@@ -199,7 +200,7 @@ namespace Lotus.Core
         public string Name
         {
             get { return _name; }
-            set { _name = value; }
+            set { _name = value ?? string.Empty; }
         }
 
         /// <summary>
@@ -214,8 +215,8 @@ namespace Lotus.Core
         /// Статус выполнения задачи.
         /// </summary>
         /// <remarks>
-        /// Означает что в данный момент задачи имеет статус выполнения.
-        /// Непосредственное исполнение зависит еще от статуса паузы
+        /// Означает что в данный момент задача имеет статус выполнения.
+        /// Непосредственное исполнение зависит еще от статуса паузы.
         /// </remarks>
         public bool IsRunning
         {
@@ -223,7 +224,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Пауза выполнения задач.
+        /// Пауза выполнения задачи.
         /// </summary>
         public bool IsPause
         {
@@ -261,7 +262,7 @@ namespace Lotus.Core
         public int MethodFrame
         {
             get { return _methodFrame; }
-            set { _methodFrame = value; }
+            set { _methodFrame = value > 0 ? value : 1; }
         }
 
         /// <summary>
@@ -282,7 +283,7 @@ namespace Lotus.Core
         /// <summary>
         /// Событие для нотификации о начале выполнения задачи.
         /// </summary>
-        public Action OnTaskStarted
+        public Action? OnTaskStarted
         {
             get { return _onTaskStarted; }
             set { _onTaskStarted = value; }
@@ -291,7 +292,7 @@ namespace Lotus.Core
         /// <summary>
         /// Событие для нотификации об окончании выполнения задачи.
         /// </summary>
-        public Action OnTaskCompleted
+        public Action? OnTaskCompleted
         {
             get { return _onTaskCompleted; }
             set { _onTaskCompleted = value; }
@@ -300,16 +301,13 @@ namespace Lotus.Core
 
         #region Properties ILotusTask 
         /// <summary>
-        /// Статус завершение задачи.
+        /// Статус завершения задачи.
         /// </summary>
-        /// <remarks>
-        /// Свойство обязательное для реализации.
-        /// </remarks>
         public bool IsTaskCompleted
         {
             get
             {
-                return _task.IsTaskCompleted;
+                return _isCompleted || (_task != null && _task.IsTaskCompleted);
             }
         }
         #endregion
@@ -345,7 +343,20 @@ namespace Lotus.Core
         /// </remarks>
         public void OnPoolTake()
         {
-
+            _id = -1;
+            _name = string.Empty;
+            _task = null;
+            _isCompleted = false;
+            _isRunning = false;
+            _isPause = false;
+            _isDelayStart = false;
+            _delayStart = 0.0f;
+            _startTaskTime = 0.0f;
+            _methodMode = TTaskMethod.EachFrame;
+            _methodFrame = 10;
+            _frameCounter = 0;
+            _onTaskStarted = null;
+            _onTaskCompleted = null;
         }
 
         /// <summary>
@@ -356,75 +367,140 @@ namespace Lotus.Core
         /// </remarks>
         public void OnPoolRelease()
         {
-#pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
             _id = -1;
+            _name = string.Empty;
             _task = null;
+            _isCompleted = false;
+            _isRunning = false;
+            _isPause = false;
+            _isDelayStart = false;
             _delayStart = 0.0f;
+            _startTaskTime = 0.0f;
+            _methodMode = TTaskMethod.EachFrame;
+            _methodFrame = 10;
+            _frameCounter = 0;
             _onTaskStarted = null;
             _onTaskCompleted = null;
-#pragma warning restore CS8625 // Cannot convert null literal to non-nullable reference type.
+        }
+        #endregion
+
+        #region Private helpers
+        private void StartInternal()
+        {
+            if (_task == null)
+            {
+                CompleteInternal();
+                return;
+            }
+
+            _task.RunTask();
+            _onTaskStarted?.Invoke();
+
+            if (_task.IsTaskCompleted)
+            {
+                CompleteInternal();
+            }
+        }
+
+        private void ExecuteStepInternal()
+        {
+            if (_task == null)
+            {
+                CompleteInternal();
+                return;
+            }
+
+            if (!_task.IsTaskCompleted)
+            {
+                _task.ExecuteTask();
+            }
+
+            if (_task.IsTaskCompleted)
+            {
+                CompleteInternal();
+            }
+        }
+
+        private void CompleteInternal()
+        {
+            if (_isCompleted)
+            {
+                return;
+            }
+
+            _isCompleted = true;
+            _isRunning = false;
+            _onTaskCompleted?.Invoke();
         }
         #endregion
 
         #region ILotusTask methods
         /// <summary>
-        /// Запуск выполнение задачи.
+        /// Запуск выполнения задачи.
         /// </summary>
         /// <remarks>
-        /// Здесь должна выполняться первоначальная работа по подготовки к выполнению задачи.
+        /// Здесь должна выполняться первоначальная работа по подготовке к выполнению задачи.
         /// </remarks>
         public void RunTask()
         {
             _isRunning = true;
             _isPause = false;
             _isCompleted = false;
-            _isDelayStart = _delayStart > 0;
-            _startTaskTime = 0;
+            _isDelayStart = _delayStart > 0.0f;
+            _startTaskTime = 0.0f;
+            _frameCounter = 0;
 
-            if (_isDelayStart == false)
+            if (!_isDelayStart)
             {
-                _task.RunTask();
+                StartInternal();
             }
         }
 
         /// <summary>
-        /// Выполнение задачи.
+        /// Выполнение одного шага/кадра задачи.
         /// </summary>
-        /// <remarks>
-        /// Непосредственное выполнение задачи.
-        /// Метод будет вызываться каждый раз в зависимости от способа и режима выполнения задачи
-        /// </remarks>
         public void ExecuteTask()
         {
+#if UNITY_2017_1_OR_NEWER
+            ExecuteTask(UnityEngine.Time.deltaTime);
+#else
+            ExecuteTask(0.0f);
+#endif
+        }
+
+        /// <summary>
+        /// Выполнение одного шага/кадра задачи с явным указанием прошедшего времени.
+        /// </summary>
+        /// <param name="deltaTime">Время в секундах, прошедшее с предыдущего вызова.</param>
+        public void ExecuteTask(float deltaTime)
+        {
+            if (!_isRunning || _isPause || _isCompleted)
+            {
+                return;
+            }
+
             if (_isDelayStart)
             {
-#if UNITY_2017_1_OR_NEWER
-				_startTaskTime += UnityEngine.Time.deltaTime;
-#endif
-                if (_startTaskTime > _delayStart)
+                _startTaskTime += deltaTime;
+                if (_startTaskTime >= _delayStart)
                 {
-                    _task.RunTask();
                     _isDelayStart = false;
+                    StartInternal();
                 }
+                return;
+            }
+
+            if (_methodMode == TTaskMethod.EachFrame)
+            {
+                ExecuteStepInternal();
             }
             else
             {
-                if (_methodMode == TTaskMethod.EachFrame)
+                _frameCounter++;
+                var step = _methodFrame > 0 ? _methodFrame : 1;
+                if (_frameCounter % step == 0)
                 {
-                    _task.ExecuteTask();
-                    _isCompleted = _task.IsTaskCompleted;
-                }
-                else
-                {
-#if UNITY_2017_1_OR_NEWER
-
-					if (UnityEngine.Time.frameCount % _methodFrame == 0)
-					{
-						_task.ExecuteTask();
-						_isCompleted = _task.IsTaskCompleted;
-					}
-#else
-#endif
+                    ExecuteStepInternal();
                 }
             }
         }
@@ -433,30 +509,34 @@ namespace Lotus.Core
         /// Принудительная остановка выполнения задачи.
         /// </summary>
         /// <remarks>
-        /// Если задачи будет принудительно остановлена то здесь можно/нужно реализовать необходимые действия.
+        /// Если задача будет принудительно остановлена, то здесь можно/нужно реализовать необходимые действия.
         /// </remarks>
         public void StopTask()
         {
             _isRunning = false;
             _isPause = false;
             _isCompleted = false;
-            _startTaskTime = 0;
-            _task.StopTask();
+            _isDelayStart = false;
+            _startTaskTime = 0.0f;
+            _frameCounter = 0;
+            _task?.StopTask();
         }
 
         /// <summary>
         /// Переустановка данных задачи.
         /// </summary>
         /// <remarks>
-        /// Здесь может быть выполняться работа по подготовки к выполнению задачи, но без запуска на выполнение.
+        /// Здесь может выполняться работа по подготовке к выполнению задачи, но без запуска на выполнение.
         /// </remarks>
         public void ResetTask()
         {
             _isRunning = false;
             _isPause = false;
-            _startTaskTime = 0;
+            _isDelayStart = false;
+            _startTaskTime = 0.0f;
+            _frameCounter = 0;
             _isCompleted = false;
-            _task.ResetTask();
+            _task?.ResetTask();
         }
         #endregion
     }

@@ -5,13 +5,13 @@ using System.Text;
 namespace Lotus.Core
 {
     /** \addtogroup CoreTask
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Исполнитель группы задачи.
+    /// Исполнитель группы задач.
     /// </summary>
     /// <remarks>
-    /// Реализация исполнителя для управления процессом выполнения задач в группе.
-    /// Метод исполнителя нужно вызывать вручную в соответствующих местах.
+    /// Реализация исполнителя для управления процессом выполнения задач в группах.
+    /// Методы исполнителя нужно вызывать вручную в цикле обновления (например, в Update).
     /// </remarks>
     public class TaskGroupExecutor : ILotusTaskExecutor
     {
@@ -27,7 +27,7 @@ namespace Lotus.Core
         #endregion
 
         #region Fields
-        protected internal string _name;
+        protected internal string _name = string.Empty;
         protected internal PoolManager<CTaskHolder> _taskHolderPools;
         protected internal List<GroupTask> _groupTasks;
         protected internal Dictionary<string, Action> _groupTaskHandlersCompleted;
@@ -41,7 +41,7 @@ namespace Lotus.Core
         public string Name
         {
             get { return _name; }
-            set { _name = value; }
+            set { _name = value ?? string.Empty; }
         }
 
         /// <summary>
@@ -61,7 +61,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Словарь всех обработчиков события окончания выполнения группы задачи.
+        /// Словарь всех обработчиков события окончания выполнения группы задач.
         /// </summary>
         public Dictionary<string, Action> GroupTaskHandlersCompleted
         {
@@ -75,6 +75,33 @@ namespace Lotus.Core
         {
             get { return _groupTaskHandlersEachTaskCompleted; }
         }
+
+        /// <summary>
+        /// Количество выполняющихся в данный момент групп задач.
+        /// </summary>
+        public int ActiveGroupCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < _groupTasks.Count; i++)
+                {
+                    if (_groupTasks[i].IsRunning && !_groupTasks[i].IsCompleted)
+                    {
+                        count++;
+                    }
+                }
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// Признак наличия хотя бы одной выполняющейся группы задач.
+        /// </summary>
+        public bool HasActiveGroups
+        {
+            get { return ActiveGroupCount > 0; }
+        }
         #endregion
 
         #region Constructors
@@ -82,7 +109,7 @@ namespace Lotus.Core
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями.
         /// </summary>
         public TaskGroupExecutor()
-            : this("")
+            : this(string.Empty)
         {
         }
 
@@ -92,10 +119,60 @@ namespace Lotus.Core
         /// <param name="name">Имя исполнителя задач.</param>
         public TaskGroupExecutor(string name)
         {
+            _name = name ?? string.Empty;
             _taskHolderPools = new PoolManager<CTaskHolder>(10, ConstructorTaskHolder);
             _groupTasks = new List<GroupTask>(10);
             _groupTaskHandlersCompleted = new Dictionary<string, Action>(10);
             _groupTaskHandlersEachTaskCompleted = new Dictionary<string, Action<ILotusTask>>(10);
+        }
+        #endregion
+
+        #region Private helpers
+        private void RegisterCompletedHandler(string groupName, Action? onCompleted)
+        {
+            if (onCompleted == null || string.IsNullOrEmpty(groupName))
+            {
+                return;
+            }
+
+            if (_groupTaskHandlersCompleted.ContainsKey(groupName))
+            {
+                _groupTaskHandlersCompleted[groupName] = onCompleted;
+            }
+            else
+            {
+                _groupTaskHandlersCompleted.Add(groupName, onCompleted);
+            }
+        }
+
+        private void RegisterEachTaskCompletedHandler(GroupTask groupTask, Action<ILotusTask>? onCompletedEachTask)
+        {
+            if (onCompletedEachTask == null)
+            {
+                return;
+            }
+
+            groupTask.IsEachTaskCompletedHandler = true;
+            if (!string.IsNullOrEmpty(groupTask.Name))
+            {
+                if (_groupTaskHandlersEachTaskCompleted.ContainsKey(groupTask.Name))
+                {
+                    _groupTaskHandlersEachTaskCompleted[groupTask.Name] = onCompletedEachTask;
+                }
+                else
+                {
+                    _groupTaskHandlersEachTaskCompleted.Add(groupTask.Name, onCompletedEachTask);
+                }
+            }
+        }
+
+        private void CleanupGroupHandlers(string groupName)
+        {
+            if (!string.IsNullOrEmpty(groupName))
+            {
+                _groupTaskHandlersCompleted.Remove(groupName);
+                _groupTaskHandlersEachTaskCompleted.Remove(groupName);
+            }
         }
         #endregion
 
@@ -105,8 +182,20 @@ namespace Lotus.Core
         /// </summary>
         public void OnUpdate()
         {
-            // Выполняем отдельные группы задачи каждый кадр
-            for (var i = 0; i < _groupTasks.Count; i++)
+#if UNITY_2017_1_OR_NEWER
+            OnUpdate(UnityEngine.Time.deltaTime);
+#else
+            OnUpdate(0.0f);
+#endif
+        }
+
+        /// <summary>
+        /// Обновление центрального диспетчера выполнения задач с явным указанием прошедшего времени.
+        /// </summary>
+        /// <param name="deltaTime">Время в секундах, прошедшее с предыдущего кадра.</param>
+        public void OnUpdate(float deltaTime)
+        {
+            for (var i = _groupTasks.Count - 1; i >= 0; i--)
             {
                 var groupTask = _groupTasks[i];
 
@@ -114,12 +203,20 @@ namespace Lotus.Core
                 {
                     if (groupTask.ExecuteMode == TTaskExecuteMode.Parallel)
                     {
-                        groupTask.ExecuteInParallel();
+                        groupTask.ExecuteInParallel(deltaTime);
                     }
                     else
                     {
-                        groupTask.ExecuteSequentially();
+                        groupTask.ExecuteSequentially(deltaTime);
                     }
+                }
+
+                if (groupTask.IsCompleted && groupTask.AutoRemoveOnComplete)
+                {
+                    var groupName = groupTask.Name;
+                    groupTask.Clear();
+                    _groupTasks.RemoveAt(i);
+                    CleanupGroupHandlers(groupName);
                 }
             }
         }
@@ -127,24 +224,76 @@ namespace Lotus.Core
         /// <summary>
         /// Текущий статус.
         /// </summary>
-        /// <returns>Статус всех задач сформированных в текстовое представление.</returns>
+        /// <returns>Статус всех групп задач, сформированный в текстовое представление.</returns>
         public string GetStatus()
         {
-            var str = new StringBuilder(200);
+            var str = new StringBuilder(256);
             str.AppendLine("Всего групп задач: " + _groupTasks.Count.ToString());
             for (var ig = 0; ig < _groupTasks.Count; ig++)
             {
-                str.AppendLine("Группа: " + _groupTasks[ig].Name + "(задач: " +
-                    _groupTasks[ig].Tasks.Count.ToString() + ")");
+                var group = _groupTasks[ig];
+                str.AppendLine(
+                    $"Группа: {group.Name} (задач: {group.Tasks.Count}, режим: {group.ExecuteMode}, " +
+                    $"прогресс: {group.PercentCompletion:0.0}%, Running={group.IsRunning}, Pause={group.IsPause}, Completed={group.IsCompleted})");
             }
 
             return str.ToString();
         }
         #endregion
 
+        #region Bulk control methods
+        /// <summary>
+        /// Установка или снятие паузы для всех групп задач.
+        /// </summary>
+        /// <param name="pause">Статус паузы.</param>
+        public virtual void PauseAll(bool pause)
+        {
+            for (var i = 0; i < _groupTasks.Count; i++)
+            {
+                _groupTasks[i].IsPause = pause;
+            }
+        }
+
+        /// <summary>
+        /// Принудительная остановка всех групп задач.
+        /// </summary>
+        public virtual void StopAll()
+        {
+            for (var i = 0; i < _groupTasks.Count; i++)
+            {
+                _groupTasks[i].Stop();
+            }
+        }
+
+        /// <summary>
+        /// Переустановка данных всех групп задач.
+        /// </summary>
+        public virtual void ResetAll()
+        {
+            for (var i = 0; i < _groupTasks.Count; i++)
+            {
+                _groupTasks[i].Reset();
+            }
+        }
+
+        /// <summary>
+        /// Очистка и удаление всех групп задач с возвратом оболочек в пул.
+        /// </summary>
+        public virtual void ClearAll()
+        {
+            for (var i = 0; i < _groupTasks.Count; i++)
+            {
+                _groupTasks[i].Clear();
+            }
+            _groupTasks.Clear();
+            _groupTaskHandlersCompleted.Clear();
+            _groupTaskHandlersEachTaskCompleted.Clear();
+        }
+        #endregion
+
         #region Task group methods
         /// <summary>
-        /// Получение группы задачи по имени.
+        /// Получение группы задач по имени.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <returns>Найденная группа задач или null.</returns>
@@ -162,43 +311,37 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавление(существующей) группы задачи.
+        /// Добавление (существующей) группы задач.
         /// </summary>
         /// <param name="groupTask">Группа задач.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTask(GroupTask groupTask)
         {
-            _groupTasks.Add(groupTask);
+            if (groupTask == null) throw new ArgumentNullException(nameof(groupTask));
+
+            groupTask.Executor = this;
+            if (!_groupTasks.Contains(groupTask))
+            {
+                _groupTasks.Add(groupTask);
+            }
             return groupTask;
         }
 
         /// <summary>
-        /// Добавление(существующей) группы задачи.
+        /// Добавление (существующей) группы задач с обработчиком завершения каждой задачи.
         /// </summary>
         /// <param name="groupTask">Группа задач.</param>
         /// <param name="onCompletedEachTask">Обработчик завершения каждой задачи группы.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTask(GroupTask groupTask, Action<ILotusTask> onCompletedEachTask)
         {
-            _groupTasks.Add(groupTask);
-
-            if (onCompletedEachTask != null)
-            {
-                if (_groupTaskHandlersEachTaskCompleted.ContainsKey(groupTask.Name))
-                {
-                    _groupTaskHandlersEachTaskCompleted[groupTask.Name] = onCompletedEachTask;
-                }
-                else
-                {
-                    _groupTaskHandlersEachTaskCompleted.Add(groupTask.Name, onCompletedEachTask);
-                }
-            }
-
+            AddGroupTask(groupTask);
+            RegisterEachTaskCompletedHandler(groupTask, onCompletedEachTask);
             return groupTask;
         }
 
         /// <summary>
-        /// Добавление(создание) группы задачи выполняемых параллельно каждый кадр.
+        /// Добавление (создание) группы задач, выполняемых параллельно каждый кадр.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="list">Список задач группы.</param>
@@ -209,7 +352,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавление(создание) группы задачи выполняемых параллельно.
+        /// Добавление (создание) группы задач, выполняемых параллельно.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="method">Способ выполнения задач группы.</param>
@@ -221,7 +364,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Добавление(создание) группы задачи.
+        /// Добавление (создание) группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
@@ -241,7 +384,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение существующей группы задач или создание новой группы задач с указанными задачами и параметрами.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="task">Задача.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask GetGroupTaskExistsTask(string groupName, ILotusTask task)
@@ -252,24 +395,14 @@ namespace Lotus.Core
         /// <summary>
         /// Получение существующей группы задач или создание новой группы задач с указанными задачами и параметрами.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="method">Способ выполнения группы задач.</param>
         /// <param name="task">Задача.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask GetGroupTaskExistsTask(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, ILotusTask task)
         {
-            GroupTask? groupTask = null;
-
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask == null)
             {
                 groupTask = new GroupTask(groupName, method, this, task)
@@ -285,7 +418,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение существующей группы задач или создание новой группы задач с указанными задачами и параметрами.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask GetGroupTaskExistsTasks(string groupName, params ILotusTask[] tasks)
@@ -296,7 +429,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение существующей группы задач или создание новой группы задач с указанными задачами и параметрами.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
@@ -308,24 +441,14 @@ namespace Lotus.Core
         /// <summary>
         /// Получение существующей группы задач или создание новой группы задач с указанными задачами и параметрами.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="method">Способ выполнения группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask GetGroupTaskExistsTasks(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, params ILotusTask[] tasks)
         {
-            GroupTask? groupTask = null;
-
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask == null)
             {
                 groupTask = new GroupTask(groupName, method, this, tasks)
@@ -341,7 +464,7 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление в существующую группу задач дополнительной задачи или создание новой группы задач.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="task">Задача.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTaskExistsTask(string groupName, ILotusTask task)
@@ -352,24 +475,14 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление в существующую группу задач дополнительной задачи или создание новой группы задач.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="method">Способ выполнения группы задач.</param>
         /// <param name="task">Задача.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTaskExistsTask(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, ILotusTask task)
         {
-            GroupTask? groupTask = null;
-
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask == null)
             {
                 groupTask = new GroupTask(groupName, method, this, task)
@@ -380,7 +493,7 @@ namespace Lotus.Core
             }
             else
             {
-                groupTask.Add(task);
+                groupTask.Add(task, method);
             }
 
             return groupTask;
@@ -389,7 +502,7 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление в существующую группу задач дополнительной задачи или создание новой группы задач.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTaskExistsTasks(string groupName, params ILotusTask[] tasks)
@@ -400,7 +513,7 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление в существующую группу задач дополнительной задачи или создание новой группы задач.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
@@ -412,24 +525,14 @@ namespace Lotus.Core
         /// <summary>
         /// Добавление в существующую группу задач дополнительной задачи или создание новой группы задач.
         /// </summary>
-        /// <param name="groupName">Имя задачи.</param>
+        /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="method">Способ выполнения группы задач.</param>
         /// <param name="tasks">Задачи.</param>
         /// <returns>Группа задач.</returns>
         public virtual GroupTask AddGroupTaskExistsTasks(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, params ILotusTask[] tasks)
         {
-            GroupTask? groupTask = null;
-
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask == null)
             {
                 groupTask = new GroupTask(groupName, method, this, tasks)
@@ -440,29 +543,34 @@ namespace Lotus.Core
             }
             else
             {
-                groupTask.AddList(tasks);
+                groupTask.AddList(method, tasks);
                 groupTask.ExecuteMode = executeMode;
-                groupTask.SetMethodMode(method);
             }
 
             return groupTask;
         }
 
         /// <summary>
-        /// Удаление группы задачи.
+        /// Удаление группы задач.
         /// </summary>
         /// <param name="groupTask">Группа задач.</param>
         public virtual void RemoveGroupTask(GroupTask groupTask)
         {
+            if (groupTask == null)
+            {
+                return;
+            }
+
             if (_groupTasks.Remove(groupTask))
             {
-                // Удаляем все связанные задачи
+                var groupName = groupTask.Name;
                 groupTask.Clear();
+                CleanupGroupHandlers(groupName);
             }
         }
 
         /// <summary>
-        /// Удаление группы задачи.
+        /// Удаление группы задач по имени.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         public virtual void RemoveGroupTask(string groupName)
@@ -473,6 +581,7 @@ namespace Lotus.Core
                 {
                     _groupTasks[i].Clear();
                     _groupTasks.RemoveAt(i);
+                    CleanupGroupHandlers(groupName);
                     return;
                 }
             }
@@ -484,226 +593,151 @@ namespace Lotus.Core
         /// <param name="groupName">Имя группы задач.</param>
         public virtual void ClearGroupTask(string groupName)
         {
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    _groupTasks[i].Clear();
-                    return;
-                }
-            }
+            var groupTask = GetGroupTask(groupName);
+            groupTask?.Clear();
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи параллельно.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName)
+        public virtual GroupTask? RunGroupTask(string groupName)
         {
             return RunGroupTask(groupName, 0.0f, null);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи параллельно.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, TTaskExecuteMode executeMode)
+        public virtual GroupTask? RunGroupTask(string groupName, TTaskExecuteMode executeMode)
         {
             return RunGroupTask(groupName, executeMode, 0.0f, null);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
-        /// <param name="delayStart">Задержка в секундах начало выполнения задач группы.</param>
+        /// <param name="delayStart">Задержка в секундах начала выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, float delayStart)
+        public virtual GroupTask? RunGroupTask(string groupName, float delayStart)
         {
             return RunGroupTask(groupName, delayStart, null);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
-        /// <param name="delayStart">Задержка в секундах начало выполнения задач группы.</param>
+        /// <param name="delayStart">Задержка в секундах начала выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, TTaskExecuteMode executeMode, float delayStart)
+        public virtual GroupTask? RunGroupTask(string groupName, TTaskExecuteMode executeMode, float delayStart)
         {
             return RunGroupTask(groupName, executeMode, delayStart, null);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="onCompleted">Обработчик события окончания выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, Action onCompleted)
+        public virtual GroupTask? RunGroupTask(string groupName, Action onCompleted)
         {
             return RunGroupTask(groupName, 0.0f, onCompleted);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="onCompleted">Обработчик события окончания выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, TTaskExecuteMode executeMode, Action onCompleted)
+        public virtual GroupTask? RunGroupTask(string groupName, TTaskExecuteMode executeMode, Action onCompleted)
         {
             return RunGroupTask(groupName, executeMode, 0.0f, onCompleted);
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
-        /// <param name="delayStart">Задержка в секундах начало выполнения задач группы.</param>
+        /// <param name="delayStart">Задержка в секундах начала выполнения задач группы.</param>
         /// <param name="onCompleted">Обработчик события окончания выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, float delayStart, Action? onCompleted)
+        public virtual GroupTask? RunGroupTask(string groupName, float delayStart, Action? onCompleted)
         {
-            GroupTask? groupTask = null;
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask != null)
             {
-                if (onCompleted != null)
-                {
-                    if (_groupTaskHandlersCompleted.ContainsKey(groupTask.Name))
-                    {
-                        _groupTaskHandlersCompleted[groupTask.Name] = onCompleted;
-                    }
-                    else
-                    {
-                        _groupTaskHandlersCompleted.Add(groupTask.Name, onCompleted);
-                    }
-                }
-
+                RegisterCompletedHandler(groupTask.Name, onCompleted);
                 groupTask.DelayStart = delayStart;
                 groupTask.Run();
             }
 
-            return groupTask!;
+            return groupTask;
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
-        /// <param name="delayStart">Задержка в секундах начало выполнения задач группы.</param>
+        /// <param name="delayStart">Задержка в секундах начала выполнения задач группы.</param>
         /// <param name="onCompleted">Обработчик события окончания выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, TTaskExecuteMode executeMode, float delayStart, Action? onCompleted)
+        public virtual GroupTask? RunGroupTask(string groupName, TTaskExecuteMode executeMode, float delayStart, Action? onCompleted)
         {
-            GroupTask? groupTask = null;
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask != null)
             {
-                if (onCompleted != null)
-                {
-                    if (_groupTaskHandlersCompleted.ContainsKey(groupTask.Name))
-                    {
-                        _groupTaskHandlersCompleted[groupTask.Name] = onCompleted;
-                    }
-                    else
-                    {
-                        _groupTaskHandlersCompleted.Add(groupTask.Name, onCompleted);
-                    }
-                }
-
+                RegisterCompletedHandler(groupTask.Name, onCompleted);
                 groupTask.ExecuteMode = executeMode;
                 groupTask.DelayStart = delayStart;
                 groupTask.Run();
             }
 
-            return groupTask!;
+            return groupTask;
         }
 
         /// <summary>
-        /// Запуск выполнения группы задачи.
+        /// Запуск выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="executeMode">Режим выполнения группы задач.</param>
         /// <param name="method">Способ выполнения группы задач.</param>
-        /// <param name="delayStart">Задержка в секундах начало выполнения задач группы.</param>
+        /// <param name="delayStart">Задержка в секундах начала выполнения задач группы.</param>
         /// <param name="onCompleted">Обработчик события окончания выполнения задач группы.</param>
         /// <returns>Запущенная группа задач или null.</returns>
-        public virtual GroupTask RunGroupTask(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, float delayStart, Action? onCompleted)
+        public virtual GroupTask? RunGroupTask(string groupName, TTaskExecuteMode executeMode, TTaskMethod method, float delayStart, Action? onCompleted)
         {
-            GroupTask? groupTask = null;
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask != null)
             {
-                if (onCompleted != null)
-                {
-                    if (_groupTaskHandlersCompleted.ContainsKey(groupTask.Name))
-                    {
-                        _groupTaskHandlersCompleted[groupTask.Name] = onCompleted;
-                    }
-                    else
-                    {
-                        _groupTaskHandlersCompleted.Add(groupTask.Name, onCompleted);
-                    }
-                }
-
+                RegisterCompletedHandler(groupTask.Name, onCompleted);
                 groupTask.SetMethodMode(method);
                 groupTask.ExecuteMode = executeMode;
                 groupTask.DelayStart = delayStart;
                 groupTask.Run();
             }
 
-            return groupTask!;
+            return groupTask;
         }
 
         /// <summary>
-        /// Пауза выполнения группы задачи.
+        /// Пауза выполнения группы задач.
         /// </summary>
         /// <param name="groupName">Имя группы задач.</param>
         /// <param name="pause">Статус паузы.</param>
         public virtual void PauseGroupTask(string groupName, bool pause)
         {
-            GroupTask? groupTask = null;
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             if (groupTask != null)
             {
                 groupTask.IsPause = pause;
@@ -716,16 +750,7 @@ namespace Lotus.Core
         /// <param name="groupName">Имя группы задач.</param>
         public virtual void StopGroupTask(string groupName)
         {
-            GroupTask? groupTask = null;
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    groupTask = _groupTasks[i];
-                    break;
-                }
-            }
-
+            var groupTask = GetGroupTask(groupName);
             groupTask?.Stop();
         }
 
@@ -735,14 +760,8 @@ namespace Lotus.Core
         /// <param name="groupName">Имя группы задач.</param>
         public virtual void ResetGroupTask(string groupName)
         {
-            for (var i = 0; i < _groupTasks.Count; i++)
-            {
-                if (_groupTasks[i].Name == groupName)
-                {
-                    _groupTasks[i].Reset();
-                    break;
-                }
-            }
+            var groupTask = GetGroupTask(groupName);
+            groupTask?.Reset();
         }
         #endregion
     }

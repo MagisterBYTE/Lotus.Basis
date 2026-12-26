@@ -246,10 +246,22 @@ namespace Lotus.Core
         /// <summary>
         /// Исполнитель группы задач.
         /// </summary>
+        /// <remarks>
+        /// При смене исполнителя оболочки задач переносятся в пул нового исполнителя,
+        /// чтобы возврат в пул всегда шёл к фактическому владельцу объекта.
+        /// </remarks>
         public TaskGroupExecutor? Executor
         {
             get { return _executor; }
-            set { _executor = value; }
+            set
+            {
+                if (ReferenceEquals(_executor, value))
+                {
+                    return;
+                }
+
+                RebindHoldersToExecutor(value);
+            }
         }
 
         //
@@ -338,7 +350,16 @@ namespace Lotus.Core
         /// <returns>Экземпляр задачи.</returns>
         private CTaskHolder AcquireHolder()
         {
-            return _executor != null ? _executor.TaskHolderPools.Take() : new CTaskHolder(false);
+            if (_executor != null)
+            {
+                var pooledHolder = _executor.TaskHolderPools.Take();
+                pooledHolder._ownerPool = _executor.TaskHolderPools;
+                return pooledHolder;
+            }
+
+            var standaloneHolder = new CTaskHolder(false);
+            standaloneHolder.OnPoolTake();
+            return standaloneHolder;
         }
 
         /// <summary>
@@ -347,13 +368,142 @@ namespace Lotus.Core
         /// <param name="holder">Экземпляр задачи.</param>
         private void ReleaseHolder(CTaskHolder holder)
         {
-            if (_executor != null)
+            holder.StopTask();
+
+            var ownerPool = holder._ownerPool;
+            if (ownerPool == null && _executor != null && holder.IsPoolObject)
             {
-                _executor.TaskHolderPools.Release(holder);
+                ownerPool = _executor.TaskHolderPools;
+            }
+
+            if (ownerPool == null || !ownerPool.Release(holder))
+            {
+                holder.OnPoolRelease();
+            }
+        }
+
+        /// <summary>
+        /// Переносит оболочки задач в пул нового исполнителя.
+        /// </summary>
+        /// <param name="newExecutor">Новый исполнитель группы задач.</param>
+        private void RebindHoldersToExecutor(TaskGroupExecutor? newExecutor)
+        {
+            if (_tasks.Count == 0)
+            {
+                _executor = newExecutor;
+                return;
+            }
+
+            var count = _tasks.Count;
+            var capturedTasks = new ILotusTask?[count];
+            var capturedNames = new string[count];
+            var capturedIds = new int[count];
+            var capturedModes = new TTaskMethod[count];
+            var capturedFrames = new int[count];
+            var capturedDelays = new float[count];
+            var capturedPauses = new bool[count];
+            var capturedStarted = new Action?[count];
+            var capturedCompleted = new Action?[count];
+            var currentIndex = _currentTaskIndex;
+
+            for (var i = 0; i < count; i++)
+            {
+                var holder = _tasks[i];
+                capturedTasks[i] = holder.Task;
+                capturedNames[i] = holder.Name;
+                capturedIds[i] = holder.Id;
+                capturedModes[i] = holder.MethodMode;
+                capturedFrames[i] = holder.MethodFrame;
+                capturedDelays[i] = holder.DelayStart;
+                capturedPauses[i] = holder.IsPause;
+                capturedStarted[i] = holder.OnTaskStarted;
+                capturedCompleted[i] = holder.OnTaskCompleted;
+                ReleaseHolder(holder);
+            }
+
+            _executor = newExecutor;
+
+            for (var i = 0; i < count; i++)
+            {
+                var holder = AcquireHolder();
+                holder.Task = capturedTasks[i];
+                holder.Name = capturedNames[i];
+                holder.Id = capturedIds[i];
+                holder.MethodMode = capturedModes[i];
+                holder.MethodFrame = capturedFrames[i];
+                holder.DelayStart = capturedDelays[i];
+                holder.IsPause = capturedPauses[i];
+                holder.OnTaskStarted = capturedStarted[i];
+                holder.OnTaskCompleted = capturedCompleted[i];
+                _tasks[i] = holder;
+            }
+
+            if (currentIndex >= 0 && currentIndex < _tasks.Count)
+            {
+                _currentTaskIndex = currentIndex;
+                _currentTask = _tasks[currentIndex];
             }
             else
             {
-                holder.OnPoolRelease();
+                _currentTaskIndex = 0;
+                _currentTask = _tasks.Count > 0 ? _tasks[0] : null;
+            }
+        }
+
+        /// <summary>
+        /// Удаляет задачу по индексу и возвращает её оболочку в пул.
+        /// </summary>
+        /// <param name="index">Индекс задачи в группе.</param>
+        private void RemoveHolderAt(int index)
+        {
+            var taskHolder = _tasks[index];
+            var wasCurrent = ReferenceEquals(_currentTask, taskHolder);
+            ReleaseHolder(taskHolder);
+            _tasks.RemoveAt(index);
+            if (index < _tasksNotifiedCompleted.Count)
+            {
+                _tasksNotifiedCompleted.RemoveAt(index);
+            }
+
+            if (_tasks.Count == 0)
+            {
+                _currentTask = null;
+                _currentTaskIndex = 0;
+                if (_isRunning && !_isCompleted)
+                {
+                    CompleteGroupCycle();
+                }
+                return;
+            }
+
+            if (index < _currentTaskIndex)
+            {
+                _currentTaskIndex--;
+                _currentTask = _tasks[_currentTaskIndex];
+                return;
+            }
+
+            if (!wasCurrent && _currentTaskIndex < _tasks.Count)
+            {
+                _currentTask = _tasks[_currentTaskIndex];
+                return;
+            }
+
+            if (_currentTaskIndex >= _tasks.Count)
+            {
+                _currentTask = null;
+                if (_isRunning && !_isCompleted)
+                {
+                    CompleteGroupCycle();
+                }
+                return;
+            }
+
+            _currentTask = _tasks[_currentTaskIndex];
+            if (_isRunning && !_isPause && !_isCompleted && !_isDelayStart && !_isDelayBetween
+                && _executeMode == TTaskExecuteMode.Sequentially)
+            {
+                _currentTask.RunTask();
             }
         }
 
@@ -665,13 +815,7 @@ namespace Lotus.Core
             {
                 if (_tasks[i].Task == task)
                 {
-                    var taskHolder = _tasks[i];
-                    ReleaseHolder(taskHolder);
-                    _tasks.RemoveAt(i);
-                    if (i < _tasksNotifiedCompleted.Count)
-                    {
-                        _tasksNotifiedCompleted.RemoveAt(i);
-                    }
+                    RemoveHolderAt(i);
                     break;
                 }
             }
@@ -687,13 +831,7 @@ namespace Lotus.Core
             {
                 if (_tasks[i].Name == taskName)
                 {
-                    var taskHolder = _tasks[i];
-                    ReleaseHolder(taskHolder);
-                    _tasks.RemoveAt(i);
-                    if (i < _tasksNotifiedCompleted.Count)
-                    {
-                        _tasksNotifiedCompleted.RemoveAt(i);
-                    }
+                    RemoveHolderAt(i);
                     break;
                 }
             }

@@ -1053,7 +1053,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         protected override void OnRun()
         {
-            _stack.Clear();
+            DisposeStackedRoutines();
             _waitTimer = 0.0f;
             _isWaitingTimer = false;
             _subTask = null;
@@ -1115,7 +1115,7 @@ namespace Lotus.Core
                 }
                 else
                 {
-                    _stack.Pop();
+                    DisposeRoutine(_stack.Pop());
                 }
             }
 
@@ -1127,7 +1127,7 @@ namespace Lotus.Core
         {
             _subTask?.StopTask();
             _subTask = null;
-            _stack.Clear();
+            DisposeStackedRoutines();
             _isWaitingTimer = false;
             _waitTimer = 0.0f;
         }
@@ -1137,9 +1137,49 @@ namespace Lotus.Core
         {
             _subTask?.ResetTask();
             _subTask = null;
-            _stack.Clear();
+            DisposeStackedRoutines();
             _isWaitingTimer = false;
             _waitTimer = 0.0f;
+        }
+
+        /// <summary>
+        /// Останавливает вложенные итераторы так же, как Unity StopCoroutine.
+        /// </summary>
+        private void DisposeStackedRoutines()
+        {
+            var rootWasStacked = false;
+            while (_stack.Count > 0)
+            {
+                var routine = _stack.Pop();
+                if (ReferenceEquals(routine, _rootRoutine))
+                {
+                    rootWasStacked = true;
+                }
+
+                DisposeRoutine(routine);
+            }
+
+            if (!rootWasStacked)
+            {
+                DisposeRoutine(_rootRoutine);
+            }
+
+            if (_routineFactory != null)
+            {
+                _rootRoutine = null;
+            }
+        }
+
+        /// <summary>
+        /// Освобождает итератор, если он поддерживает <see cref="IDisposable"/>.
+        /// </summary>
+        /// <param name="routine">Итератор корутины.</param>
+        private static void DisposeRoutine(IEnumerator? routine)
+        {
+            if (routine is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
         }
         #endregion
     }

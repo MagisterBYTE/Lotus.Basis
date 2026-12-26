@@ -166,6 +166,7 @@ namespace Lotus.Core
         protected internal int _methodFrame;
         protected internal int _frameCounter;
         protected internal bool _isPoolObject;
+        protected internal PoolManager<CTaskHolder>? _ownerPool;
 
         // События
         protected internal Action? _onTaskStarted;
@@ -343,20 +344,7 @@ namespace Lotus.Core
         /// </remarks>
         public void OnPoolTake()
         {
-            _id = -1;
-            _name = string.Empty;
-            _task = null;
-            _isCompleted = false;
-            _isRunning = false;
-            _isPause = false;
-            _isDelayStart = false;
-            _delayStart = 0.0f;
-            _startTaskTime = 0.0f;
-            _methodMode = TTaskMethod.EachFrame;
-            _methodFrame = 10;
-            _frameCounter = 0;
-            _onTaskStarted = null;
-            _onTaskCompleted = null;
+            ResetHolderState();
         }
 
         /// <summary>
@@ -366,6 +354,17 @@ namespace Lotus.Core
         /// Вызывается диспетчером пула в момент попадания объекта в пул.
         /// </remarks>
         public void OnPoolRelease()
+        {
+            ResetHolderState();
+            _ownerPool = null;
+        }
+        #endregion
+
+        #region Private helpers
+        /// <summary>
+        /// Сбрасывает рабочие поля оболочки при выдаче из пула и при возврате в пул.
+        /// </summary>
+        private void ResetHolderState()
         {
             _id = -1;
             _name = string.Empty;
@@ -382,9 +381,7 @@ namespace Lotus.Core
             _onTaskStarted = null;
             _onTaskCompleted = null;
         }
-        #endregion
 
-        #region Private helpers
         private void StartInternal()
         {
             if (_task == null)

@@ -125,6 +125,9 @@ namespace Lotus.Core.Task
 
             executor.OnUpdate(0.016f);
             executor.OnUpdate(0.016f);
+            Assert.Equal(0, task.ExecuteCount);
+
+            executor.OnUpdate(0.016f);
             Assert.Equal(1, task.ExecuteCount);
 
             executor.OnUpdate(0.016f);

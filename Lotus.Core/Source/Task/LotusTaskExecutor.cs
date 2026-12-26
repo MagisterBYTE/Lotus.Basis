@@ -194,6 +194,7 @@ namespace Lotus.Core
         public virtual CTaskHolder AddTask(ILotusTask task, string taskName, TTaskMethod method = TTaskMethod.EachFrame)
         {
             var taskHolder = _taskHolderPools.Take();
+            taskHolder._ownerPool = _taskHolderPools;
             taskHolder.Name = taskName ?? string.Empty;
             taskHolder.Task = task;
             taskHolder.MethodMode = method;
@@ -216,7 +217,7 @@ namespace Lotus.Core
                     {
                         _taskHandlersCompleted.Remove(taskHolder.Name);
                     }
-                    _taskHolderPools.Release(taskHolder);
+                    ReleaseHolder(taskHolder);
                     _tasks.RemoveAt(i);
                     break;
                 }
@@ -238,7 +239,7 @@ namespace Lotus.Core
                     {
                         _taskHandlersCompleted.Remove(taskHolder.Name);
                     }
-                    _taskHolderPools.Release(taskHolder);
+                    ReleaseHolder(taskHolder);
                     _tasks.RemoveAt(i);
                     break;
                 }
@@ -252,10 +253,23 @@ namespace Lotus.Core
         {
             for (var i = 0; i < _tasks.Count; i++)
             {
-                _taskHolderPools.Release(_tasks[i]);
+                ReleaseHolder(_tasks[i]);
             }
             _tasks.Clear();
             _taskHandlersCompleted.Clear();
+        }
+
+        /// <summary>
+        /// Останавливает задачу и возвращает её оболочку в пул.
+        /// </summary>
+        /// <param name="taskHolder">Оболочка задачи.</param>
+        private void ReleaseHolder(CTaskHolder taskHolder)
+        {
+            taskHolder.StopTask();
+            if (!_taskHolderPools.Release(taskHolder))
+            {
+                taskHolder.OnPoolRelease();
+            }
         }
 
         /// <summary>

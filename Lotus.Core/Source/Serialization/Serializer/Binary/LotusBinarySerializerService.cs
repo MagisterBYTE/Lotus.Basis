@@ -227,7 +227,7 @@ namespace Lotus.Core.Serialization
 
         #region BaseSerializer implementation
         /// <inheritdoc />
-        public override void Serialize(Stream stream, object? value, Type inputType, SerializationContext? context = null)
+        public override void Serialize(Stream stream, object? instance, SerializationContext? context = null)
         {
             if (stream == null)
             {
@@ -235,7 +235,7 @@ namespace Lotus.Core.Serialization
             }
 
             var bufferWriter = new ArrayBufferWriter<byte>(_initialBufferCapacity);
-            WriteUntypedToBuffer(bufferWriter, value, inputType, context);
+            WriteUntypedToBuffer(bufferWriter, instance, context);
 
             stream.Write(bufferWriter.WrittenSpan);
         }
@@ -243,8 +243,7 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override async Task SerializeAsync(
             Stream stream,
-            object? value,
-            Type inputType,
+            object? instance,
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
@@ -254,28 +253,28 @@ namespace Lotus.Core.Serialization
             }
 
             var bufferWriter = new ArrayBufferWriter<byte>(_initialBufferCapacity);
-            WriteUntypedToBuffer(bufferWriter, value, inputType, context);
+            WriteUntypedToBuffer(bufferWriter, instance, context);
 
             await stream.WriteAsync(bufferWriter.WrittenMemory, cancellationToken).ConfigureAwait(false);
         }
 
         /// <inheritdoc />
-        public override object? Deserialize(Stream stream, Type returnType, SerializationContext? context = null)
+        public override object? Deserialize(Stream stream, Type targetType, SerializationContext? context = null)
         {
             if (stream == null)
             {
                 throw new ArgumentNullException(nameof(stream));
             }
 
-            if (returnType == null)
+            if (targetType == null)
             {
-                throw new ArgumentNullException(nameof(returnType));
+                throw new ArgumentNullException(nameof(targetType));
             }
 
             var rentedBuffer = ReadStreamToArrayPool(stream, out var length);
             try
             {
-                return ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), returnType, existingTarget: null, context);
+                return ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), targetType, existingTarget: null, context);
             }
             finally
             {
@@ -284,26 +283,30 @@ namespace Lotus.Core.Serialization
         }
 
         /// <inheritdoc />
-        public override async Task<object?> DeserializeAsync(
+        public override TResult? Deserialize<TResult>(Stream stream, SerializationContext? context = null)
+            where TResult : default
+        {
+            var result = Deserialize(stream, typeof(TResult), context);
+            return result is null ? default : (TResult)result;
+        }
+
+        /// <inheritdoc />
+        public override async Task<TResult?> DeserializeAsync<TResult>(
             Stream stream,
-            Type returnType,
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
+            where TResult : default
         {
             if (stream == null)
             {
                 throw new ArgumentNullException(nameof(stream));
-            }
-
-            if (returnType == null)
-            {
-                throw new ArgumentNullException(nameof(returnType));
             }
 
             var (rentedBuffer, length) = await ReadStreamToArrayPoolAsync(stream, cancellationToken).ConfigureAwait(false);
             try
             {
-                return ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), returnType, existingTarget: null, context);
+                var result = ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), typeof(TResult), existingTarget: null, context);
+                return result is null ? default : (TResult)result;
             }
             finally
             {
@@ -312,11 +315,11 @@ namespace Lotus.Core.Serialization
         }
 
         /// <inheritdoc />
-        public override void Populate(object target, Stream stream, SerializationContext? context = null)
+        public override void Populate(object instance, Stream stream, SerializationContext? context = null)
         {
-            if (target == null)
+            if (instance == null)
             {
-                throw new ArgumentNullException(nameof(target));
+                throw new ArgumentNullException(nameof(instance));
             }
 
             if (stream == null)
@@ -327,7 +330,35 @@ namespace Lotus.Core.Serialization
             var rentedBuffer = ReadStreamToArrayPool(stream, out var length);
             try
             {
-                ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), target.GetType(), target, context);
+                ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), instance.GetType(), instance, context);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rentedBuffer);
+            }
+        }
+
+        /// <inheritdoc />
+        public override async Task PopulateAsync(
+            object instance,
+            Stream stream,
+            SerializationContext? context = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (instance == null)
+            {
+                throw new ArgumentNullException(nameof(instance));
+            }
+
+            if (stream == null)
+            {
+                throw new ArgumentNullException(nameof(stream));
+            }
+
+            var (rentedBuffer, length) = await ReadStreamToArrayPoolAsync(stream, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ReadUntypedFromSpan(rentedBuffer.AsSpan(0, length), instance.GetType(), instance, context);
             }
             finally
             {
@@ -340,7 +371,6 @@ namespace Lotus.Core.Serialization
         private void WriteUntypedToBuffer(
             IBufferWriter<byte> writer,
             object? value,
-            Type inputType,
             SerializationContext? context)
         {
             if (value == null)
@@ -375,14 +405,6 @@ namespace Lotus.Core.Serialization
             if (XBinaryCodecRegistry.TryGetUntypedCodec(runtimeType, out var codec) && codec != null)
             {
                 codec.WriteUntyped(writer, value, context);
-                return;
-            }
-
-            if (inputType != runtimeType &&
-                XBinaryCodecRegistry.TryGetUntypedCodec(inputType, out var declaredCodec) &&
-                declaredCodec != null)
-            {
-                declaredCodec.WriteUntyped(writer, value, context);
                 return;
             }
 

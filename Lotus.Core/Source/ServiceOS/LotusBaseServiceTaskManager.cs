@@ -61,7 +61,7 @@ namespace Lotus.Core
         /// <summary>
         /// Необязательное имя/метка задачи.
         /// </summary>
-        public string Name { get; }
+        public string? Name { get; }
 
         /// <summary>
         /// Экземпляр <see cref="System.Threading.Tasks.Task"/>, представляющий фоновую операцию.
@@ -92,7 +92,7 @@ namespace Lotus.Core
         /// <param name="name">Имя задачи.</param>
         /// <param name="task">Задача.</param>
         /// <param name="cts">Токен отмены.</param>
-        internal ManagedTaskHandle(Guid id, string name, Task task, CancellationTokenSource cts)
+        internal ManagedTaskHandle(Guid id, string? name, Task task, CancellationTokenSource cts)
         {
             Id = id;
             Name = name;
@@ -146,7 +146,7 @@ namespace Lotus.Core
         private static readonly ConcurrentDictionary<Guid, ManagedTaskHandle> _activeTasks =
             new ConcurrentDictionary<Guid, ManagedTaskHandle>();
 
-        private static SynchronizationContext _mainContext;
+        private static SynchronizationContext? _mainContext;
         #endregion
 
         #region Properties
@@ -199,7 +199,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="marshalCallbacksToCapturedContext">Если true, коллбэки вызываются в захваченном контексте.</param>
         /// <returns>Контекст для вызова коллбэков.</returns>
-        private static SynchronizationContext ResolveCallbackContext(bool marshalCallbacksToCapturedContext)
+        private static SynchronizationContext? ResolveCallbackContext(bool marshalCallbacksToCapturedContext)
         {
             if (!marshalCallbacksToCapturedContext)
             {
@@ -214,7 +214,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="context">Контекст синхронизации.</param>
         /// <param name="action">Действие для выполнения.</param>
-        private static void PostToContext(SynchronizationContext context, Action action)
+        private static void PostToContext(SynchronizationContext? context, Action? action)
         {
             if (action == null)
             {
@@ -223,7 +223,7 @@ namespace Lotus.Core
 
             if (context != null && SynchronizationContext.Current != context)
             {
-                context.Post(state => ((Action)state).Invoke(), action);
+                context.Post(static state => ((Action)state!).Invoke(), action);
             }
             else
             {
@@ -238,8 +238,8 @@ namespace Lotus.Core
         /// <param name="callbackContext">Контекст для вызова коллбэков.</param>
         /// <returns>Адаптер для прогресса выполнения задачи.</returns>
         private static IProgress<TaskProgressInfo> CreateProgressAdapter(
-            Action<int, object> onProgress,
-            SynchronizationContext callbackContext)
+            Action<int, object?>? onProgress,
+            SynchronizationContext? callbackContext)
         {
             return new CallbackProgress(info =>
             {
@@ -314,22 +314,22 @@ namespace Lotus.Core
         public static ManagedTaskHandle Run(
             Action<CancellationToken, IProgress<TaskProgressInfo>> onCompute,
             Action? onCompleted = null,
-            Action<int, object> onProgress = null,
+            Action<int, object?>? onProgress = null,
             Action? onCancelled = null,
-            Action<Exception> onError = null,
-            CancellationToken externalToken = default(CancellationToken),
-            string name = null,
+            Action<Exception>? onError = null,
+            CancellationToken externalToken = default,
+            string? name = null,
             bool marshalCallbacksToCurrentContext = true)
         {
-            if (onCompute == null) throw new ArgumentNullException(nameof(onCompute));
+            ArgumentNullException.ThrowIfNull(onCompute);
 
-            return Run<object>(
+            return Run<object?>(
                 (token, progress) =>
                 {
                     onCompute(token, progress);
                     return null;
                 },
-                onCompleted: onCompleted != null ? (Action<object>)(_ => onCompleted()) : null,
+                onCompleted: onCompleted != null ? _ => onCompleted() : null,
                 onProgress: onProgress,
                 onCancelled: onCancelled,
                 onError: onError,
@@ -353,15 +353,15 @@ namespace Lotus.Core
         /// <returns>Дескриптор запущенной задачи <see cref="ManagedTaskHandle"/>.</returns>
         public static ManagedTaskHandle Run<TResult>(
             Func<CancellationToken, IProgress<TaskProgressInfo>, TResult> onCompute,
-            Action<TResult> onCompleted = null,
-            Action<int, object> onProgress = null,
-            Action onCancelled = null,
-            Action<Exception> onError = null,
-            CancellationToken externalToken = default(CancellationToken),
-            string name = null,
+            Action<TResult>? onCompleted = null,
+            Action<int, object?>? onProgress = null,
+            Action? onCancelled = null,
+            Action<Exception>? onError = null,
+            CancellationToken externalToken = default,
+            string? name = null,
             bool marshalCallbacksToCurrentContext = true)
         {
-            if (onCompute == null) throw new ArgumentNullException(nameof(onCompute));
+            ArgumentNullException.ThrowIfNull(onCompute);
 
             var taskId = Guid.NewGuid();
             var cts = externalToken.CanBeCanceled
@@ -405,8 +405,7 @@ namespace Lotus.Core
                 }
                 finally
                 {
-                    ManagedTaskHandle removed;
-                    if (_activeTasks.TryRemove(taskId, out removed))
+                    if (_activeTasks.TryRemove(taskId, out var removed))
                     {
                         removed.Dispose();
                     }
@@ -422,8 +421,7 @@ namespace Lotus.Core
 
             if (task.IsCompleted)
             {
-                ManagedTaskHandle removed;
-                if (_activeTasks.TryRemove(taskId, out removed))
+                if (_activeTasks.TryRemove(taskId, out var removed))
                 {
                     removed.Dispose();
                 }
@@ -443,11 +441,11 @@ namespace Lotus.Core
         /// <returns>Задача <see cref="Task{TResult}"/> с результатом выполнения.</returns>
         public static async Task<TResult> RunAsync<TResult>(
             Func<CancellationToken, IProgress<TaskProgressInfo>, TResult> onCompute,
-            Action<int, object> onProgress = null,
-            CancellationToken cancellationToken = default(CancellationToken),
-            string name = null)
+            Action<int, object?>? onProgress = null,
+            CancellationToken cancellationToken = default,
+            string? name = null)
         {
-            if (onCompute == null) throw new ArgumentNullException(nameof(onCompute));
+            ArgumentNullException.ThrowIfNull(onCompute);
 
             var taskId = Guid.NewGuid();
             var cts = cancellationToken.CanBeCanceled
@@ -475,8 +473,7 @@ namespace Lotus.Core
             }
             finally
             {
-                ManagedTaskHandle removed;
-                if (_activeTasks.TryRemove(taskId, out removed))
+                if (_activeTasks.TryRemove(taskId, out var removed))
                 {
                     removed.Dispose();
                 }
@@ -494,8 +491,7 @@ namespace Lotus.Core
         /// <returns>True, если задача найдена и отправлен запрос отмены.</returns>
         public static bool Cancel(Guid taskId)
         {
-            ManagedTaskHandle handle;
-            if (_activeTasks.TryGetValue(taskId, out handle))
+            if (_activeTasks.TryGetValue(taskId, out var handle))
             {
                 handle.Cancel();
                 return true;
@@ -574,10 +570,10 @@ namespace Lotus.Core
         /// <param name="payload">Объект информации.</param>
         /// <param name="logType">Тип логирования.</param>
         private static void ReportLogInternal(
-            this IProgress<TaskProgressInfo> progress,
+            this IProgress<TaskProgressInfo>? progress,
             int percent,
-            string moduleName,
-            object payload,
+            string? moduleName,
+            object? payload,
             TLogType logType)
         {
             if (progress == null)
@@ -601,7 +597,7 @@ namespace Lotus.Core
         /// <param name="progress">Объект прогресса.</param>
         /// <param name="percent">Процент выполнения (0–100).</param>
         /// <param name="state">Объект состояния.</param>
-        public static void Report(this IProgress<TaskProgressInfo> progress, int percent, object state = null)
+        public static void Report(this IProgress<TaskProgressInfo>? progress, int percent, object? state = null)
         {
             if (progress != null)
             {
@@ -615,7 +611,7 @@ namespace Lotus.Core
         /// <param name="progress">Объект прогресса.</param>
         /// <param name="percent">Процент выполнения (0–100).</param>
         /// <param name="info">Объект информации.</param>
-        public static void ReportProgressLogInfo(this IProgress<TaskProgressInfo> progress, int percent, object info)
+        public static void ReportProgressLogInfo(this IProgress<TaskProgressInfo>? progress, int percent, object? info)
         {
             progress.ReportLogInternal(percent, null, info, TLogType.Info);
         }
@@ -628,10 +624,10 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="info">Объект информации.</param>
         public static void ReportProgressLogInfo(
-            this IProgress<TaskProgressInfo> progress,
+            this IProgress<TaskProgressInfo>? progress,
             int percent,
-            string moduleName,
-            object info)
+            string? moduleName,
+            object? info)
         {
             progress.ReportLogInternal(percent, moduleName, info, TLogType.Info);
         }
@@ -642,7 +638,7 @@ namespace Lotus.Core
         /// <param name="progress">Объект прогресса.</param>
         /// <param name="percent">Процент выполнения (0–100).</param>
         /// <param name="error">Объект ошибки.</param>
-        public static void ReportProgressLogError(this IProgress<TaskProgressInfo> progress, int percent, object error)
+        public static void ReportProgressLogError(this IProgress<TaskProgressInfo>? progress, int percent, object? error)
         {
             progress.ReportLogInternal(percent, null, error, TLogType.Error);
         }
@@ -655,10 +651,10 @@ namespace Lotus.Core
         /// <param name="moduleName">Имя модуля/подсистемы.</param>
         /// <param name="error">Объект ошибки.</param>
         public static void ReportProgressLogError(
-            this IProgress<TaskProgressInfo> progress,
+            this IProgress<TaskProgressInfo>? progress,
             int percent,
-            string moduleName,
-            object error)
+            string? moduleName,
+            object? error)
         {
             progress.ReportLogInternal(percent, moduleName, error, TLogType.Error);
         }

@@ -16,7 +16,7 @@ namespace Lotus.Core.CommonTypes
             int? callbackValue = null;
             var changedProperties = new List<string?>();
 
-            var observed = new Observed<int>(10, v => callbackValue = v);
+            var observed = new ValueObserved<int>(10, v => callbackValue = v);
             observed.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName);
 
             observed.Value = 42;
@@ -24,7 +24,7 @@ namespace Lotus.Core.CommonTypes
             Assert.Equal(42, observed.Value);
             Assert.Equal(42, callbackValue);
             Assert.Single(changedProperties);
-            Assert.Equal(nameof(Observed<int>.Value), changedProperties[0]);
+            Assert.Equal(nameof(ValueObserved<int>.Value), changedProperties[0]);
         }
 
         [Fact]
@@ -33,7 +33,7 @@ namespace Lotus.Core.CommonTypes
             var callCount = 0;
             var propChangedCount = 0;
 
-            var observed = new Observed<string>("hello", _ => callCount++);
+            var observed = new ValueObserved<string>("hello", _ => callCount++);
             observed.PropertyChanged += (_, _) => propChangedCount++;
 
             observed.Value = "hello";
@@ -176,14 +176,14 @@ namespace Lotus.Core.CommonTypes
         }
         #endregion
 
-        #region System.Text.Json Serialization (ObservedJsonConverterFactory)
+        #region System.Text.Json Serialization (ValueObservedJsonConverterFactory)
         private sealed class SettingsDto
         {
             public BoolObserved IsEnabled { get; set; } = new();
             public IntObserved MaxRetries { get; set; } = new();
             public SingleObserved Volume { get; set; } = new();
             public StringObserved UserName { get; set; } = new();
-            public Observed<DateTime> LastSync { get; set; } = new();
+            public ValueObserved<DateTime> LastSync { get; set; } = new();
         }
 
         [Fact]
@@ -193,7 +193,7 @@ namespace Lotus.Core.CommonTypes
             Assert.Equal("42", JsonSerializer.Serialize(new IntObserved(42)));
             Assert.Equal("0.5", JsonSerializer.Serialize(new SingleObserved(0.5f)));
             Assert.Equal("\"admin\"", JsonSerializer.Serialize(new StringObserved("admin")));
-            Assert.Equal("123", JsonSerializer.Serialize(new Observed<int>(123)));
+            Assert.Equal("123", JsonSerializer.Serialize(new ValueObserved<int>(123)));
         }
 
         [Fact]
@@ -204,7 +204,7 @@ namespace Lotus.Core.CommonTypes
             var intVal = JsonSerializer.Deserialize<IntObserved>("99");
             var floatVal = JsonSerializer.Deserialize<SingleObserved>("1.25");
             var strVal = JsonSerializer.Deserialize<StringObserved>("\"player1\"");
-            var genericVal = JsonSerializer.Deserialize<Observed<long>>("1000000");
+            var genericVal = JsonSerializer.Deserialize<ValueObserved<long>>("1000000");
 
             Assert.NotNull(boolVal);
             Assert.True(boolVal.Value);
@@ -241,7 +241,7 @@ namespace Lotus.Core.CommonTypes
                 MaxRetries = new IntObserved(3),
                 Volume = new SingleObserved(0.75f),
                 UserName = new StringObserved("Tester"),
-                LastSync = new Observed<DateTime>(syncDate)
+                LastSync = new ValueObserved<DateTime>(syncDate)
             };
 
             var json = JsonSerializer.Serialize(dto);

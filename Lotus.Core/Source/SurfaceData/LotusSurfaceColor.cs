@@ -11,8 +11,8 @@ namespace Lotus.Core
     /// </summary>
     /// <remarks>
     /// Поддерживает прямую работу с байтовыми и целочисленными буферами (RGBA, BGRA, ARGB),
-    /// интеграцию с Unity (<see cref="UnityEngine.Color32"/>, <see cref="UnityEngine.Texture2D"/>),
-    /// билинейную интерполяцию через <see cref="TColor.Lerp"/>, тонирование и замену цвета.
+    /// интеграцию с Unity (Color32, Texture2D), билинейную интерполяцию через <see cref="TColor.Lerp"/>, 
+    /// тонирование и замену цвета.
     /// </remarks>
     public class SurfaceColor : SurfaceData<TColor>
     {
@@ -100,7 +100,7 @@ namespace Lotus.Core
 #endif
         #endregion
 
-        #region Raw Buffer Interop (RGBA / BGRA / ARGB)
+        #region Span & Bounds Methods
         /// <summary>
         /// Возвращает прямую проекцию буфера цветов в виде <see cref="Span{Byte}"/> в порядке RGBA без выделения памяти.
         /// </summary>
@@ -110,7 +110,9 @@ namespace Lotus.Core
         {
             return MemoryMarshal.AsBytes(_data.AsSpan());
         }
+        #endregion
 
+        #region Buffer Management
         /// <summary>
         /// Копирует пиксели поверхности в целевой байтовый буфер в формате RGBA (4 байта на пиксель).
         /// </summary>
@@ -233,9 +235,7 @@ namespace Lotus.Core
                 _data[i] = TColor.FromARGB(source[i]);
             }
         }
-        #endregion
 
-        #region Unity Integration
 #if UNITY_2017_1_OR_NEWER
         /// <summary>
         /// Загружает пиксели из массива <see cref="UnityEngine.Color32"/>.
@@ -275,7 +275,11 @@ namespace Lotus.Core
             _height = texture.height;
             _rank = 2;
         }
+#endif
+        #endregion
 
+        #region Unity Integration
+#if UNITY_2017_1_OR_NEWER
         /// <summary>
         /// Экспортирует данные поверхности в новый массив <see cref="UnityEngine.Color32"/>.
         /// </summary>
@@ -369,30 +373,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Typed Overrides
-        /// <summary>
-        /// Линейная интерполяция между двумя цветами.
-        /// </summary>
-        /// <param name="a">Начальный цвет.</param>
-        /// <param name="b">Конечный цвет.</param>
-        /// <param name="t">Коэффициент интерполяции [0..1].</param>
-        /// <returns>Интерполированный цвет.</returns>
-        protected override TColor Lerp(TColor a, TColor b, double t)
-        {
-            return TColor.Lerp(a, b, (float)t);
-        }
-
-        /// <summary>
-        /// Создает новый экземпляр поверхности того же типа.
-        /// </summary>
-        /// <param name="width">Ширина.</param>
-        /// <param name="height">Высота.</param>
-        /// <returns>Новый экземпляр поверхности того же типа.</returns>
-        protected override SurfaceData<TColor> CreateSameType(int width, int height)
-        {
-            return new SurfaceColor(width, height);
-        }
-
+        #region 2D Operations (Crop, Blit, Flip, Rotate)
         /// <summary>
         /// Вырезает прямоугольную область цветовой поверхности в новый экземпляр <see cref="SurfaceColor"/>.
         /// </summary>
@@ -415,7 +396,9 @@ namespace Lotus.Core
         {
             return (SurfaceColor)base.Rotate90(clockwise);
         }
+        #endregion
 
+        #region Sampling & Resizing
         /// <summary>
         /// Создает новую масштабированную цветовую поверхность <see cref="SurfaceColor"/>.
         /// </summary>
@@ -428,6 +411,31 @@ namespace Lotus.Core
             return (SurfaceColor)base.Resized(newWidth, newHeight, useBilinear);
         }
 
+        /// <summary>
+        /// Линейная интерполяция между двумя цветами.
+        /// </summary>
+        /// <param name="a">Начальный цвет.</param>
+        /// <param name="b">Конечный цвет.</param>
+        /// <param name="t">Коэффициент интерполяции [0..1].</param>
+        /// <returns>Интерполированный цвет.</returns>
+        protected override TColor Lerp(TColor a, TColor b, double t)
+        {
+            return TColor.Lerp(a, b, (float)t);
+        }
+
+        /// <summary>
+        /// Создает новый экземпляр поверхности того же типа.
+        /// </summary>
+        /// <param name="width">Ширина.</param>
+        /// <param name="height">Высота.</param>
+        /// <returns>Новый экземпляр поверхности того же типа.</returns>
+        protected override SurfaceData<TColor> CreateSameType(int width, int height)
+        {
+            return new SurfaceColor(width, height);
+        }
+        #endregion
+
+        #region System methods
         /// <summary>
         /// Создает полную копию цветовой поверхности.
         /// </summary>

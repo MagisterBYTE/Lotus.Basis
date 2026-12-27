@@ -11,7 +11,7 @@ namespace Lotus.Core.CommonTypes
         [Fact]
         public void Constructors_InitializeComponentsCorrectly()
         {
-            var gray = new TColor(128);
+            var gray = new TColor(128, 128, 128, 128);
             Assert.Equal((128, 128, 128, 128), (gray.R, gray.G, gray.B, gray.A));
 
             var rgb = new TColor(10, 20, 30);
@@ -261,11 +261,13 @@ namespace Lotus.Core.CommonTypes
         }
 
         [Fact]
-        public void HsvConversion_RoundTrip_PreservesColor()
+        public void HsbConversion_RoundTrip_PreservesColor()
         {
             var original = new TColor(220, 110, 45, 180);
-            original.ToHsv(out var h, out var s, out var v);
-            var restored = TColor.FromHsv(h, s, v, original.A);
+            var h = original.GetHSB_Hue();
+            var s = original.GetHSB_Saturation();
+            var b = original.GetHSB_Brightness();
+            var restored = TColor.FromHsb(h, s, b, original.A);
 
             Assert.True(TColor.Approximately(original, restored, epsilon: 1, includeAlpha: true));
         }

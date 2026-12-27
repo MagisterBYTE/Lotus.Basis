@@ -63,7 +63,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Math & Analysis Methods
+        #region Math & Normalization Methods
         /// <summary>
         /// Находит минимальное и максимальное значения среди всех элементов поверхности.
         /// </summary>
@@ -153,7 +153,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Typed Operations & Overrides
+        #region 2D Operations (Crop, Blit, Flip, Rotate)
         /// <summary>
         /// Вырезает прямоугольную область поверхности в новый экземпляр <see cref="SurfaceFloat"/>.
         /// </summary>
@@ -176,7 +176,9 @@ namespace Lotus.Core
         {
             return (SurfaceFloat)base.Rotate90(clockwise);
         }
+        #endregion
 
+        #region Sampling & Resizing
         /// <summary>
         /// Создает новую поверхность указанного размера, не изменяя текущую.
         /// </summary>
@@ -211,7 +213,9 @@ namespace Lotus.Core
         {
             return new SurfaceFloat(width, height);
         }
+        #endregion
 
+        #region System methods
         /// <summary>
         /// Создает полную копию поверхности.
         /// </summary>

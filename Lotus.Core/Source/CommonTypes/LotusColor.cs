@@ -462,12 +462,17 @@ namespace Lotus.Core
                 }
 
                 byte a = 255;
-                if (hex.Length == 4 && !TryParseHexNibble(hex[3], out a))
+                if (hex.Length == 4)
                 {
-                    return false;
+                    if (!TryParseHexNibble(hex[3], out a))
+                    {
+                        return false;
+                    }
+
+                    a = (byte)(a * 17);
                 }
 
-                color = new TColor((byte)(r * 17), (byte)(g * 17), (byte)(b * 17), (byte)(a * 17));
+                color = new TColor((byte)(r * 17), (byte)(g * 17), (byte)(b * 17), a);
                 return true;
             }
 

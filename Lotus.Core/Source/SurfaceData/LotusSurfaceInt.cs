@@ -135,30 +135,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Overrides & Typed Helpers
-        /// <summary>
-        /// Линейная интерполяция между двумя целыми значениями с математическим округлением.
-        /// </summary>
-        /// <param name="a">Начальное значение.</param>
-        /// <param name="b">Конечное значение.</param>
-        /// <param name="t">Коэффициент интерполяции [0..1].</param>
-        /// <returns>Интерполированное значение.</returns>
-        protected override int Lerp(int a, int b, double t)
-        {
-            return (int)Math.Round(a + ((b - a) * t));
-        }
-
-        /// <summary>
-        /// Создает новый экземпляр поверхности того же типа.
-        /// </summary>
-        /// <param name="width">Ширина.</param>
-        /// <param name="height">Высота.</param>
-        /// <returns>Новый экземпляр поверхности того же типа.</returns>
-        protected override SurfaceData<int> CreateSameType(int width, int height)
-        {
-            return new SurfaceInt(width, height);
-        }
-
+        #region 2D Operations (Crop, Blit, Flip, Rotate)
         /// <summary>
         /// Создает новый экземпляр поверхности того же типа.
         /// </summary>
@@ -181,7 +158,9 @@ namespace Lotus.Core
         {
             return (SurfaceInt)base.Rotate90(clockwise);
         }
+        #endregion
 
+        #region Sampling & Resizing
         /// <summary>
         /// Создает новый экземпляр поверхности того же типа.
         /// </summary>
@@ -194,6 +173,31 @@ namespace Lotus.Core
             return (SurfaceInt)base.Resized(newWidth, newHeight, useBilinear);
         }
 
+        /// <summary>
+        /// Линейная интерполяция между двумя целыми значениями с математическим округлением.
+        /// </summary>
+        /// <param name="a">Начальное значение.</param>
+        /// <param name="b">Конечное значение.</param>
+        /// <param name="t">Коэффициент интерполяции [0..1].</param>
+        /// <returns>Интерполированное значение.</returns>
+        protected override int Lerp(int a, int b, double t)
+        {
+            return (int)Math.Round(a + ((b - a) * t));
+        }
+
+        /// <summary>
+        /// Создает новый экземпляр поверхности того же типа.
+        /// </summary>
+        /// <param name="width">Ширина.</param>
+        /// <param name="height">Высота.</param>
+        /// <returns>Новый экземпляр поверхности того же типа.</returns>
+        protected override SurfaceData<int> CreateSameType(int width, int height)
+        {
+            return new SurfaceInt(width, height);
+        }
+        #endregion
+
+        #region System methods
         /// <summary>
         /// Создает полную копию поверхности.
         /// </summary>

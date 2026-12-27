@@ -572,7 +572,7 @@ namespace Lotus.Core
         /// <param name="directoryInfo">Информация о директории.</param>
         /// <param name="ignore">Статус проверки.</param>
         /// <returns>Статус проверки.</returns>
-        private static bool ShouldIgnoreDirectory(DirectoryInfo directoryInfo, bool _ = true)
+        private static bool ShouldIgnoreDirectory(DirectoryInfo directoryInfo, bool ignore = true)
         {
             var name = directoryInfo.Name;
             return string.Equals(name, ".git", StringComparison.OrdinalIgnoreCase) ||
@@ -586,7 +586,7 @@ namespace Lotus.Core
         /// <param name="fileInfo">Информация о файле.</param>
         /// <param name="ignore">Статус проверки.</param>
         /// <returns>Статус проверки.</returns>
-        private static bool ShouldIgnoreFile(FileInfo fileInfo, bool _ = true)
+        private static bool ShouldIgnoreFile(FileInfo fileInfo, bool ignore = true)
         {
             return string.Equals(fileInfo.Extension, ".meta", StringComparison.OrdinalIgnoreCase);
         }

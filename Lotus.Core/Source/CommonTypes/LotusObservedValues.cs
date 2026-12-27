@@ -13,6 +13,7 @@ namespace Lotus.Core
     /// </summary>
     /// <typeparam name="TValue">Тип хранимого значения.</typeparam>
     [Serializable]
+    [JsonConverter(typeof(ValueObservedJsonConverterFactory))]
     public class ValueObserved<TValue> : INotifyPropertyChanged, IEquatable<ValueObserved<TValue>>, IComparable<ValueObserved<TValue>>, ICloneable
 #if UNITY_2017_1_OR_NEWER
         , UnityEngine.ISerializationCallbackReceiver
@@ -321,6 +322,7 @@ namespace Lotus.Core
     /// Логический тип, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
+    [JsonConverter(typeof(ValueObservedJsonConverterFactory))]
     public class BoolObserved : ValueObserved<bool>
     {
         #region Constructors
@@ -359,7 +361,7 @@ namespace Lotus.Core
 
         #region Operators
         /// <summary>
-        /// Неявное преобразование в логическое значение <typeparamref name="bool"/>.
+        /// Неявное преобразование в логическое значение.
         /// </summary>
         /// <param name="item">Объект для преобразования.</param>
         /// <returns>Логическое значение.</returns>
@@ -370,7 +372,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Явное преобразование из логического значения <typeparamref name="bool"/> (предотвращает случайное затирание подписок при присваивании).
+        /// Явное преобразование из логического значения (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
         /// <param name="value">Значение для преобразования.</param>
         /// <returns>Объект типа <see cref="BoolObserved"/>.</returns>
@@ -390,6 +392,7 @@ namespace Lotus.Core
     /// Целочисленный тип, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
+    [JsonConverter(typeof(ValueObservedJsonConverterFactory))]
     public class IntObserved : ValueObserved<int>
     {
         #region Constructors
@@ -428,7 +431,7 @@ namespace Lotus.Core
 
         #region Operators
         /// <summary>
-        /// Неявное преобразование в целое число <typeparamref name="int"/>.
+        /// Неявное преобразование в целое число.
         /// </summary>
         /// <param name="item">Объект для преобразования.</param>
         /// <returns>Целое число.</returns>
@@ -439,7 +442,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Явное преобразование из целого числа <typeparamref name="int"/> (предотвращает случайное затирание подписок при присваивании).
+        /// Явное преобразование из целого числа (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
         /// <param name="value">Значение для преобразования.</param>
         /// <returns>Объект типа <see cref="IntObserved"/>.</returns>
@@ -459,6 +462,7 @@ namespace Lotus.Core
     /// Вещественный тип одинарной точности, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
+    [JsonConverter(typeof(ValueObservedJsonConverterFactory))]
     public class SingleObserved : ValueObserved<float>
     {
         #region Constructors
@@ -497,7 +501,7 @@ namespace Lotus.Core
 
         #region Operators
         /// <summary>
-        /// Неявное преобразование в вещественное число <typeparamref name="float"/>.
+        /// Неявное преобразование в вещественное число.
         /// </summary>
         /// <param name="item">Объект для преобразования.</param>
         /// <returns>Вещественное число.</returns>
@@ -508,7 +512,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Явное преобразование из вещественного числа <typeparamref name="float"/> (предотвращает случайное затирание подписок при присваивании).
+        /// Явное преобразование из вещественного числа (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
         /// <param name="value">Значение для преобразования.</param>
         /// <returns>Объект типа <see cref="SingleObserved"/>.</returns>
@@ -528,6 +532,7 @@ namespace Lotus.Core
     /// Строковый тип, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
+    [JsonConverter(typeof(ValueObservedJsonConverterFactory))]
     public class StringObserved : ValueObserved<string>
     {
         #region Constructors
@@ -566,7 +571,7 @@ namespace Lotus.Core
 
         #region Operators
         /// <summary>
-        /// Неявное преобразование в строковое значение <typeparamref name="string"/>.
+        /// Неявное преобразование в строковое значение.
         /// </summary>
         /// <param name="item">Объект для преобразования.</param>
         /// <returns>Строковое значение.</returns>
@@ -577,7 +582,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Явное преобразование из строкового значения <typeparamref name="string"/> (предотвращает случайное затирание подписок при присваивании).
+        /// Явное преобразование из строкового значения (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
         /// <param name="value">Значение для преобразования.</param>
         /// <returns>Объект типа <see cref="StringObserved"/>.</returns>
@@ -597,7 +602,7 @@ namespace Lotus.Core
     /// Фабрика JSON-конвертеров для <see cref="ValueObserved{TValue}"/> и его наследников 
     /// (<see cref="IntObserved"/>, <see cref="BoolObserved"/>, <see cref="SingleObserved"/>, 
     /// <see cref="StringObserved"/> и др.).
-    /// Сериализует обертку как плоское значение <typeparamref name="TValue"/> и поддерживает обратную 
+    /// Сериализует обертку как плоское значение типа <c>TValue</c> и поддерживает обратную
     /// совместимость при чтении объекта <c>{ "value": ... }</c>.
     /// </summary>
     public sealed class ValueObservedJsonConverterFactory : JsonConverterFactory

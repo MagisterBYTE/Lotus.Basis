@@ -155,7 +155,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Typed Overrides
+        #region 2D Operations (Crop, Blit, Flip, Rotate)
         /// <summary>
         /// Вырезает прямоугольную область поверхности в новый экземпляр <see cref="SurfaceDouble"/>.
         /// </summary>
@@ -178,7 +178,9 @@ namespace Lotus.Core
         {
             return (SurfaceDouble)base.Rotate90(clockwise);
         }
+        #endregion
 
+        #region Sampling & Resizing
         /// <summary>
         /// Создает новую поверхность указанного размера типа <see cref="SurfaceDouble"/>, не изменяя текущую.
         /// </summary>
@@ -190,12 +192,6 @@ namespace Lotus.Core
         {
             return (SurfaceDouble)base.Resized(newWidth, newHeight, useBilinear);
         }
-
-        /// <summary>
-        /// Создает полную копию поверхности.
-        /// </summary>
-        /// <returns>Полная копия поверхности.</returns>
-        public override SurfaceDouble Clone() => new(this);
 
         /// <summary>
         /// Линейная интерполяция между двумя вещественными значениями.
@@ -219,6 +215,14 @@ namespace Lotus.Core
         {
             return new SurfaceDouble(width, height);
         }
+        #endregion
+
+        #region System methods
+        /// <summary>
+        /// Создает полную копию поверхности.
+        /// </summary>
+        /// <returns>Полная копия поверхности.</returns>
+        public override SurfaceDouble Clone() => new(this);
         #endregion
     }
     /**@}*/

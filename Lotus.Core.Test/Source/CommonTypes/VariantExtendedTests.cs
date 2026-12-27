@@ -139,7 +139,7 @@ namespace Lotus.Core.CommonTypes
             Assert.Equal(TValueType.Integer, variant.ValueType);
             Assert.Equal(string.Empty, variant.StringValue);
             Assert.Null(variant.SysObject);
-            Assert.Equal(TValueType.SysObject, variant.ValueType);
+            Assert.Equal(TValueType.Integer, variant.ValueType);
 
             variant.Clear();
             Assert.Equal(TValueType.Void, variant.ValueType);

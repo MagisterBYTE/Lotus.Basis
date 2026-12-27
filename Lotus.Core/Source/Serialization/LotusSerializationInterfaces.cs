@@ -1,72 +1,132 @@
+using System;
 using System.IO;
-using System.Xml;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Lotus.Core.Serialization
 {
-    /** \addtogroup CoreSerialization
-	*@{*/
+    /**
+     * \defgroup CoreSerialization Подсистема сериализации
+     * \ingroup Core
+     * \brief Подсистема сериализации данных обеспечивает расширенный механизм сериализации и связывания объектов.
+     * @{
+     */
     /// <summary>
-    /// Интерфейс для сериализации данных который обеспечивает сохраннее/загрузку данных самостоятельно объектом.
-    /// в формат XML.
+    /// Формат сериализации данных.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Реализация интерфейса требуется если нужно как-то специфично записать/прочитать данные и классическая
-    /// модель чтения/записи свойств и полей не подходит.
-    /// </para>
-    /// <para>
-    /// Кроме этого реализация интерфейса позволяет меньше использовать рефлексию данных что положительно
-    /// сказывается на общей скорости работы.
-    /// </para>
-    /// </remarks>
-    public interface ILotusSerializeToXml
+    public enum SerializationFormat
     {
         /// <summary>
-        /// Запись данных объекта в формат данных XML.
+        /// Формат JSON (основной рабочий формат).
         /// </summary>
-        /// <remarks>
-        /// Здесь должна быть реализована запись только данных элемента.
-        /// </remarks>
-        /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
-        void WriteToXml(XmlWriter xmlWriter);
+        Json,
 
         /// <summary>
-        /// Чтение данных объекта из данных в формате XML.
+        /// Бинарный формат (для высокоскоростного сетевого обмена и компактного хранения).
         /// </summary>
-        /// <param name="xmlReader">Средство чтения данных формата XML.</param>
-        void ReadFromXml(XmlReader xmlReader);
+        Binary
+    }
+    
+    /// <summary>
+    /// Интерфейс для объектов, поддерживающих идентификацию, связывание ссылок и обновление состояния при десериализации.
+    /// </summary>
+    public interface ILotusSerializableObject
+    {
+        /// <summary>
+        /// Уникальный постоянный идентификатор объекта в рамках графа сериализации.
+        /// </summary>
+        long SerializationId { get; set; }
     }
 
     /// <summary>
-    /// Интерфейс для сериализации данных который обеспечивает сохраннее/загрузку данных самостоятельно объектом.
-    /// в бинарный формат.
+    /// Основной контракт сериализатора данных.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Реализация интерфейса требуется если нужно как-то специфично записать/прочитать данные и классическая
-    /// модель чтения/записи свойств и полей не подходит.
-    /// </para>
-    /// <para>
-    /// Кроме этого реализация интерфейса позволяет меньше использовать рефлексию данных что положительно
-    /// сказывается на общей скорости работы.
-    /// </para>
-    /// </remarks>
-    public interface ILotusSerializeToBinary
+    public interface ILotusSerializer : ILotusNameable
     {
+        #region Properties
         /// <summary>
-        /// Запись данных объекта в бинарный поток.
+        /// Формат данных, поддерживаемый этим сериализатором.
         /// </summary>
-        /// <remarks>
-        /// Здесь должна быть реализована запись только данных элемента.
-        /// </remarks>
-        /// <param name="writer">Средство записи в бинарный поток.</param>
-        void WriteToBinary(BinaryWriter writer);
+        SerializationFormat Format { get; }
+
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Сериализует объект в поток.
+        /// </summary>
+        /// <param name="stream">Целевой поток для записи.</param>
+        /// <param name="instance">Сериализуемый объект.</param>
+        /// <param name="context">Изолированный контекст операции сериализации.</param>
+        void Serialize(Stream stream, object? instance, SerializationContext? context = null);
 
         /// <summary>
-        /// Чтение данных объекта из бинарного потока.
+        /// Асинхронно сериализует объект в поток.
         /// </summary>
-        /// <param name="reader">Средство чтения из бинарного потока.</param>
-        void ReadFromBinary(BinaryReader reader);
+        /// <param name="stream">Целевой поток для записи.</param>
+        /// <param name="instance">Сериализуемый объект.</param>
+        /// <param name="context">Изолированный контекст операции сериализации.</param>
+        /// <param name="cancellationToken">Токен отмены операции.</param>
+        /// <returns>Задача асинхронной записи.</returns>
+        Task SerializeAsync(
+            Stream stream,
+            object? instance,
+            SerializationContext? context = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Десериализует объект указанного типа из потока.
+        /// </summary>
+        /// <param name="stream">Исходный поток с данными.</param>
+        /// <param name="targetType">Целевой тип объекта.</param>
+        /// <param name="context">Изолированный контекст операции десериализации.</param>
+        /// <returns>Десериализованный объект или null.</returns>
+        object? Deserialize(Stream stream, Type targetType, SerializationContext? context = null);
+
+        /// <summary>
+        /// Десериализует объект обобщенного типа из потока.
+        /// </summary>
+        /// <typeparam name="TResult">Целевой тип объекта.</typeparam>
+        /// <param name="stream">Исходный поток с данными.</param>
+        /// <param name="context">Изолированный контекст операции десериализации.</param>
+        /// <returns>Десериализованный объект или значение по умолчанию.</returns>
+        TResult? Deserialize<TResult>(Stream stream, SerializationContext? context = null);
+
+        /// <summary>
+        /// Асинхронно десериализует объект обобщенного типа из потока.
+        /// </summary>
+        /// <typeparam name="TResult">Целевой тип объекта.</typeparam>
+        /// <param name="stream">Исходный поток с данными.</param>
+        /// <param name="context">Изолированный контекст операции десериализации.</param>
+        /// <param name="cancellationToken">Токен отмены операции.</param>
+        /// <returns>Задача, возвращающая десериализованный объект.</returns>
+        Task<TResult?> DeserializeAsync<TResult>(
+            Stream stream,
+            SerializationContext? context = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Обновляет состояние существующего экземпляра объекта данными из потока без его пересоздания.
+        /// </summary>
+        /// <param name="instance">Существующий экземпляр объекта.</param>
+        /// <param name="stream">Исходный поток с данными.</param>
+        /// <param name="context">Изолированный контекст операции обновления.</param>
+        void Populate(object instance, Stream stream, SerializationContext? context = null);
+
+        /// <summary>
+        /// Асинхронно обновляет состояние существующего экземпляра объекта данными из потока.
+        /// </summary>
+        /// <param name="instance">Существующий экземпляр объекта.</param>
+        /// <param name="stream">Исходный поток с данными.</param>
+        /// <param name="context">Изолированный контекст операции обновления.</param>
+        /// <param name="cancellationToken">Токен отмены операции.</param>
+        /// <returns>Задача асинхронного обновления.</returns>
+        Task PopulateAsync(
+            object instance,
+            Stream stream,
+            SerializationContext? context = null,
+            CancellationToken cancellationToken = default);
+        #endregion
     }
     /**@}*/
 }

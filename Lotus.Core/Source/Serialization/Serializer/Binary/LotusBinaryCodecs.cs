@@ -128,7 +128,7 @@ namespace Lotus.Core.Serialization
     /// <summary>
     /// Методы расширения для записи и чтения любых зарегистрированных типов через <see cref="XBinaryCodecRegistry"/>.
     /// </summary>
-    public static class LotusBinaryCodecExtensions
+    public static class XBinaryCodecExtensions
     {
         /// <summary>
         /// Записывает значение типа <typeparamref name="T"/> с помощью зарегистрированного <see cref="ILotusBinaryCodec{T}"/> (без боксинга).

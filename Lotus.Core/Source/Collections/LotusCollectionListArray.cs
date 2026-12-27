@@ -70,7 +70,7 @@ namespace Lotus.Core
             {
                 _list = list;
                 _index = 0;
-                _current = list.Count > 0 ? list[0] : default;
+                _current = default;
             }
             #endregion
 
@@ -108,7 +108,7 @@ namespace Lotus.Core
             public void Reset()
             {
                 _index = 0;
-                _current = _list.Count > 0 ? _list[0] : default;
+                _current = default;
             }
             #endregion
         }
@@ -285,11 +285,19 @@ namespace Lotus.Core
         {
             get
             {
+                if (_count == 0)
+                {
+                    throw new IndexOutOfRangeException("Collection must contain at least 1 element to access ItemFirst");
+                }
                 return _arrayOfItems[0];
             }
             set
             {
-                _arrayOfItems[0] = value;
+                if (_count == 0)
+                {
+                    throw new IndexOutOfRangeException("Collection must contain at least 1 element to set ItemFirst");
+                }
+                this[0] = value!;
             }
         }
 
@@ -313,7 +321,7 @@ namespace Lotus.Core
                 {
                     throw new IndexOutOfRangeException("Collection must contain at least 2 elements to set ItemSecond");
                 }
-                _arrayOfItems[1] = value;
+                this[1] = value!;
             }
         }
 
@@ -337,7 +345,7 @@ namespace Lotus.Core
                 {
                     throw new IndexOutOfRangeException("Collection must contain at least 2 elements to set ItemPenultimate");
                 }
-                _arrayOfItems[_count - 2] = value;
+                this[_count - 2] = value!;
             }
         }
 
@@ -348,11 +356,19 @@ namespace Lotus.Core
         {
             get
             {
+                if (_count == 0)
+                {
+                    throw new IndexOutOfRangeException("Collection must contain at least 1 element to access ItemLast");
+                }
                 return _arrayOfItems[_count - 1];
             }
             set
             {
-                _arrayOfItems[_count - 1] = value;
+                if (_count == 0)
+                {
+                    throw new IndexOutOfRangeException("Collection must contain at least 1 element to set ItemLast");
+                }
+                this[_count - 1] = value!;
             }
         }
         #endregion
@@ -369,6 +385,9 @@ namespace Lotus.Core
         /// <summary>
         /// Статус коллекции только для чтения.
         /// </summary>
+        /// <remarks>
+        /// Информационный признак (например, скопированный из источника данных), методы изменения списка его не проверяют.
+        /// </remarks>
         public bool IsReadOnly
         {
             get { return _isReadOnly; }
@@ -378,6 +397,9 @@ namespace Lotus.Core
         /// <summary>
         /// Статус фиксированной коллекции.
         /// </summary>
+        /// <remarks>
+        /// Информационный признак (например, скопированный из источника данных), методы изменения списка его не проверяют.
+        /// </remarks>
         public bool IsFixedSize
         {
             get
@@ -419,24 +441,7 @@ namespace Lotus.Core
             }
             set
             {
-                try
-                {
-                    _arrayOfItems[index] = value == null ? default : (TItem)value;
-
-                    if (_isNotify)
-                    {
-
-                    }
-                }
-                catch (Exception exc)
-                {
-#if UNITY_2017_1_OR_NEWER
-						UnityEngine.Debug.LogException(exc);
-#else
-                    XLogger.LogException(exc);
-#endif
-                }
-
+                this[index] = ConvertItem(value)!;
             }
         }
         #endregion
@@ -456,6 +461,11 @@ namespace Lotus.Core
         /// <param name="capacity">Начальная максимальная емкость списка.</param>
         public ListArray(int capacity)
         {
+            if (capacity < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "Capacity cannot be negative.");
+            }
+
             _maxCount = capacity > INIT_MAX_COUNT ? capacity : INIT_MAX_COUNT;
             _count = 0;
             _arrayOfItems = new TItem[_maxCount];
@@ -519,8 +529,9 @@ namespace Lotus.Core
         /// Получение перечислителя.
         /// </summary>
         /// <returns>Перечислитель.</returns>
-        public IEnumerator<TItem> GetEnumerator()
+        public ListArrayEnumerator GetEnumerator()
         {
+            EnsureContiguous();
             return new ListArrayEnumerator(this);
         }
 
@@ -530,7 +541,16 @@ namespace Lotus.Core
         /// <returns>Перечислитель.</returns>
         IEnumerator IEnumerable.GetEnumerator()
         {
-            return new ListArrayEnumerator(this);
+            return GetEnumerator();
+        }
+
+        /// <summary>
+        /// Получение перечислителя.
+        /// </summary>
+        /// <returns>Перечислитель.</returns>
+        IEnumerator<TItem> IEnumerable<TItem>.GetEnumerator()
+        {
+            return GetEnumerator();
         }
         #endregion
 
@@ -542,21 +562,8 @@ namespace Lotus.Core
         /// <returns>Количество элементов.</returns>
         public int Add(object? value)
         {
-            try
-            {
-                Add(value == null ? default : (TItem)value);
-                return _count;
-            }
-            catch (Exception exc)
-            {
-#if UNITY_2017_1_OR_NEWER
-					UnityEngine.Debug.LogException(exc);
-#else
-                XLogger.LogException(exc);
-#endif
-            }
-
-            return _count;
+            Add(ConvertItem(value));
+            return _count - 1;
         }
 
         /// <summary>
@@ -586,10 +593,7 @@ namespace Lotus.Core
         /// <param name="value">Элемент.</param>
         public void Insert(int index, object? value)
         {
-            if (value is TItem itemType)
-            {
-                Insert(index, itemType);
-            }
+            Insert(index, ConvertItem(value));
         }
 
         /// <summary>
@@ -598,10 +602,30 @@ namespace Lotus.Core
         /// <param name="value">Элемент.</param>
         public void Remove(object? value)
         {
-            if (value is TItem itemType)
+            if (value is TItem || (value == null && IsNullable))
             {
-                Remove(itemType);
+                Remove(ConvertItem(value));
             }
+        }
+
+        /// <summary>
+        /// Преобразование объекта к типу элемента списка.
+        /// </summary>
+        /// <param name="value">Объект.</param>
+        /// <returns>Элемент.</returns>
+        private static TItem? ConvertItem(object? value)
+        {
+            if (value is TItem item)
+            {
+                return item;
+            }
+
+            if (value == null)
+            {
+                return IsNullable ? default : throw new ArgumentNullException(nameof(value));
+            }
+
+            throw new ArgumentException($"Value of type {value.GetType()} cannot be used as {typeof(TItem)}.", nameof(value));
         }
 
         /// <summary>
@@ -611,7 +635,8 @@ namespace Lotus.Core
         /// <param name="index">Индекс с которого начинается копирование.</param>
         public void CopyTo(Array array, int index)
         {
-            _arrayOfItems.CopyTo(array, index);
+            EnsureContiguous();
+            Array.Copy(_arrayOfItems, 0, array, index, _count);
         }
         #endregion
 
@@ -680,7 +705,7 @@ namespace Lotus.Core
             }
             else
             {
-                _arrayOfItems[index] = element;
+                this[index] = element;
             }
         }
 
@@ -721,31 +746,77 @@ namespace Lotus.Core
         public void Reserve(int count)
         {
             if (count <= 0) return;
-            var newCount = _count + count;
 
-            if (newCount > _maxCount)
+            var oldMaxCount = _maxCount;
+            EnsureCapacity(checked(_count + count));
+            NotifyStateChanged(_count, oldMaxCount);
+        }
+
+        /// <summary>
+        /// Обеспечение емкости не меньше указанной.
+        /// </summary>
+        /// <param name="capacity">Требуемая емкость.</param>
+        private protected void EnsureCapacity(int capacity)
+        {
+            if (capacity <= _maxCount) return;
+
+            // Емкость может быть нулевой, например после TrimExcess пустого списка
+            var newMaxCount = _maxCount > 0 ? _maxCount : INIT_MAX_COUNT;
+            while (newMaxCount < capacity)
             {
-                while (_maxCount < newCount)
-                {
-                    _maxCount <<= 1;
-                }
-
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
-
-                // Проходим по всем объектам и если надо создаем объект
-                if (IsNullable)
-                {
-                    for (var i = _count; i < newCount; i++)
-                    {
-                        if (_arrayOfItems[i] == null)
-                        {
-                            _arrayOfItems[i] = Activator.CreateInstance<TItem>();
-                        }
-                    }
-                }
+                newMaxCount = newMaxCount > int.MaxValue / 2 ? capacity : newMaxCount * 2;
             }
+
+            SetCapacity(newMaxCount);
+        }
+
+        /// <summary>
+        /// Перераспределение массива с сохранением элементов.
+        /// </summary>
+        /// <param name="capacity">Новая емкость, не меньше количества элементов.</param>
+        private void SetCapacity(int capacity)
+        {
+            EnsureContiguous();
+
+            var items = new TItem[capacity];
+            Array.Copy(_arrayOfItems, items, _count);
+            _arrayOfItems = items;
+            _maxCount = capacity;
+        }
+
+        /// <summary>
+        /// Размещение элементов в массиве подряд, начиная с нулевого индекса.
+        /// </summary>
+        /// <remarks>
+        /// Элементы списка всегда расположены подряд, метод переопределяют коллекции на основе кольцевого буфера.
+        /// </remarks>
+        protected virtual void EnsureContiguous()
+        {
+        }
+
+        /// <summary>
+        /// Размещение элементов кольцевого буфера подряд, начиная с нулевого индекса.
+        /// </summary>
+        /// <param name="start">Индекс первого элемента буфера.</param>
+        private protected void LinearizeRing(int start)
+        {
+            var items = new TItem[_maxCount];
+            var endCount = Math.Min(_count, _maxCount - start);
+            Array.Copy(_arrayOfItems, start, items, 0, endCount);
+            Array.Copy(_arrayOfItems, 0, items, endCount, _count - endCount);
+            _arrayOfItems = items;
+        }
+
+        /// <summary>
+        /// Очистка элементов кольцевого буфера.
+        /// </summary>
+        /// <param name="start">Индекс первого элемента буфера.</param>
+        private protected void ClearRing(int start)
+        {
+            var endCount = Math.Min(_count, _maxCount - start);
+            Array.Clear(_arrayOfItems, start, endCount);
+            Array.Clear(_arrayOfItems, 0, _count - endCount);
+            _count = 0;
         }
 
         /// <summary>
@@ -754,42 +825,26 @@ namespace Lotus.Core
         /// <param name="newMaxCount">Новое максимальное количество элементов.</param>
         public void Resize(int newMaxCount)
         {
-            // Если мы увеличиваем емкость массива
-            if (newMaxCount > _maxCount)
+            if (newMaxCount < 0)
             {
-                _maxCount = newMaxCount;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
+                throw new ArgumentOutOfRangeException(nameof(newMaxCount), newMaxCount, "Capacity cannot be negative.");
+            }
+
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+
+            // Элементы, которые не помещаются в новый размер, удаляются
+            EnsureContiguous();
+            _count = Math.Min(_count, newMaxCount);
+            SetCapacity(newMaxCount);
+
+            if (_count != oldCount)
+            {
+                NotifyReset(oldCount, oldMaxCount);
             }
             else
             {
-                // Максимальное количество элементов меньше текущего
-                // Все ссылочные элементы в данном случае нам надо удалить
-                if (newMaxCount < _count)
-                {
-                    if (IsNullable)
-                    {
-                        for (var i = newMaxCount; i < _count; i++)
-                        {
-                            _arrayOfItems[i] = default;
-                        }
-                    }
-
-                    _count = newMaxCount;
-                    _maxCount = newMaxCount;
-                    var items = new TItem[_maxCount];
-                    Array.Copy(_arrayOfItems, items, _count);
-                    _arrayOfItems = items;
-                }
-                else
-                {
-                    // Простое уменьшение размера массива
-                    _maxCount = newMaxCount;
-                    var items = new TItem[_maxCount];
-                    Array.Copy(_arrayOfItems, items, _count);
-                    _arrayOfItems = items;
-                }
+                NotifyStateChanged(oldCount, oldMaxCount);
             }
         }
 
@@ -798,10 +853,14 @@ namespace Lotus.Core
         /// </summary>
         public void TrimExcess()
         {
-            var items = new TItem[_count];
-            Array.Copy(_arrayOfItems, items, _count);
-            _arrayOfItems = items;
-            _maxCount = _count;
+            if (_count == _maxCount)
+            {
+                return;
+            }
+
+            var oldMaxCount = _maxCount;
+            SetCapacity(_count);
+            NotifyStateChanged(_count, oldMaxCount);
         }
 
         /// <summary>
@@ -811,6 +870,7 @@ namespace Lotus.Core
         /// <param name="arrayIndex">Позиция начала копирования.</param>
         public void CopyTo(TItem[] array, int arrayIndex)
         {
+            EnsureContiguous();
             Array.Copy(_arrayOfItems, 0, array, arrayIndex, _count);
         }
 
@@ -834,6 +894,49 @@ namespace Lotus.Core
         {
             return _arrayOfItems;
         }
+
+#if !UNITY_2017_1_OR_NEWER || UNITY_2021_2_OR_NEWER
+        /// <summary>
+        /// Получение элементов списка для чтения без копирования.
+        /// </summary>
+        /// <remarks>
+        /// После изменения емкости или состава списка полученные данные использовать нельзя.
+        /// </remarks>
+        /// <returns>Элементы списка.</returns>
+        public ReadOnlySpan<TItem> AsReadOnlySpan()
+        {
+            EnsureContiguous();
+            return new ReadOnlySpan<TItem>(_arrayOfItems!, 0, _count);
+        }
+
+        /// <summary>
+        /// Получение элементов списка для чтения и записи без копирования.
+        /// </summary>
+        /// <remarks>
+        /// Запись выполняется без уведомлений.
+        /// После изменения емкости или состава списка полученные данные использовать нельзя.
+        /// </remarks>
+        /// <returns>Элементы списка.</returns>
+        public Span<TItem> AsSpan()
+        {
+            EnsureContiguous();
+            return new Span<TItem>(_arrayOfItems!, 0, _count);
+        }
+
+        /// <summary>
+        /// Получение области памяти с элементами списка без копирования.
+        /// </summary>
+        /// <remarks>
+        /// Запись выполняется без уведомлений.
+        /// После изменения емкости или состава списка полученные данные использовать нельзя.
+        /// </remarks>
+        /// <returns>Область памяти с элементами списка.</returns>
+        public Memory<TItem> AsMemory()
+        {
+            EnsureContiguous();
+            return new Memory<TItem>(_arrayOfItems!, 0, _count);
+        }
+#endif
 
         /// <summary>
         /// Установка индекса для элементов.
@@ -869,6 +972,56 @@ namespace Lotus.Core
         {
             NotifyCollectionReset();
         }
+
+        /// <summary>
+        /// Уведомление об изменении количества элементов и зависящих от него свойств.
+        /// </summary>
+        /// <param name="oldCount">Прежнее количество элементов.</param>
+        /// <param name="oldMaxCount">Прежнее максимальное количество элементов.</param>
+        private void NotifyCountChanged(int oldCount, int oldMaxCount)
+        {
+            if (!_isNotify) return;
+
+            PropertyChanged?.Invoke(this, PropertyArgsCount);
+            PropertyChanged?.Invoke(this, PropertyArgsIndexer);
+            NotifyStateChanged(oldCount, oldMaxCount);
+        }
+
+        /// <summary>
+        /// Уведомление об изменении свойств <see cref="IsEmpty"/> и <see cref="IsFill"/>, если их значение изменилось.
+        /// </summary>
+        /// <param name="oldCount">Прежнее количество элементов.</param>
+        /// <param name="oldMaxCount">Прежнее максимальное количество элементов.</param>
+        private void NotifyStateChanged(int oldCount, int oldMaxCount)
+        {
+            if (!_isNotify) return;
+
+            var isEmptyChanged = (oldCount == 0) != IsEmpty;
+            var isFillChanged = (oldCount == oldMaxCount) != IsFill;
+
+            if (isEmptyChanged)
+            {
+                PropertyChanged?.Invoke(this, PropertyArgsIsEmpty);
+            }
+
+            if (isFillChanged)
+            {
+                PropertyChanged?.Invoke(this, PropertyArgsIsFill);
+            }
+        }
+
+        /// <summary>
+        /// Уведомление о переустановке коллекции с изменением количества элементов.
+        /// </summary>
+        /// <param name="oldCount">Прежнее количество элементов.</param>
+        /// <param name="oldMaxCount">Прежнее максимальное количество элементов.</param>
+        private void NotifyReset(int oldCount, int oldMaxCount)
+        {
+            if (!_isNotify) return;
+
+            NotifyCountChanged(oldCount, oldMaxCount);
+            CollectionChanged?.Invoke(this, CollectionArgsReset);
+        }
         #endregion
 
         #region Add methods
@@ -878,22 +1031,15 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void Add(in TItem? item)
         {
-            // Если текущие количество элементов равно максимально возможному
-            if (_count == _maxCount)
-            {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
-            }
+            var oldMaxCount = _maxCount;
+            EnsureCapacity(_count + 1);
 
             _arrayOfItems[_count] = item;
             _count++;
 
             if (_isNotify)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
+                NotifyCountChanged(_count - 1, oldMaxCount);
                 NotifyCollectionChanged(NotifyCollectionChangedAction.Add, item, _count - 1);
             }
         }
@@ -901,53 +1047,39 @@ namespace Lotus.Core
         /// <summary>
         /// Дублирование последнего элемента и его добавление.
         /// </summary>
+        /// <exception cref="NotSupportedException">Выбрасывается, если ссылочный тип элемента не поддерживает копирование.</exception>
         public void AddDuplicateLastItem()
         {
-            if (_count > 0)
+            if (_count == 0)
             {
-                // Если текущие количество элементов равно максимально возможному
-                if (_count == _maxCount)
-                {
-                    _maxCount *= 2;
-                    var items = new TItem[_maxCount];
-                    Array.Copy(_arrayOfItems, items, _count);
-                    _arrayOfItems = items;
-                }
-
-                var item = default(TItem);
-                if (IsDuplicatable)
-                {
-                    item = (ItemLast as ILotusDuplicate<TItem>)!.Duplicate();
-                }
-                else
-                {
-                    if (ItemLast is ICloneable)
-                    {
-                        item = (TItem)(ItemLast as ICloneable)!.Clone();
-                    }
-                    else
-                    {
-                        if (IsNullable)
-                        {
-
-                        }
-                        else
-                        {
-                            item = ItemLast;
-                        }
-                    }
-                }
-
-                _arrayOfItems[_count] = item;
-                _count++;
-
-                if (_isNotify)
-                {
-                    PropertyChanged?.Invoke(this, PropertyArgsCount);
-                    PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                    NotifyCollectionChanged(NotifyCollectionChangedAction.Add, item, _count - 1);
-                }
+                return;
             }
+
+            var last = _arrayOfItems[LastIndex];
+            TItem? item;
+            if (last == null)
+            {
+                item = default;
+            }
+            else if (last is ILotusDuplicate<TItem> duplicatable)
+            {
+                item = duplicatable.Duplicate();
+            }
+            else if (last is ICloneable cloneable)
+            {
+                item = (TItem)cloneable.Clone();
+            }
+            else if (typeof(TItem).IsValueType)
+            {
+                item = last;
+            }
+            else
+            {
+                throw new NotSupportedException(
+                    $"Type {last.GetType()} must implement {nameof(ILotusDuplicate<TItem>)} or {nameof(ICloneable)} to be duplicated.");
+            }
+
+            Add(in item);
         }
 
         /// <summary>
@@ -956,18 +1088,20 @@ namespace Lotus.Core
         /// <param name="items">Элементы.</param>
         public void AddItems(params TItem[] items)
         {
-            Reserve(items.Length);
-            Array.Copy(items, 0, _arrayOfItems, _count, items.Length);
-            _count += items.Length;
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+            var count = items.Length;
 
-            if (_isNotify)
+            EnsureCapacity(checked(_count + count));
+            Array.Copy(items, 0, _arrayOfItems, _count, count);
+            _count += count;
+
+            if (_isNotify && count > 0)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                var originalCount = _count - items.Length;
-                for (var i = 0; i < items.Length; i++)
+                NotifyCountChanged(oldCount, oldMaxCount);
+                for (var i = 0; i < count; i++)
                 {
-                    NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], originalCount + i);
+                    NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], oldCount + i);
                 }
             }
         }
@@ -978,21 +1112,25 @@ namespace Lotus.Core
         /// <param name="items">Элементы.</param>
         public void AddItems(IList<TItem> items)
         {
-            Reserve(items.Count);
-            for (var i = 0; i < items.Count; i++)
-            {
-                _arrayOfItems[i + _count] = items[i];
-            }
-            _count += items.Count;
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
 
-            if (_isNotify)
+            // Количество сохраняем заранее, так как может быть передан сам список
+            var count = items.Count;
+
+            EnsureCapacity(checked(_count + count));
+            for (var i = 0; i < count; i++)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                var originalCount = _count - items.Count;
-                for (var i = 0; i < items.Count; i++)
+                _arrayOfItems[oldCount + i] = items[i];
+            }
+            _count += count;
+
+            if (_isNotify && count > 0)
+            {
+                NotifyCountChanged(oldCount, oldMaxCount);
+                for (var i = 0; i < count; i++)
                 {
-                    NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], originalCount + i);
+                    NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], oldCount + i);
                 }
             }
         }
@@ -1012,14 +1150,8 @@ namespace Lotus.Core
                 return;
             }
 
-            // Если текущие количество элементов равно максимально возможному
-            if (_count == _maxCount)
-            {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
-            }
+            var oldMaxCount = _maxCount;
+            EnsureCapacity(_count + 1);
 
             Array.Copy(_arrayOfItems, index, _arrayOfItems, index + 1, _count - index);
             _arrayOfItems[index] = item;
@@ -1027,8 +1159,7 @@ namespace Lotus.Core
 
             if (_isNotify)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
+                NotifyCountChanged(_count - 1, oldMaxCount);
                 NotifyCollectionChanged(NotifyCollectionChangedAction.Add, item, index);
             }
         }
@@ -1038,9 +1169,15 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="original">Элемент после которого будет произведена вставка.</param>
         /// <param name="item">Элемент.</param>
+        /// <exception cref="ArgumentException">Выбрасывается, если исходный элемент не найден.</exception>
         public void InsertAfter(in TItem original, in TItem item)
         {
-            var index = Array.IndexOf(_arrayOfItems, original);
+            var index = IndexOf(in original);
+            if (index == -1)
+            {
+                throw new ArgumentException("The original element is not in the collection.", nameof(original));
+            }
+
             Insert(index + 1, item);
         }
 
@@ -1049,9 +1186,15 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="original">Элемент перед которым будет произведена вставка.</param>
         /// <param name="item">Элемент.</param>
+        /// <exception cref="ArgumentException">Выбрасывается, если исходный элемент не найден.</exception>
         public void InsertBefore(in TItem original, in TItem item)
         {
-            var index = Array.IndexOf(_arrayOfItems, original);
+            var index = IndexOf(in original);
+            if (index == -1)
+            {
+                throw new ArgumentException("The original element is not in the collection.", nameof(original));
+            }
+
             Insert(index, item);
         }
 
@@ -1068,16 +1211,19 @@ namespace Lotus.Core
                 return;
             }
 
-            Reserve(items.Length);
-            Array.Copy(_arrayOfItems, index, _arrayOfItems, index + items.Length, _count - index);
-            Array.Copy(items, 0, _arrayOfItems, index, items.Length);
-            _count += items.Length;
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+            var count = items.Length;
 
-            if (_isNotify)
+            EnsureCapacity(checked(_count + count));
+            Array.Copy(_arrayOfItems, index, _arrayOfItems, index + count, _count - index);
+            Array.Copy(items, 0, _arrayOfItems, index, count);
+            _count += count;
+
+            if (_isNotify && count > 0)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                for (var i = 0; i < items.Length; i++)
+                NotifyCountChanged(oldCount, oldMaxCount);
+                for (var i = 0; i < count; i++)
                 {
                     NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], index + i);
                 }
@@ -1097,19 +1243,31 @@ namespace Lotus.Core
                 return;
             }
 
-            Reserve(items.Count);
-            Array.Copy(_arrayOfItems, index, _arrayOfItems, index + items.Count, _count - index);
-            for (var i = 0; i < items.Count; i++)
+            var count = items.Count;
+            if (ReferenceEquals(items, this))
             {
-                _arrayOfItems[i + index] = items[i];
+                // Сдвиг элементов изменил бы источник, поэтому вставляем копию
+                var copy = new TItem[count];
+                CopyTo(copy, 0);
+                InsertItems(index, copy);
+                return;
             }
-            _count += items.Count;
 
-            if (_isNotify)
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+
+            EnsureCapacity(checked(_count + count));
+            Array.Copy(_arrayOfItems, index, _arrayOfItems, index + count, _count - index);
+            for (var i = 0; i < count; i++)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                for (var i = 0; i < items.Count; i++)
+                _arrayOfItems[index + i] = items[i];
+            }
+            _count += count;
+
+            if (_isNotify && count > 0)
+            {
+                NotifyCountChanged(oldCount, oldMaxCount);
+                for (var i = 0; i < count; i++)
                 {
                     NotifyCollectionChanged(NotifyCollectionChangedAction.Add, items[i], index + i);
                 }
@@ -1125,25 +1283,14 @@ namespace Lotus.Core
         /// <returns>Статус успешности удаления.</returns>
         public bool Remove(in TItem? item)
         {
-            var index = Array.IndexOf(_arrayOfItems, item, 0, _count);
-            if (index != -1)
+            var index = IndexOf(in item);
+            if (index == -1)
             {
-                _count--;
-                Array.Copy(_arrayOfItems, index + 1, _arrayOfItems, index, _count - index);
-                _arrayOfItems[_count] = default;
-
-                if (_isNotify)
-                {
-                    PropertyChanged?.Invoke(this, PropertyArgsCount);
-                    PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                    NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, item, index);
-                }
-
-
-                return true;
+                return false;
             }
 
-            return false;
+            RemoveAt(index);
+            return true;
         }
 
         /// <summary>
@@ -1153,48 +1300,7 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов.</returns>
         public int RemoveItems(params TItem[] items)
         {
-            // Оптимизация: используем HashSet для быстрого поиска элементов для удаления
-            var itemsToRemove = new HashSet<TItem?>(items);
-            var count = 0;
-            var writeIndex = 0;
-
-            for (var readIndex = 0; readIndex < _count; readIndex++)
-            {
-                var item = _arrayOfItems[readIndex];
-                if (!itemsToRemove.Contains(item))
-                {
-                    // Сохраняем элемент, если он не должен быть удален
-                    if (writeIndex != readIndex)
-                    {
-                        _arrayOfItems[writeIndex] = item;
-                    }
-                    writeIndex++;
-                }
-                else
-                {
-                    // Элемент удаляется
-                    count++;
-                    if (_isNotify)
-                    {
-                        PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                        NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, item, readIndex);
-                    }
-                }
-            }
-
-            // Очищаем оставшиеся элементы
-            for (var i = writeIndex; i < _count; i++)
-            {
-                _arrayOfItems[i] = default;
-            }
-
-            _count = writeIndex;
-            if (_isNotify && count > 0)
-            {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-            }
-
-            return count;
+            return RemoveItems(new HashSet<TItem?>(items));
         }
 
         /// <summary>
@@ -1204,45 +1310,52 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов.</returns>
         public int RemoveItems(IList<TItem> items)
         {
-            // Оптимизация: используем HashSet для быстрого поиска элементов для удаления
-            var itemsToRemove = new HashSet<TItem?>(items);
-            var count = 0;
+            return RemoveItems(new HashSet<TItem?>(items));
+        }
+
+        /// <summary>
+        /// Удаление элементов, входящих в указанное множество.
+        /// </summary>
+        /// <param name="itemsToRemove">Множество удаляемых элементов.</param>
+        /// <returns>Количество удаленных элементов.</returns>
+        private int RemoveItems(HashSet<TItem?> itemsToRemove)
+        {
+            var oldCount = _count;
             var writeIndex = 0;
+
+            // Индекс удаления указывается с учетом уже удаленных элементов
+            var removed = _isNotify ? new List<KeyValuePair<int, TItem?>>() : null;
 
             for (var readIndex = 0; readIndex < _count; readIndex++)
             {
                 var item = _arrayOfItems[readIndex];
-                if (!itemsToRemove.Contains(item))
+                if (itemsToRemove.Contains(item))
                 {
-                    // Сохраняем элемент, если он не должен быть удален
-                    if (writeIndex != readIndex)
-                    {
-                        _arrayOfItems[writeIndex] = item;
-                    }
-                    writeIndex++;
+                    removed?.Add(new KeyValuePair<int, TItem?>(writeIndex, item));
                 }
                 else
                 {
-                    // Элемент удаляется
-                    count++;
-                    if (_isNotify)
-                    {
-                        PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                        NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, item, readIndex);
-                    }
+                    _arrayOfItems[writeIndex] = item;
+                    writeIndex++;
                 }
             }
 
-            // Очищаем оставшиеся элементы
-            for (var i = writeIndex; i < _count; i++)
+            var count = oldCount - writeIndex;
+            if (count == 0)
             {
-                _arrayOfItems[i] = default;
+                return 0;
             }
 
+            Array.Clear(_arrayOfItems, writeIndex, count);
             _count = writeIndex;
-            if (_isNotify && count > 0)
+
+            if (removed != null)
             {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
+                NotifyCountChanged(oldCount, _maxCount);
+                foreach (var pair in removed)
+                {
+                    NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, pair.Value, pair.Key);
+                }
             }
 
             return count;
@@ -1270,9 +1383,9 @@ namespace Lotus.Core
                 throw new ArgumentOutOfRangeException(nameof(index), index, "Index cannot be negative.");
             }
 
-            if (count < 1)
+            if (count < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be greater than zero.");
+                throw new ArgumentOutOfRangeException(nameof(count), count, "Count cannot be negative.");
             }
 
             if (_count - index < count)
@@ -1280,6 +1393,12 @@ namespace Lotus.Core
                 throw new ArgumentException($"The index {index} + count {count} is greater than the number of elements {_count}.", nameof(count));
             }
 
+            if (count == 0)
+            {
+                return;
+            }
+
+            var oldCount = _count;
             _count -= count;
 
             if (index < _count)
@@ -1288,13 +1407,7 @@ namespace Lotus.Core
             }
 
             Array.Clear(_arrayOfItems, _count, count);
-
-            if (_isNotify)
-            {
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                NotifyCollectionReset();
-            }
+            NotifyReset(oldCount, _maxCount);
         }
 
         /// <summary>
@@ -1313,23 +1426,16 @@ namespace Lotus.Core
                 throw new ArgumentOutOfRangeException(nameof(index), index, $"Index {index} is greater than the number of elements {_count}.");
             }
 
+            var item = _arrayOfItems[index];
+
+            _count--;
+            Array.Copy(_arrayOfItems, index + 1, _arrayOfItems, index, _count - index);
+            _arrayOfItems[_count] = default;
+
             if (_isNotify)
             {
-                var temp = _arrayOfItems[index];
-
-                _count--;
-                Array.Copy(_arrayOfItems, index + 1, _arrayOfItems, index, _count - index);
-                _arrayOfItems[_count] = default;
-
-                PropertyChanged?.Invoke(this, PropertyArgsCount);
-                PropertyChanged?.Invoke(this, PropertyArgsIndexer);
-                NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, temp, index);
-            }
-            else
-            {
-                _count--;
-                Array.Copy(_arrayOfItems, index + 1, _arrayOfItems, index, _count - index);
-                _arrayOfItems[_count] = default;
+                NotifyCountChanged(_count + 1, _maxCount);
+                NotifyCollectionChanged(NotifyCollectionChangedAction.Remove, item, index);
             }
         }
 
@@ -1338,7 +1444,10 @@ namespace Lotus.Core
         /// </summary>
         public void RemoveFirst()
         {
-            RemoveAt(0);
+            if (_count > 0)
+            {
+                RemoveAt(0);
+            }
         }
 
         /// <summary>
@@ -1358,42 +1467,28 @@ namespace Lotus.Core
         /// <returns>Количество дубликатов элементов.</returns>
         public int RemoveDuplicates()
         {
-            // Оптимизация: используем HashSet для O(1) поиска вместо O(n) Array.IndexOf
             var seen = new HashSet<TItem?>();
-            var unique = new TItem?[_count];
-            var count = 0;
+            var oldCount = _count;
+            var writeIndex = 0;
             for (var i = 0; i < _count; i++)
             {
                 var item = _arrayOfItems[i];
                 if (seen.Add(item))
                 {
-                    unique[count] = item;
-                    count++;
+                    _arrayOfItems[writeIndex] = item;
+                    writeIndex++;
                 }
             }
 
-            // У нас есть дубликаты
-            if (count < _count)
+            var count = oldCount - writeIndex;
+            if (count > 0)
             {
-                Array.Copy(unique, 0, _arrayOfItems, 0, count);
-
-                for (var i = count; i < _count; i++)
-                {
-                    _arrayOfItems[i] = default;
-                }
-
-                var delta = _count - count;
-                _count = count;
-
-                if (_isNotify)
-                {
-                    NotifyCollectionReset();
-                }
-
-                return delta;
+                Array.Clear(_arrayOfItems, writeIndex, count);
+                _count = writeIndex;
+                NotifyReset(oldCount, _maxCount);
             }
 
-            return 0;
+            return count;
         }
 
         /// <summary>
@@ -1442,58 +1537,13 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов, -1 если элемент не найден.</returns>
         public int TrimStart(in TItem item, bool included = true)
         {
-            var index = Array.IndexOf(_arrayOfItems, item);
-            if (index > -1)
+            var index = IndexOf(in item);
+            if (index == -1)
             {
-                if (index == 0)
-                {
-                    if (included)
-                    {
-                        // Удаляем первый элемент
-                        RemoveFirst();
-                        return 1;
-                    }
-                    else
-                    {
-                        return 0;
-                    }
-                }
-                else
-                {
-                    if (index == LastIndex)
-                    {
-                        // Удаляем все элементы
-                        if (included)
-                        {
-                            var count = _count;
-                            Clear();
-                            return count;
-                        }
-                        else
-                        {
-                            // Удаляем элементы до последнего
-                            var count = _count - 1;
-                            RemoveRange(0, count);
-                            return count;
-                        }
-                    }
-                    else
-                    {
-                        if (included)
-                        {
-                            RemoveRange(0, index + 1);
-                            return index + 1;
-                        }
-                        else
-                        {
-                            RemoveRange(0, index);
-                            return index;
-                        }
-                    }
-                }
+                return -1;
             }
 
-            return -1;
+            return TrimRange(0, included ? index + 1 : index);
         }
 
         /// <summary>
@@ -1504,60 +1554,34 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов, -1 если элемент не найден.</returns>
         public int TrimEnd(in TItem item, bool included = true)
         {
-            var index = Array.LastIndexOf(_arrayOfItems, item);
-            if (index > -1)
+            var index = LastIndexOf(in item);
+            if (index == -1)
             {
-                if (index == 0)
-                {
-                    // Удаляем все элементы
-                    if (included)
-                    {
-                        var count = _count;
-                        Clear();
-                        return count;
-                    }
-                    else
-                    {
-                        // Удаляем элементы до первого
-                        var count = _count - 1;
-                        RemoveRange(1, count);
-                        return count;
-                    }
-                }
-                else
-                {
-                    if (index == LastIndex)
-                    {
-                        // Удаляем последний элемент
-                        if (included)
-                        {
-                            RemoveLast();
-                            return 1;
-                        }
-                        else
-                        {
-                            return 0;
-                        }
-                    }
-                    else
-                    {
-                        if (included)
-                        {
-                            var count = _count - index;
-                            RemoveRange(index, count);
-                            return count;
-                        }
-                        else
-                        {
-                            var count = _count - index - 1;
-                            RemoveRange(index + 1, count);
-                            return count;
-                        }
-                    }
-                }
+                return -1;
             }
 
-            return -1;
+            var start = included ? index : index + 1;
+            return TrimRange(start, _count - start);
+        }
+
+        /// <summary>
+        /// Удаление диапазона элементов при обрезке списка.
+        /// </summary>
+        /// <param name="index">Индекс начала удаления элементов.</param>
+        /// <param name="count">Количество удаляемых элементов, может быть равно нулю.</param>
+        /// <returns>Количество удаленных элементов.</returns>
+        private int TrimRange(int index, int count)
+        {
+            if (count == 1)
+            {
+                RemoveAt(index);
+            }
+            else if (count > 1)
+            {
+                RemoveRange(index, count);
+            }
+
+            return count;
         }
 
         /// <summary>
@@ -1565,13 +1589,10 @@ namespace Lotus.Core
         /// </summary>
         public void Clear()
         {
+            var oldCount = _count;
             Array.Clear(_arrayOfItems, 0, _count);
             _count = 0;
-
-            if (_isNotify)
-            {
-                NotifyCollectionClear();
-            }
+            NotifyReset(oldCount, _maxCount);
         }
         #endregion
 
@@ -1582,14 +1603,20 @@ namespace Lotus.Core
         /// <param name="items">Элементы.</param>
         public void AssignItems(params TItem[] items)
         {
-            Reserve(items.Length - _count);
-            Array.Copy(items, 0, _arrayOfItems, 0, items.Length);
-            _count = items.Length;
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+            var count = items.Length;
 
-            if (_isNotify)
+            EnsureCapacity(count);
+            Array.Copy(items, 0, _arrayOfItems, 0, count);
+            if (count < oldCount)
             {
-                NotifyCollectionReset();
+                // Освобождаем ссылки на прежние элементы
+                Array.Clear(_arrayOfItems, count, oldCount - count);
             }
+            _count = count;
+
+            NotifyReset(oldCount, oldMaxCount);
         }
 
         /// <summary>
@@ -1598,17 +1625,23 @@ namespace Lotus.Core
         /// <param name="items">Элементы.</param>
         public void AssignItems(IList<TItem> items)
         {
-            Reserve(items.Count - _count);
-            for (var i = 0; i < items.Count; i++)
+            var oldCount = _count;
+            var oldMaxCount = _maxCount;
+            var count = items.Count;
+
+            EnsureCapacity(count);
+            for (var i = 0; i < count; i++)
             {
                 _arrayOfItems[i] = items[i];
             }
-            _count = items.Count;
-
-            if (_isNotify)
+            if (count < oldCount)
             {
-                NotifyCollectionReset();
+                // Освобождаем ссылки на прежние элементы
+                Array.Clear(_arrayOfItems, count, oldCount - count);
             }
+            _count = count;
+
+            NotifyReset(oldCount, oldMaxCount);
         }
 
         /// <summary>
@@ -1750,7 +1783,7 @@ namespace Lotus.Core
         /// <returns>Индекс элемента.</returns>
         public int LastIndexOf(in TItem? item)
         {
-            return Array.LastIndexOf(_arrayOfItems, item, 0, _count);
+            return _count == 0 ? -1 : Array.LastIndexOf(_arrayOfItems, item, _count - 1, _count);
         }
 
         /// <summary>
@@ -1998,7 +2031,11 @@ namespace Lotus.Core
         /// </summary>
         public void ShiftDown()
         {
-            XCollectionsExtension.Shift(this, true);
+            if (_count < 2) return;
+
+            var last = _arrayOfItems[_count - 1];
+            Array.Copy(_arrayOfItems, 0, _arrayOfItems, 1, _count - 1);
+            _arrayOfItems[0] = last;
 
             if (_isNotify)
             {
@@ -2011,7 +2048,11 @@ namespace Lotus.Core
         /// </summary>
         public void ShiftUp()
         {
-            XCollectionsExtension.Shift(this, false);
+            if (_count < 2) return;
+
+            var first = _arrayOfItems[0];
+            Array.Copy(_arrayOfItems, 1, _arrayOfItems, 0, _count - 1);
+            _arrayOfItems[_count - 1] = first;
 
             if (_isNotify)
             {
@@ -2024,7 +2065,16 @@ namespace Lotus.Core
         /// </summary>
         public void Shuffle()
         {
-            XCollectionsExtension.Shuffle(this);
+            if (_count < 2) return;
+
+            var random = new Random();
+            for (var i = _count - 1; i > 0; i--)
+            {
+                var index = random.Next(i + 1);
+                var item = _arrayOfItems[index];
+                _arrayOfItems[index] = _arrayOfItems[i];
+                _arrayOfItems[i] = item;
+            }
 
             if (_isNotify)
             {
@@ -2109,42 +2159,52 @@ namespace Lotus.Core
         /// [2, 4, 10, 15] -> ищем элемент со значением 20, вернет индекс 3
         /// </example>
         /// <param name="item">Элемент.</param>
-        /// <returns>Ближайший индекс элемента.</returns>
+        /// <returns>Ближайший индекс элемента, -1 если список пустой.</returns>
         public int GetClosestIndex(in TItem item)
         {
-            // Если элемент равен или меньше первого возвращаем нулевой индекс
-            if (ComparerDefault.Compare(item, ItemFirst) <= 0)
+            if (_count == 0)
             {
-                return 0;
+                return -1;
             }
 
             // Если элемент равен или больше последнего возвращаем последний индекс
-            if (ComparerDefault.Compare(item, ItemLast) >= 0)
+            if (ComparerDefault.Compare(item, _arrayOfItems[LastIndex]) >= 0)
             {
                 return LastIndex;
             }
 
-            for (var i = 1; i < _count; i++)
+            var index = GetCountLess(in item);
+            if (index == 0 || ComparerDefault.Compare(item, _arrayOfItems[index]) == 0)
             {
-                // Получаем статус сравнения
-                var status = ComparerDefault.Compare(item, _arrayOfItems[i]);
+                return index;
+            }
 
-                // Если элемент равен возвращаем данный индекс
-                if (status == 0)
+            return index - 1;
+        }
+
+        /// <summary>
+        /// Получение количества элементов которые меньше указанного в списке, отсортированном по возрастанию.
+        /// </summary>
+        /// <param name="item">Элемент.</param>
+        /// <returns>Количество элементов.</returns>
+        private int GetCountLess(in TItem item)
+        {
+            var start = 0;
+            var end = _count;
+            while (start < end)
+            {
+                var middle = start + ((end - start) / 2);
+                if (ComparerDefault.Compare(_arrayOfItems[middle], item) < 0)
                 {
-                    return i;
+                    start = middle + 1;
                 }
                 else
                 {
-                    // Если он меньше предыдущего то возвращаем предыдущий индекс
-                    if (status == -1)
-                    {
-                        return i - 1;
-                    }
+                    end = middle;
                 }
             }
 
-            return LastIndex;
+            return start;
         }
 
         /// <summary>
@@ -2159,76 +2219,13 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов.</returns>
         public int TrimClosestStart(in TItem item, bool included = true)
         {
-            var comprareFirst = ComparerDefault.Compare(item, ItemFirst);
-            var comprareLast = ComparerDefault.Compare(item, ItemLast);
-
-            // Элемент находиться за пределами списка - в начале
-            if (comprareFirst <= 0)
+            var count = GetCountLess(in item);
+            if (included && count < _count && ComparerDefault.Compare(_arrayOfItems[count], item) == 0)
             {
-                // Удаляем первый элемент если он включен и равен
-                if (comprareFirst == 0 && included)
-                {
-                    RemoveFirst();
-                    return 1;
-                }
-                else
-                {
-                    return 0;
-                }
+                count++;
             }
 
-            // Элемент находиться за пределами списка - в конце 
-            if (comprareLast >= 0)
-            {
-                // Если он совпал последним элементом и при этом его не надо удалять
-                if (comprareLast == 0 && included == false)
-                {
-                    // Удаляем элементы до последнего
-                    var count = Count - 1;
-                    RemoveRange(0, count);
-                    return count;
-                }
-                else
-                {
-                    // Удаляем все элементы
-                    var count = _count;
-                    Clear();
-                    return count;
-                }
-            }
-
-            // Элемент находиться в пределах списка
-            var maxCount = Count - 1;
-            for (var i = 1; i < maxCount; i++)
-            {
-                var status = ComparerDefault.Compare(item, _arrayOfItems[i]);
-
-                // Элемент полностью совпал
-                if (status == 0)
-                {
-                    if (included)
-                    {
-                        RemoveRange(0, i + 1);
-                        return i + 1;
-                    }
-                    else
-                    {
-                        RemoveRange(0, i);
-                        return i;
-                    }
-                }
-                else
-                {
-                    // Только если он меньше
-                    if (status == -1)
-                    {
-                        RemoveRange(0, i);
-                        return i;
-                    }
-                }
-            }
-
-            return 0;
+            return TrimRange(0, count);
         }
 
         /// <summary>
@@ -2243,78 +2240,28 @@ namespace Lotus.Core
         /// <returns>Количество удаленных элементов.</returns>
         public int TrimClosestEnd(in TItem item, bool included = true)
         {
-            var comprareFirst = ComparerDefault.Compare(item, ItemFirst);
-            var comprareLast = ComparerDefault.Compare(item, ItemLast);
-
-            // Элемент находиться за пределами списка - в начале
-            if (comprareFirst <= 0)
+            // Индекс первого элемента который больше указанного
+            var start = 0;
+            var end = _count;
+            while (start < end)
             {
-                // Удаляем до первого элементы если он выключен и совпадает
-                if (comprareFirst == 0 && included == false)
+                var middle = start + ((end - start) / 2);
+                if (ComparerDefault.Compare(_arrayOfItems[middle], item) <= 0)
                 {
-                    var count = Count - 1;
-                    RemoveRange(1, count);
-                    return count;
+                    start = middle + 1;
                 }
                 else
                 {
-                    // Удаляем все элементы
-                    var count = Count;
-                    Clear();
-                    return count;
+                    end = middle;
                 }
             }
 
-            // Элемент находиться за пределами списка - в конце 
-            if (comprareLast >= 0)
+            if (included && start > 0 && ComparerDefault.Compare(_arrayOfItems[start - 1], item) == 0)
             {
-                // Если он совпал последним элементом и при этом его надо удалять
-                if (comprareLast == 0 && included)
-                {
-                    // Удаляем последний элемент
-                    RemoveLast();
-                    return 1;
-                }
-                else
-                {
-                    return 0;
-                }
+                start--;
             }
 
-            // Элемент находиться в пределах списка
-            for (var i = Count - 1; i >= 1; i--)
-            {
-                var status = ComparerDefault.Compare(item, _arrayOfItems[i]);
-
-                // Элемент полностью совпал
-                if (status == 0)
-                {
-                    if (included)
-                    {
-                        var count = _count;
-                        RemoveItemsEnd(i);
-                        return count - i;
-                    }
-                    else
-                    {
-                        var count = _count;
-                        RemoveItemsEnd(i + 1);
-                        return count - i - 1;
-                    }
-                }
-                else
-                {
-                    // Только если он больше
-                    if (status == 1)
-                    {
-                        var count = _count;
-                        RemoveItemsEnd(i + 1);
-                        return count - i - 1;
-                    }
-                }
-            }
-
-            return 0;
+            return TrimRange(start, _count - start);
         }
         #endregion
 
@@ -2326,100 +2273,66 @@ namespace Lotus.Core
         /// <returns>Список групп элементов.</returns>
         public virtual ListArray<ListArray<TItem>> GetGroupedByProperty(string propertyName)
         {
-            // Список групп
+            // Список групп в порядке появления значений свойства
             var groups = new ListArray<ListArray<TItem>>();
 
-            // Список уникальных значений
-            var uniqueList = new ListArray<object>();
+            // ValueTuple позволяет использовать null в качестве ключа
+            var groupByValue = new Dictionary<ValueTuple<object?>, ListArray<TItem>>();
+            var properties = new Dictionary<Type, PropertyInfo?>();
 
-            if (IsNullable)
+            for (var i = 0; i < _count; i++)
             {
-                // Будем получать свойство для каждого элемента так как возможно наследование
-                for (var i = 0; i < _count; i++)
+                if (!TryGetPropertyValue(_arrayOfItems[i], propertyName, properties, out var value))
                 {
-                    // Получаем свойство
-                    var propertyInfo = _arrayOfItems[i]?.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-
-                    if (propertyInfo != null)
-                    {
-                        // Ищем совпадение в существующем списке
-                        var findIndex = uniqueList.Find((object? value) =>
-                        {
-                            var findValue = propertyInfo.GetValue(_arrayOfItems[i], null);
-                            return Object.ReferenceEquals(value, findValue);
-                        });
-
-                        // Совпадение не нашли значит это уникальный элемент
-                        if (findIndex == -1)
-                        {
-                            // Добавляем в уникальные значений
-                            uniqueList.Add(propertyInfo.GetValue(_arrayOfItems[i], null));
-
-                            // Создаем группу
-                            var group = new ListArray<TItem>
-                            {
-                                // Добавляем туда данный элемент
-                                _arrayOfItems[i]
-                            };
-
-                            // Добавляем саму группу
-                            groups.Add(group);
-                        }
-                        else
-                        {
-                            // Это не уникальный элемент, а значит группа такая уже есть
-                            // Получаем группу
-                            var group = groups[findIndex];
-
-                            // Добавляем туда данный элемент
-                            group.Add(_arrayOfItems[i]);
-                        }
-                    }
+                    continue;
                 }
-            }
-            else
-            {
-                // Получаем свойство 1 раз
-                var propertyInfo = typeof(TItem).GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-                if (propertyInfo != null)
+
+                var key = new ValueTuple<object?>(value);
+                if (!groupByValue.TryGetValue(key, out var group))
                 {
-                    for (var i = 0; i < _count; i++)
-                    {
-                        // Ищем совпадение в существующем списке
-                        var findIndex = uniqueList.Find((object? value) =>
-                        {
-                            var findValue = propertyInfo.GetValue(_arrayOfItems[i], null);
-                            return value!.Equals(findValue);
-                        });
-
-                        // Совпадение не нашли значит это уникальный элемент
-                        if (findIndex == -1)
-                        {
-                            // Создаем группу
-                            var group = new ListArray<TItem>
-                            {
-                                // Добавляем туда данный элемент
-                                _arrayOfItems[i]
-                            };
-
-                            // Добавляем саму группу
-                            groups.Add(group);
-                        }
-                        else
-                        {
-                            // Это не уникальный элемент, а значит группа такая уже есть
-                            // Получаем группу
-                            var group = groups[findIndex];
-
-                            // Добавляем туда данный элемент
-                            group.Add(_arrayOfItems[i]);
-                        }
-
-                    }
+                    group = new ListArray<TItem>();
+                    groupByValue.Add(key, group);
+                    groups.Add(group);
                 }
+
+                group.Add(_arrayOfItems[i]);
             }
 
             return groups;
+        }
+
+        /// <summary>
+        /// Получение значения свойства элемента с учетом его фактического типа.
+        /// </summary>
+        /// <param name="item">Элемент.</param>
+        /// <param name="propertyName">Имя свойства.</param>
+        /// <param name="properties">Кэш свойств по типу элемента.</param>
+        /// <param name="value">Значение свойства.</param>
+        /// <returns>Статус наличия свойства у элемента.</returns>
+        private static bool TryGetPropertyValue(TItem? item, string propertyName,
+            Dictionary<Type, PropertyInfo?> properties, out object? value)
+        {
+            value = null;
+            if (item == null)
+            {
+                return false;
+            }
+
+            // Тип определяется для каждого элемента так как возможно наследование
+            var type = item.GetType();
+            if (!properties.TryGetValue(type, out var property))
+            {
+                property = type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
+                properties.Add(type, property);
+            }
+
+            if (property == null)
+            {
+                return false;
+            }
+
+            value = property.GetValue(item, null);
+            return true;
         }
         #endregion
 
@@ -2443,41 +2356,13 @@ namespace Lotus.Core
         public ListArray<TItem> GetItemsDistinct()
         {
             var uniqueList = new ListArray<TItem>();
+            var uniqueItems = new HashSet<TItem?>(EqualityComparerDefault!);
 
-            if (IsNullable)
+            for (var i = 0; i < _count; i++)
             {
-                for (var i = 0; i < _count; i++)
+                if (uniqueItems.Add(_arrayOfItems[i]))
                 {
-                    // Ищем совпадение в существующем списке
-                    var findIndex = uniqueList.Find((TItem? value) =>
-                    {
-                        return Object.ReferenceEquals(value, _arrayOfItems[i]);
-                    });
-
-                    // Совпадение не нашли значит это уникальный элемент
-                    if (findIndex == -1)
-                    {
-                        // Добавляем в уникальные значений
-                        uniqueList.Add(_arrayOfItems[i]);
-                    }
-                }
-            }
-            else
-            {
-                for (var i = 0; i < _count; i++)
-                {
-                    // Ищем совпадение в существующем списке
-                    var findIndex = uniqueList.Find((TItem? value) =>
-                    {
-                        return value!.Equals(_arrayOfItems[i]);
-                    });
-
-                    // Совпадение не нашли значит это уникальный элемент
-                    if (findIndex == -1)
-                    {
-                        // Добавляем в уникальные значений
-                        uniqueList.Add(_arrayOfItems[i]);
-                    }
+                    uniqueList.Add(_arrayOfItems[i]);
                 }
             }
 
@@ -2495,56 +2380,14 @@ namespace Lotus.Core
         public ListArray<object> GetDistinctValueFromPropertyName(string propertyName)
         {
             var uniqueList = new ListArray<object>();
+            var uniqueValues = new HashSet<object?>();
+            var properties = new Dictionary<Type, PropertyInfo?>();
 
-            if (IsNullable)
+            for (var i = 0; i < _count; i++)
             {
-                // Будем получать свойство и каждого элемента так как возможно наследование
-                for (var i = 0; i < _count; i++)
+                if (TryGetPropertyValue(_arrayOfItems[i], propertyName, properties, out var value) && uniqueValues.Add(value))
                 {
-                    // Получаем свойство
-                    var propertyInfo = _arrayOfItems[i]?.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-
-                    if (propertyInfo != null)
-                    {
-                        // Ищем совпадение в существующем списке
-                        var findIndex = uniqueList.Find((object? value) =>
-                        {
-                            var findValue = propertyInfo.GetValue(_arrayOfItems[i], null);
-                            return Object.ReferenceEquals(value, findValue);
-                        });
-
-                        // Совпадение не нашли значит это уникальный элемент
-                        if (findIndex == -1)
-                        {
-                            // Добавляем в уникальные значений
-                            uniqueList.Add(propertyInfo.GetValue(_arrayOfItems[i], null));
-                        }
-                    }
-                }
-            }
-            else
-            {
-                // Получаем свойство 1 раз
-                var propertyInfo = typeof(TItem).GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-                if (propertyInfo != null)
-                {
-                    for (var i = 0; i < _count; i++)
-                    {
-                        // Ищем совпадение в существующем списке
-                        var findIndex = uniqueList.Find((object? value) =>
-                        {
-                            var findValue = propertyInfo.GetValue(_arrayOfItems[i], null);
-                            return value!.Equals(findValue);
-                        });
-
-                        // Совпадение не нашли значит это уникальный элемент
-                        if (findIndex == -1)
-                        {
-                            // Добавляем в уникальные значений
-                            uniqueList.Add(propertyInfo.GetValue(_arrayOfItems[i], null));
-                        }
-
-                    }
+                    uniqueList.Add(value);
                 }
             }
 

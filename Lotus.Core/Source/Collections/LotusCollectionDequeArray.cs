@@ -100,27 +100,10 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void AddFront(in TItem item)
         {
-            // Если текущие количество элементов равно максимально возможному
-            if (_count == _maxCount)
-            {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
-            }
+            EnsureCapacity(_count + 1);
 
-            // Нет возможности добавить в начало очереди
-            if (_startOffset == 0)
-            {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                _startOffset = _maxCount / 2;
-                Array.Copy(_arrayOfItems, 0, items, _startOffset, _count);
-                _arrayOfItems = items;
-            }
-
-            // Уменьшаем индекс начало очереди
-            _startOffset--;
+            // Уменьшаем индекс начала очереди, с нулевого индекса переходим в конец массива
+            _startOffset = (_startOffset == 0 ? _maxCount : _startOffset) - 1;
             _arrayOfItems[_startOffset] = item;
             _count++;
         }
@@ -131,17 +114,24 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void AddBack(in TItem item)
         {
-            // Если текущие количество элементов равно максимально возможному
-            if (_count == _maxCount)
+            EnsureCapacity(_count + 1);
+
+            _arrayOfItems[(_startOffset + _count) % _maxCount] = item;
+            _count++;
+        }
+
+        /// <summary>
+        /// Размещение элементов в массиве подряд, начиная с нулевого индекса.
+        /// </summary>
+        protected override void EnsureContiguous()
+        {
+            if (_startOffset == 0)
             {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
+                return;
             }
 
-            _arrayOfItems[_startOffset + _count] = item;
-            _count++;
+            LinearizeRing(_startOffset);
+            _startOffset = 0;
         }
 
         /// <summary>
@@ -154,7 +144,7 @@ namespace Lotus.Core
             {
                 var item = _arrayOfItems[_startOffset];
                 _arrayOfItems[_startOffset] = default;
-                _startOffset++;
+                _startOffset = (_startOffset + 1) % _maxCount;
                 _count--;
                 return item;
             }
@@ -173,8 +163,9 @@ namespace Lotus.Core
             if (_count > 0)
             {
                 _count--;
-                var item = _arrayOfItems[_count];
-                _arrayOfItems[_count] = default;
+                var index = (_startOffset + _count) % _maxCount;
+                var item = _arrayOfItems[index];
+                _arrayOfItems[index] = default;
 
                 return item;
             }
@@ -208,7 +199,7 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                return _arrayOfItems[_startOffset + _count - 1];
+                return _arrayOfItems[(_startOffset + _count - 1) % _maxCount];
             }
             else
             {
@@ -229,7 +220,7 @@ namespace Lotus.Core
             while (count-- > 0)
             {
                 var currentItem = _arrayOfItems[index];
-                if (currentItem != null && currentItem.Equals(item))
+                if (EqualityComparerDefault.Equals(currentItem, item))
                 {
                     return true;
                 }
@@ -244,9 +235,8 @@ namespace Lotus.Core
         /// </summary>
         public new void Clear()
         {
-            Array.Clear(_arrayOfItems, _startOffset, _count);
+            ClearRing(_startOffset);
             _startOffset = _maxCount / 2;
-            _count = 0;
         }
         #endregion
     }

@@ -98,18 +98,26 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void Enqueue(in TItem? item)
         {
-            // Если текущие количество элементов равно максимально возможному
-            if (_count == _maxCount)
+            EnsureCapacity(_count + 1);
+
+            _tail = (_head + _count) % _maxCount;
+            _arrayOfItems[_tail] = item;
+            _count++;
+        }
+
+        /// <summary>
+        /// Размещение элементов в массиве подряд, начиная с нулевого индекса.
+        /// </summary>
+        protected override void EnsureContiguous()
+        {
+            if (_head == 0)
             {
-                _maxCount *= 2;
-                var items = new TItem[_maxCount];
-                Array.Copy(_arrayOfItems, items, _count);
-                _arrayOfItems = items;
+                return;
             }
 
-            _count++;
-            _tail = (_tail + 1) % _maxCount;
-            _arrayOfItems[_tail] = item;
+            LinearizeRing(_head);
+            _head = 0;
+            _tail = _count - 1;
         }
 
         /// <summary>
@@ -161,7 +169,7 @@ namespace Lotus.Core
             while (count-- > 0)
             {
                 var currentItem = _arrayOfItems[index];
-                if (currentItem != null && currentItem.Equals(item))
+                if (EqualityComparerDefault.Equals(currentItem, item))
                 {
                     return true;
                 }
@@ -176,19 +184,9 @@ namespace Lotus.Core
         /// </summary>
         public new void Clear()
         {
-            if (_head < _tail)
-            {
-                Array.Clear(_arrayOfItems, _head, _count);
-            }
-            else
-            {
-                Array.Clear(_arrayOfItems, _head, _maxCount - _head);
-                Array.Clear(_arrayOfItems, 0, _tail);
-            }
-
+            ClearRing(_head);
             _head = 0;
             _tail = -1;
-            _count = 0;
         }
         #endregion
     }

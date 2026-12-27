@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Threading;
 
 namespace Lotus.Core
 {
@@ -62,6 +63,7 @@ namespace Lotus.Core
         private static Action? _onCompute;
         private static Action<int, object?>? _onProgress;
         private static Action<object?>? _onCompleted;
+        private static readonly BackgroundWorkerSyncContext _backgroundWorkerSyncContext = new BackgroundWorkerSyncContext();
         #endregion
 
         #region Properties
@@ -158,6 +160,89 @@ namespace Lotus.Core
             }
             return worker;
         }
+
+        /// <summary>
+        /// Запускает <see cref="BackgroundWorker"/> с гарантией порядка событий прогресса и завершения.
+        /// </summary>
+        /// <param name="worker">Диспетчер фоновой задачи.</param>
+        /// <param name="context">Контекст текущей задачи.</param>
+        /// <remarks>
+        /// <see cref="BackgroundWorker"/> сохраняет <see cref="SynchronizationContext"/> в момент
+        /// <see cref="BackgroundWorker.RunWorkerAsync(object)"/>. Если контекста нет, прогресс и завершение
+        /// ставятся в пул потоков без порядка: обработчик завершения может отписаться и освободить worker
+        /// раньше, чем будут доставлены уже отправленные события прогресса.
+        /// </remarks>
+        private static void StartWorker(BackgroundWorker worker, BackgroundTaskContext context)
+        {
+            var previousContext = SynchronizationContext.Current;
+            if (previousContext != null)
+            {
+                worker.RunWorkerAsync(context);
+                return;
+            }
+
+            SynchronizationContext.SetSynchronizationContext(_backgroundWorkerSyncContext);
+            try
+            {
+                worker.RunWorkerAsync(context);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(null);
+            }
+        }
+
+        /// <summary>
+        /// Последовательный контекст синхронизации для фоновых событий при отсутствии текущего контекста.
+        /// </summary>
+        private sealed class BackgroundWorkerSyncContext : SynchronizationContext
+        {
+            private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> _queue =
+                new ConcurrentQueue<(SendOrPostCallback, object?)>();
+            private int _pumping;
+
+            /// <inheritdoc/>
+            public override void Post(SendOrPostCallback d, object? state)
+            {
+                _queue.Enqueue((d, state));
+                TryPump();
+            }
+
+            /// <inheritdoc/>
+            public override void Send(SendOrPostCallback d, object? state)
+            {
+                d(state);
+            }
+
+            private void TryPump()
+            {
+                if (Interlocked.CompareExchange(ref _pumping, 1, 0) != 0)
+                {
+                    return;
+                }
+
+                ThreadPool.QueueUserWorkItem(_ => PumpQueue());
+            }
+
+            private void PumpQueue()
+            {
+                try
+                {
+                    while (_queue.TryDequeue(out var item))
+                    {
+                        item.Callback(item.State);
+                    }
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _pumping, 0);
+                    if (!_queue.IsEmpty)
+                    {
+                        TryPump();
+                    }
+                }
+            }
+        }
         #endregion
 
         #region Main methods
@@ -252,7 +337,7 @@ namespace Lotus.Core
                 _onCompleted = onCompleted;
             }
 
-            worker.RunWorkerAsync(context);
+            StartWorker(worker, context);
             return worker;
         }
 

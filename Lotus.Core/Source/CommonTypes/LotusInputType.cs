@@ -150,14 +150,234 @@ namespace Lotus.Core
     public enum TKey
     {
         /// <summary>
+        /// Клавиша A.
+        /// </summary>
+        A,
+
+        /// <summary>
+        /// Клавиша B.
+        /// </summary>
+        B,
+
+        /// <summary>
+        /// Клавиша C.
+        /// </summary>
+        C,
+
+        /// <summary>
+        /// Клавиша D.
+        /// </summary>
+        D,
+
+        /// <summary>
+        /// Клавиша E.
+        /// </summary>
+        E,
+
+        /// <summary>
+        /// Клавиша F.
+        /// </summary>
+        F,
+
+        /// <summary>
+        /// Клавиша G.
+        /// </summary>
+        G,
+
+        /// <summary>
+        /// Клавиша H.
+        /// </summary>
+        H,
+
+        /// <summary>
+        /// Клавиша I.
+        /// </summary>
+        I,
+
+        /// <summary>
+        /// Клавиша J.
+        /// </summary>
+        J,
+
+        /// <summary>
+        /// Клавиша K.
+        /// </summary>
+        K,
+
+        /// <summary>
+        /// Клавиша L.
+        /// </summary>
+        L,
+
+        /// <summary>
         /// Клавиша M.
         /// </summary>
         M,
 
         /// <summary>
+        /// Клавиша N.
+        /// </summary>
+        N,
+
+        /// <summary>
+        /// Клавиша O.
+        /// </summary>
+        O,
+
+        /// <summary>
+        /// Клавиша P.
+        /// </summary>
+        P,
+
+        /// <summary>
+        /// Клавиша Q.
+        /// </summary>
+        Q,
+
+        /// <summary>
+        /// Клавиша R.
+        /// </summary>
+        R,
+
+        /// <summary>
+        /// Клавиша S.
+        /// </summary>
+        S,
+
+        /// <summary>
+        /// Клавиша T.
+        /// </summary>
+        T,
+
+        /// <summary>
+        /// Клавиша U.
+        /// </summary>
+        U,
+
+        /// <summary>
+        /// Клавиша V.
+        /// </summary>
+        V,
+
+        /// <summary>
+        /// Клавиша W.
+        /// </summary>
+        W,
+
+        /// <summary>
+        /// Клавиша X.
+        /// </summary>
+        X,
+
+        /// <summary>
+        /// Клавиша Y.
+        /// </summary>
+        Y,
+
+        /// <summary>
         /// Клавиша Z.
         /// </summary>
         Z,
+
+        /// <summary>
+        /// Цифра 0 основного блока.
+        /// </summary>
+        D0,
+
+        /// <summary>
+        /// Цифра 1 основного блока.
+        /// </summary>
+        D1,
+
+        /// <summary>
+        /// Цифра 2 основного блока.
+        /// </summary>
+        D2,
+
+        /// <summary>
+        /// Цифра 3 основного блока.
+        /// </summary>
+        D3,
+
+        /// <summary>
+        /// Цифра 4 основного блока.
+        /// </summary>
+        D4,
+
+        /// <summary>
+        /// Цифра 5 основного блока.
+        /// </summary>
+        D5,
+
+        /// <summary>
+        /// Цифра 6 основного блока.
+        /// </summary>
+        D6,
+
+        /// <summary>
+        /// Цифра 7 основного блока.
+        /// </summary>
+        D7,
+
+        /// <summary>
+        /// Цифра 8 основного блока.
+        /// </summary>
+        D8,
+
+        /// <summary>
+        /// Цифра 9 основного блока.
+        /// </summary>
+        D9,
+
+        /// <summary>
+        /// Цифра 0 цифровой клавиатуры.
+        /// </summary>
+        NumPad0,
+
+        /// <summary>
+        /// Цифра 1 цифровой клавиатуры.
+        /// </summary>
+        NumPad1,
+
+        /// <summary>
+        /// Цифра 2 цифровой клавиатуры.
+        /// </summary>
+        NumPad2,
+
+        /// <summary>
+        /// Цифра 3 цифровой клавиатуры.
+        /// </summary>
+        NumPad3,
+
+        /// <summary>
+        /// Цифра 4 цифровой клавиатуры.
+        /// </summary>
+        NumPad4,
+
+        /// <summary>
+        /// Цифра 5 цифровой клавиатуры.
+        /// </summary>
+        NumPad5,
+
+        /// <summary>
+        /// Цифра 6 цифровой клавиатуры.
+        /// </summary>
+        NumPad6,
+
+        /// <summary>
+        /// Цифра 7 цифровой клавиатуры.
+        /// </summary>
+        NumPad7,
+
+        /// <summary>
+        /// Цифра 8 цифровой клавиатуры.
+        /// </summary>
+        NumPad8,
+
+        /// <summary>
+        /// Цифра 9 цифровой клавиатуры.
+        /// </summary>
+        NumPad9,
 
         /// <summary>
         /// Функциональная клавиша F1.
@@ -210,9 +430,24 @@ namespace Lotus.Core
         F10,
 
         /// <summary>
+        /// Функциональная клавиша F11.
+        /// </summary>
+        F11,
+
+        /// <summary>
+        /// Функциональная клавиша F12.
+        /// </summary>
+        F12,
+
+        /// <summary>
         /// Клавиша Escape.
         /// </summary>
         Escape,
+
+        /// <summary>
+        /// Клавиша Tab.
+        /// </summary>
+        Tab,
 
         /// <summary>
         /// Клавиша ввод.
@@ -225,9 +460,59 @@ namespace Lotus.Core
         Space,
 
         /// <summary>
+        /// Клавиша Backspace.
+        /// </summary>
+        Backspace,
+
+        /// <summary>
+        /// Клавиша Insert.
+        /// </summary>
+        Insert,
+
+        /// <summary>
         /// Клавиша Delete.
         /// </summary>
         Delete,
+
+        /// <summary>
+        /// Клавиша Home.
+        /// </summary>
+        Home,
+
+        /// <summary>
+        /// Клавиша End.
+        /// </summary>
+        End,
+
+        /// <summary>
+        /// Клавиша PageUp.
+        /// </summary>
+        PageUp,
+
+        /// <summary>
+        /// Клавиша PageDown.
+        /// </summary>
+        PageDown,
+
+        /// <summary>
+        /// Стрелка влево.
+        /// </summary>
+        LeftArrow,
+
+        /// <summary>
+        /// Стрелка вправо.
+        /// </summary>
+        RightArrow,
+
+        /// <summary>
+        /// Стрелка вверх.
+        /// </summary>
+        UpArrow,
+
+        /// <summary>
+        /// Стрелка вниз.
+        /// </summary>
+        DownArrow,
 
         /// <summary>
         /// Левый контрол.
@@ -250,24 +535,14 @@ namespace Lotus.Core
         RightShift,
 
         /// <summary>
-        /// Стрелка влево.
+        /// Левый Alt.
         /// </summary>
-        LeftArrow,
+        LeftAlt,
 
         /// <summary>
-        /// Стрелка вправо.
+        /// Правый Alt.
         /// </summary>
-        RightArrow,
-
-        /// <summary>
-        /// Стрелка вверх.
-        /// </summary>
-        UpArrow,
-
-        /// <summary>
-        /// Стрелка вниз.
-        /// </summary>
-        DownArrow
+        RightAlt
     }
     /**@}*/
 }

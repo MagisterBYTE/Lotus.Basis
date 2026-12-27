@@ -1,7 +1,7 @@
 namespace Lotus.Core
 {
     /** \addtogroup CoreCommonTypes
-	*@{*/
+    *@{*/
     /// <summary>
     /// Тип компонента измерения пространства.
     /// </summary>

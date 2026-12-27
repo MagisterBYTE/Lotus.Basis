@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace Lotus.Core
+namespace Lotus.Core.FileSystem
 {
     /// <summary>
     /// Тесты для критических участков FileSystem.

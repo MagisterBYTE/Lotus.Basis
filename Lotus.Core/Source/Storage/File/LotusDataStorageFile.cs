@@ -43,8 +43,7 @@ namespace Lotus.Core
             {
                 WriteIndented = true,
                 PropertyNameCaseInsensitive = true,
-                IncludeFields = true,
-                Converters = { ColorConverter.Instance },
+                IncludeFields = true
             };
         }
         #endregion

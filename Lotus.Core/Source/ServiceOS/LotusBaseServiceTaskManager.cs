@@ -25,7 +25,7 @@ namespace Lotus.Core
         /// <summary>
         /// Объект состояния или сообщение о прогрессе.
         /// </summary>
-        public readonly object State;
+        public readonly object? State;
         #endregion
 
         #region Constructors
@@ -34,7 +34,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="percent">Процент выполнения (0–100).</param>
         /// <param name="state">Объект состояния.</param>
-        public TaskProgressInfo(int percent, object state = null)
+        public TaskProgressInfo(int percent, object? state = null)
         {
             Percent = percent;
             State = state;
@@ -165,7 +165,7 @@ namespace Lotus.Core
         /// </summary>
         public static SynchronizationContext MainContext
         {
-            get => _mainContext ?? SynchronizationContext.Current;
+            get => _mainContext ?? SynchronizationContext.Current!;
             set => _mainContext = value;
         }
         #endregion
@@ -313,9 +313,9 @@ namespace Lotus.Core
         /// <returns>Дескриптор запущенной задачи <see cref="ManagedTaskHandle"/>.</returns>
         public static ManagedTaskHandle Run(
             Action<CancellationToken, IProgress<TaskProgressInfo>> onCompute,
-            Action onCompleted = null,
+            Action? onCompleted = null,
             Action<int, object> onProgress = null,
-            Action onCancelled = null,
+            Action? onCancelled = null,
             Action<Exception> onError = null,
             CancellationToken externalToken = default(CancellationToken),
             string name = null,

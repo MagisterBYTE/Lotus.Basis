@@ -3,7 +3,7 @@ using System;
 namespace Lotus.Core
 {
     /** \addtogroup CoreCommonTypes
-	*@{*/
+    *@{*/
     /// <summary>
     /// Направление в двухмерном пространстве.
     /// </summary>

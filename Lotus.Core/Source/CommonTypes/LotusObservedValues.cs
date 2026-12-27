@@ -1,884 +1,731 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreCommonTypes
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Логический тип который информирует об изменении своего значения.
+    /// Универсальный реактивный класс-обертка, информирующий об изменении своего значения.
     /// </summary>
+    /// <typeparam name="TValue">Тип хранимого значения.</typeparam>
     [Serializable]
-    public struct BoolObserved : IEquatable<BoolObserved>, IComparable<BoolObserved>, ICloneable
+    public class ValueObserved<TValue> : INotifyPropertyChanged, IEquatable<ValueObserved<TValue>>, IComparable<ValueObserved<TValue>>, ICloneable
+#if UNITY_2017_1_OR_NEWER
+        , UnityEngine.ISerializationCallbackReceiver
+#endif
     {
-        #region Static methods
-        /// <summary>
-        /// Десереализация объекта из строки.
-        /// </summary>
-        /// <param name="data">Строка данных.</param>
-        /// <returns>Объект.</returns>
-        public static BoolObserved DeserializeFromString(string data)
-        {
-            var value = new BoolObserved();
-            value.SetValue(XBooleanConverter.Parse(data));
-            return value;
-        }
-        #endregion
-
         #region Fields
 #if UNITY_2017_1_OR_NEWER
-			[UnityEngine.SerializeField]
+        [UnityEngine.SerializeField]
 #endif
-        internal bool _value;
+        protected internal TValue _value;
+
         [NonSerialized]
-        internal Action<bool>? _onChanged;
+        protected internal Action<TValue>? _onChanged;
+
+        [NonSerialized]
+        private TValue _lastSerializedValue;
+        #endregion
+
+        #region Events
+        /// <inheritdoc/>
+        public event PropertyChangedEventHandler? PropertyChanged;
         #endregion
 
         #region Properties
         /// <summary>
         /// Значение.
         /// </summary>
-        public bool Value
+        [JsonPropertyName("value")]
+        public TValue Value
         {
-            readonly get { return _value; }
+            get => _value;
             set
             {
-                if (_value != value)
-                {
-                    _value = value;
-                    if (_onChanged != null) _onChanged(_value);
-                }
+                if (EqualityComparer<TValue>.Default.Equals(_value, value))
+                    return;
+
+                _value = value;
+                _lastSerializedValue = value;
+                NotifyValueChanged();
             }
         }
 
         /// <summary>
-        /// Событие для нотификации об изменении значения.
+        /// Делегат для подписки на изменение значения.
         /// </summary>
-        public Action<bool>? OnChanged
+        [JsonIgnore]
+        public Action<TValue>? OnChanged
         {
-            readonly get { return _onChanged; }
-            set { _onChanged = value; }
+            get => _onChanged;
+            set => _onChanged = value;
         }
         #endregion
 
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор по умолчанию (необходим для десериализации и Unity).
         /// </summary>
-        /// <param name="value">Значение.</param>
-        public BoolObserved(bool value)
+        public ValueObserved()
         {
-            _value = value;
-            _onChanged = null;
+            _value = default!;
+            _lastSerializedValue = _value;
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект указанным значением.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <param name="onChanged">Обработчик события изменения значения.</param>
-        public BoolObserved(bool value, Action<bool> onChanged)
+        /// <param name="value">Начальное значение.</param>
+        public ValueObserved(TValue value)
         {
             _value = value;
+            _lastSerializedValue = value;
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект указанным значением и обработчиком изменения.
+        /// </summary>
+        /// <param name="value">Начальное значение.</param>
+        /// <param name="onChanged">Обработчик события изменения значения.</param>
+        public ValueObserved(TValue value, Action<TValue>? onChanged)
+        {
+            _value = value;
+            _lastSerializedValue = value;
             _onChanged = onChanged;
         }
-        #endregion
-
-        #region System methods
-        /// <summary>
-        /// Проверяет равен ли текущий объект другому объекту того же типа.
-        /// </summary>
-        /// <param name="obj">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public override readonly bool Equals(object? obj)
-        {
-            if (obj != null)
-            {
-                if (obj is BoolObserved value)
-                {
-                    return Equals(value);
-                }
-            }
-            return base.Equals(obj);
-        }
 
         /// <summary>
-        /// Проверка равенства объектов по значению.
+        /// Конструктор копирования (копирует только значение без переноса подписчиков).
         /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public readonly bool Equals(BoolObserved other)
+        /// <param name="source">Исходный объект.</param>
+        public ValueObserved(ValueObserved<TValue> source)
         {
-            return _value == other._value;
-        }
-
-        /// <summary>
-        /// Сравнение объектов для упорядочивания.
-        /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус сравнения объектов.</returns>
-        public readonly int CompareTo(BoolObserved other)
-        {
-            return _value.CompareTo(other._value);
-        }
-
-        /// <summary>
-        /// Получение хеш-кода объекта.
-        /// </summary>
-        /// <returns>Хеш-код объекта.</returns>
-        public override readonly int GetHashCode()
-        {
-            return _value.GetHashCode() ^ base.GetHashCode();
-        }
-
-        /// <summary>
-        /// Полное копирование объекта.
-        /// </summary>
-        /// <returns>Копия объекта.</returns>
-        public readonly object Clone()
-        {
-            return MemberwiseClone();
-        }
-
-        /// <summary>
-        /// Преобразование к текстовому представлению.
-        /// </summary>
-        /// <returns>Текстовое представление объекта.</returns>
-        public override readonly string ToString()
-        {
-            return _value.ToString();
+            ArgumentNullException.ThrowIfNull(source);
+            _value = source._value;
+            _lastSerializedValue = source._value;
         }
         #endregion
 
         #region Operators
         /// <summary>
-        /// Сравнение объектов на равенство.
+        /// Неявное преобразование в хранимое значение <typeparamref name="TValue"/>.
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус равенства.</returns>
-        public static bool operator ==(BoolObserved left, BoolObserved right)
+        /// <param name="item">Объект для преобразования.</param>
+        /// <returns>Хранимое значение.</returns>
+        public static implicit operator TValue(ValueObserved<TValue> item)
         {
+            ArgumentNullException.ThrowIfNull(item);
+            return item._value;
+        }
+
+        /// <summary>
+        /// Явное преобразование из значения <typeparamref name="TValue"/> (предотвращает случайное затирание подписок при присваивании).
+        /// </summary>
+        /// <param name="value">Значение для преобразования.</param>
+        /// <returns>Объект типа <see cref="ValueObserved{TValue}"/>.</returns>
+        public static explicit operator ValueObserved<TValue>(TValue value) => new(value);
+
+        /// <summary>
+        /// Проверяет равенство двух объектов.
+        /// </summary>
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator ==(ValueObserved<TValue>? left, ValueObserved<TValue>? right)
+        {
+            if (ReferenceEquals(left, right))
+                return true;
+            if (left is null || right is null)
+                return false;
             return left.Equals(right);
         }
 
         /// <summary>
-        /// Сравнение объектов на неравенство.
+        /// Проверяет неравенство двух объектов.
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус неравенство.</returns>
-        public static bool operator !=(BoolObserved left, BoolObserved right)
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator !=(ValueObserved<TValue>? left, ValueObserved<TValue>? right) => !(left == right);
+
+        /// <summary>
+        /// Проверяет, меньше ли значение левого объекта значения правого объекта.
+        /// </summary>
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator <(ValueObserved<TValue> left, ValueObserved<TValue> right)
         {
-            return !(left == right);
+            ArgumentNullException.ThrowIfNull(left);
+            return left.CompareTo(right) < 0;
+        }
+
+        /// <summary>
+        /// Проверяет, меньше или равно значение левого объекта значению правого объекта.
+        /// </summary>
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator <=(ValueObserved<TValue> left, ValueObserved<TValue> right)
+        {
+            ArgumentNullException.ThrowIfNull(left);
+            return left.CompareTo(right) <= 0;
+        }
+
+        /// <summary>
+        /// Проверяет, больше ли значение левого объекта значения правого объекта.
+        /// </summary>
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator >(ValueObserved<TValue> left, ValueObserved<TValue> right)
+        {
+            ArgumentNullException.ThrowIfNull(left);
+            return left.CompareTo(right) > 0;
+        }
+
+        /// <summary>
+        /// Проверяет, больше или равно значение левого объекта значению правого объекта.
+        /// </summary>
+        /// <param name="left">Левый объект для сравнения.</param>
+        /// <param name="right">Правый объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public static bool operator >=(ValueObserved<TValue> left, ValueObserved<TValue> right)
+        {
+            ArgumentNullException.ThrowIfNull(left);
+            return left.CompareTo(right) >= 0;
         }
         #endregion
 
-        #region Operators conversion 
+        #region System methods
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="bool"/>.
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="bool"/>.</returns>
-        public static implicit operator bool(BoolObserved value)
+        /// <returns>Копия объекта.</returns>
+        public virtual ValueObserved<TValue> Clone() => new(this);
+
+        /// <summary>
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
+        /// </summary>
+        /// <returns>Копия объекта.</returns>
+        object ICloneable.Clone() => Clone();
+
+        /// <summary>
+        /// Проверяет равенство двух объектов.
+        /// </summary>
+        /// <param name="other">Объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public bool Equals(ValueObserved<TValue>? other)
         {
-            return value._value;
+            if (other is null)
+                return false;
+            if (ReferenceEquals(this, other))
+                return true;
+
+            return EqualityComparer<TValue>.Default.Equals(_value, other._value);
         }
 
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="BoolObserved"/>.
+        /// Проверяет равенство двух объектов.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="BoolObserved"/>.</returns>
-        public static implicit operator BoolObserved(bool value)
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public override bool Equals(object? obj) => Equals(obj as ValueObserved<TValue>);
+
+        /// <summary>
+        /// Получает хэш-код объекта.
+        /// </summary>
+        /// <returns>Хэш-код объекта.</returns>
+        public override int GetHashCode() => _value is null ? 0 : EqualityComparer<TValue>.Default.GetHashCode(_value);
+
+        /// <summary>
+        /// Сравнивает два объекта.
+        /// </summary>
+        /// <param name="other">Объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
+        public int CompareTo(ValueObserved<TValue>? other)
         {
-            return new BoolObserved(value);
+            if (other is null)
+                return 1;
+
+            return Comparer<TValue>.Default.Compare(_value, other._value);
         }
+
+        /// <summary>
+        /// Преобразует объект в строку.
+        /// </summary>
+        /// <returns>Строковое представление объекта.</returns>
+        public override string ToString() => _value?.ToString() ?? string.Empty;
         #endregion
 
         #region Main methods
         /// <summary>
-        /// Непосредственная установка значения без информирования.
+        /// Установка значения с возможностью подавления уведомлений.
+        /// </summary>
+        /// <param name="value">Новое значение.</param>
+        /// <param name="notify">Вызывать ли события изменения при обновлении значения.</param>
+        public void SetValue(TValue value, bool notify = false)
+        {
+            if (EqualityComparer<TValue>.Default.Equals(_value, value))
+                return;
+
+            _value = value;
+            _lastSerializedValue = value;
+
+            if (notify)
+            {
+                NotifyValueChanged();
+            }
+        }
+
+        /// <summary>
+        /// Принудительное информирование подписчиков о текущем значении.
+        /// </summary>
+        public void NotifyValueChanged()
+        {
+            _onChanged?.Invoke(_value);
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
+        }
+        #endregion
+
+#if UNITY_2017_1_OR_NEWER
+        #region Unity Serialization
+        /// <summary>
+        /// Метод вызывается перед сериализацией объекта.
+        /// </summary>
+        void UnityEngine.ISerializationCallbackReceiver.OnBeforeSerialize()
+        {
+            _lastSerializedValue = _value;
+        }
+
+        /// <summary>
+        /// Метод вызывается после десериализации объекта.
+        /// </summary>
+        void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
+        {
+            if (!EqualityComparer<T>.Default.Equals(_value, _lastSerializedValue))
+            {
+                _lastSerializedValue = _value;
+                NotifyValueChanged();
+            }
+        }
+        #endregion
+#endif
+    }
+
+    /// <summary>
+    /// Логический тип, информирующий об изменении своего значения.
+    /// </summary>
+    [Serializable]
+    public class BoolObserved : ValueObserved<bool>
+    {
+        #region Constructors
+        /// <summary>
+        /// Конструктор по умолчанию.
+        /// </summary>
+        public BoolObserved() : base(false)
+        {
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект указанным значением.
         /// </summary>
         /// <param name="value">Значение.</param>
-        public void SetValue(bool value)
+        public BoolObserved(bool value) : base(value)
         {
-            _value = value;
         }
 
         /// <summary>
-        /// Информирование об изменение значения.
+        /// Конструктор инициализирует объект указанным значением и обработчиком изменения.
         /// </summary>
-        public readonly void ChangedValue()
+        /// <param name="value">Значение.</param>
+        /// <param name="onChanged">Обработчик события изменения значения.</param>
+        public BoolObserved(bool value, Action<bool>? onChanged) : base(value, onChanged)
         {
-            if (_onChanged != null) _onChanged(_value);
         }
 
         /// <summary>
-        /// Сериализация объекта в строку.
+        /// Конструктор копирования.
         /// </summary>
-        /// <returns>Строка данных.</returns>
-        public readonly string SerializeToString()
+        /// <param name="source">Исходный объект.</param>
+        public BoolObserved(ValueObserved<bool> source) : base(source)
         {
-            return _value.ToString();
         }
+        #endregion
+
+        #region Operators
+        /// <summary>
+        /// Неявное преобразование в логическое значение <typeparamref name="bool"/>.
+        /// </summary>
+        /// <param name="item">Объект для преобразования.</param>
+        /// <returns>Логическое значение.</returns>
+        public static implicit operator bool(BoolObserved item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            return item._value;
+        }
+
+        /// <summary>
+        /// Явное преобразование из логического значения <typeparamref name="bool"/> (предотвращает случайное затирание подписок при присваивании).
+        /// </summary>
+        /// <param name="value">Значение для преобразования.</param>
+        /// <returns>Объект типа <see cref="BoolObserved"/>.</returns>
+        public static explicit operator BoolObserved(bool value) => new(value);
+        #endregion
+
+        #region System methods
+        /// <summary>
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
+        /// </summary>
+        /// <returns>Копия объекта.</returns>
+        public override BoolObserved Clone() => new(this);
         #endregion
     }
 
     /// <summary>
-    /// Целочисленный тип который информирует об изменении своего значения.
+    /// Целочисленный тип, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
-    public struct IntObserved : IEquatable<IntObserved>, IComparable<IntObserved>, ICloneable
+    public class IntObserved : ValueObserved<int>
     {
-        #region Static methods
-        /// <summary>
-        /// Десереализация объекта из строки.
-        /// </summary>
-        /// <param name="data">Строка данных.</param>
-        /// <returns>Объект.</returns>
-        public static IntObserved DeserializeFromString(string data)
-        {
-            var value = new IntObserved();
-            value.SetValue(XNumberConverter.ParseInt(data));
-            return value;
-        }
-        #endregion
-
-        #region Fields
-#if UNITY_2017_1_OR_NEWER
-			[UnityEngine.SerializeField]
-#endif
-        internal int _value;
-        [NonSerialized]
-        internal Action<int>? _onChanged;
-        #endregion
-
-        #region Properties
-        /// <summary>
-        /// Значение.
-        /// </summary>
-        public int Value
-        {
-            readonly get { return _value; }
-            set
-            {
-                if (_value != value)
-                {
-                    _value = value;
-                    if (_onChanged != null) _onChanged(_value);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Событие для нотификации об изменении значения.
-        /// </summary>
-        public Action<int>? OnChanged
-        {
-            readonly get { return _onChanged; }
-            set { _onChanged = value; }
-        }
-        #endregion
-
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор по умолчанию.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        public IntObserved(int value)
+        public IntObserved() : base(0)
         {
-            _value = value;
-            _onChanged = null;
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект указанным значением.
+        /// </summary>
+        /// <param name="value">Значение.</param>
+        public IntObserved(int value) : base(value)
+        {
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект указанным значением и обработчиком изменения.
         /// </summary>
         /// <param name="value">Значение.</param>
         /// <param name="onChanged">Обработчик события изменения значения.</param>
-        public IntObserved(int value, Action<int> onChanged)
+        public IntObserved(int value, Action<int>? onChanged) : base(value, onChanged)
         {
-            _value = value;
-            _onChanged = onChanged;
-        }
-        #endregion
-
-        #region System methods
-        /// <summary>
-        /// Проверяет равен ли текущий объект другому объекту того же типа.
-        /// </summary>
-        /// <param name="obj">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public override readonly bool Equals(object? obj)
-        {
-            if (obj != null)
-            {
-                if (obj is IntObserved value)
-                {
-                    return Equals(value);
-                }
-            }
-            return base.Equals(obj);
         }
 
         /// <summary>
-        /// Проверка равенства объектов по значению.
+        /// Конструктор копирования.
         /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public readonly bool Equals(IntObserved other)
+        /// <param name="source">Исходный объект.</param>
+        public IntObserved(ValueObserved<int> source) : base(source)
         {
-            return _value == other._value;
-        }
-
-        /// <summary>
-        /// Сравнение объектов для упорядочивания.
-        /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус сравнения объектов.</returns>
-        public readonly int CompareTo(IntObserved other)
-        {
-            return _value.CompareTo(other._value);
-        }
-
-        /// <summary>
-        /// Получение хеш-кода объекта.
-        /// </summary>
-        /// <returns>Хеш-код объекта.</returns>
-        public override readonly int GetHashCode()
-        {
-            return _value.GetHashCode() ^ base.GetHashCode();
-        }
-
-        /// <summary>
-        /// Полное копирование объекта.
-        /// </summary>
-        /// <returns>Копия объекта.</returns>
-        public readonly object Clone()
-        {
-            return MemberwiseClone();
-        }
-
-        /// <summary>
-        /// Преобразование к текстовому представлению.
-        /// </summary>
-        /// <returns>Текстовое представление объекта.</returns>
-        public override readonly string ToString()
-        {
-            return _value.ToString();
         }
         #endregion
 
         #region Operators
         /// <summary>
-        /// Сравнение объектов на равенство.
+        /// Неявное преобразование в целое число <typeparamref name="int"/>.
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус равенства.</returns>
-        public static bool operator ==(IntObserved left, IntObserved right)
+        /// <param name="item">Объект для преобразования.</param>
+        /// <returns>Целое число.</returns>
+        public static implicit operator int(IntObserved item)
         {
-            return left.Equals(right);
+            ArgumentNullException.ThrowIfNull(item);
+            return item._value;
         }
 
         /// <summary>
-        /// Сравнение объектов на неравенство.
+        /// Явное преобразование из целого числа <typeparamref name="int"/> (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус неравенство.</returns>
-        public static bool operator !=(IntObserved left, IntObserved right)
-        {
-            return !(left == right);
-        }
+        /// <param name="value">Значение для преобразования.</param>
+        /// <returns>Объект типа <see cref="IntObserved"/>.</returns>
+        public static explicit operator IntObserved(int value) => new(value);
         #endregion
 
-        #region Operators conversion 
+        #region System methods
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="int"/>.
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="int"/>.</returns>
-        public static implicit operator int(IntObserved value)
-        {
-            return value._value;
-        }
-
-        /// <summary>
-        /// Неявное преобразование в объект типа <see cref="IntObserved"/>.
-        /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="IntObserved"/>.</returns>
-        public static implicit operator IntObserved(int value)
-        {
-            return new IntObserved(value);
-        }
-        #endregion
-
-        #region Main methods
-        /// <summary>
-        /// Непосредственная установка значения без информирования.
-        /// </summary>
-        /// <param name="value">Значение.</param>
-        public void SetValue(int value)
-        {
-            _value = value;
-        }
-
-        /// <summary>
-        /// Информирование об изменение значения.
-        /// </summary>
-        public readonly void ChangedValue()
-        {
-            if (_onChanged != null) _onChanged(_value);
-        }
-
-        /// <summary>
-        /// Сериализация объекта в строку.
-        /// </summary>
-        /// <returns>Строка данных.</returns>
-        public readonly string SerializeToString()
-        {
-            return _value.ToString();
-        }
+        /// <returns>Копия объекта.</returns>
+        public override IntObserved Clone() => new(this);
         #endregion
     }
 
     /// <summary>
-    /// Вещественный тип который информирует об изменении своего значения.
+    /// Вещественный тип одинарной точности, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
-    public struct SingleObserved : IEquatable<SingleObserved>, IComparable<SingleObserved>, ICloneable
+    public class SingleObserved : ValueObserved<float>
     {
-        #region Static methods
-        /// <summary>
-        /// Десереализация объекта из строки.
-        /// </summary>
-        /// <param name="data">Строка данных.</param>
-        /// <returns>Объект.</returns>
-        public static SingleObserved DeserializeFromString(string data)
-        {
-            var value = new SingleObserved();
-            value.SetValue(XNumberConverter.ParseSingle(data));
-            return value;
-        }
-        #endregion
-
-        #region Fields
-#if UNITY_2017_1_OR_NEWER
-			[UnityEngine.SerializeField]
-#endif
-        internal float _value;
-        [NonSerialized]
-        internal Action<float>? _onChanged;
-        #endregion
-
-        #region Properties
-        /// <summary>
-        /// Значение.
-        /// </summary>
-        public float Value
-        {
-            readonly get { return _value; }
-            set
-            {
-                if (_value != value)
-                {
-                    _value = value;
-                    if (_onChanged != null) _onChanged(_value);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Событие для нотификации об изменении значения.
-        /// </summary>
-        public Action<float>? OnChanged
-        {
-            readonly get { return _onChanged; }
-            set { _onChanged = value; }
-        }
-        #endregion
-
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор по умолчанию.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        public SingleObserved(float value)
+        public SingleObserved() : base(0f)
         {
-            _value = value;
-            _onChanged = null;
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект указанным значением.
+        /// </summary>
+        /// <param name="value">Значение.</param>
+        public SingleObserved(float value) : base(value)
+        {
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект указанным значением и обработчиком изменения.
         /// </summary>
         /// <param name="value">Значение.</param>
         /// <param name="onChanged">Обработчик события изменения значения.</param>
-        public SingleObserved(float value, Action<float> onChanged)
+        public SingleObserved(float value, Action<float>? onChanged) : base(value, onChanged)
         {
-            _value = value;
-            _onChanged = onChanged;
-        }
-        #endregion
-
-        #region System methods
-        /// <summary>
-        /// Проверяет равен ли текущий объект другому объекту того же типа.
-        /// </summary>
-        /// <param name="obj">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public override readonly bool Equals(object? obj)
-        {
-            if (obj != null)
-            {
-                if (obj is SingleObserved value)
-                {
-                    return Equals(value);
-                }
-            }
-            return base.Equals(obj);
         }
 
         /// <summary>
-        /// Проверка равенства объектов по значению.
+        /// Конструктор копирования.
         /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public readonly bool Equals(SingleObserved other)
+        /// <param name="source">Исходный объект.</param>
+        public SingleObserved(ValueObserved<float> source) : base(source)
         {
-            return _value == other._value;
-        }
-
-        /// <summary>
-        /// Сравнение объектов для упорядочивания.
-        /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус сравнения объектов.</returns>
-        public readonly int CompareTo(SingleObserved other)
-        {
-            return _value.CompareTo(other._value);
-        }
-
-        /// <summary>
-        /// Получение хеш-кода объекта.
-        /// </summary>
-        /// <returns>Хеш-код объекта.</returns>
-        public override readonly int GetHashCode()
-        {
-            return _value.GetHashCode() ^ base.GetHashCode();
-        }
-
-        /// <summary>
-        /// Полное копирование объекта.
-        /// </summary>
-        /// <returns>Копия объекта.</returns>
-        public readonly object Clone()
-        {
-            return MemberwiseClone();
-        }
-
-        /// <summary>
-        /// Преобразование к текстовому представлению.
-        /// </summary>
-        /// <returns>Текстовое представление объекта.</returns>
-        public override readonly string ToString()
-        {
-            return _value.ToString();
         }
         #endregion
 
         #region Operators
         /// <summary>
-        /// Сравнение объектов на равенство.
+        /// Неявное преобразование в вещественное число <typeparamref name="float"/>.
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус равенства.</returns>
-        public static bool operator ==(SingleObserved left, SingleObserved right)
+        /// <param name="item">Объект для преобразования.</param>
+        /// <returns>Вещественное число.</returns>
+        public static implicit operator float(SingleObserved item)
         {
-            return left.Equals(right);
+            ArgumentNullException.ThrowIfNull(item);
+            return item._value;
         }
 
         /// <summary>
-        /// Сравнение объектов на неравенство.
+        /// Явное преобразование из вещественного числа <typeparamref name="float"/> (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус неравенство.</returns>
-        public static bool operator !=(SingleObserved left, SingleObserved right)
-        {
-            return !(left == right);
-        }
+        /// <param name="value">Значение для преобразования.</param>
+        /// <returns>Объект типа <see cref="SingleObserved"/>.</returns>
+        public static explicit operator SingleObserved(float value) => new(value);
         #endregion
 
-        #region Operators conversion 
+        #region System methods
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="float"/>.
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="float"/>.</returns>
-        public static implicit operator float(SingleObserved value)
-        {
-            return value._value;
-        }
-
-        /// <summary>
-        /// Неявное преобразование в объект типа <see cref="SingleObserved"/>.
-        /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="SingleObserved"/>.</returns>
-        public static implicit operator SingleObserved(float value)
-        {
-            return new SingleObserved(value);
-        }
-        #endregion
-
-        #region Main methods
-        /// <summary>
-        /// Непосредственная установка значения без информирования.
-        /// </summary>
-        /// <param name="value">Значение.</param>
-        public void SetValue(float value)
-        {
-            _value = value;
-        }
-
-        /// <summary>
-        /// Информирование об изменение значения.
-        /// </summary>
-        public readonly void ChangedValue()
-        {
-            if (_onChanged != null) _onChanged(_value);
-        }
-
-        /// <summary>
-        /// Сериализация объекта в строку.
-        /// </summary>
-        /// <returns>Строка данных.</returns>
-        public readonly string SerializeToString()
-        {
-            return _value.ToString();
-        }
+        /// <returns>Копия объекта.</returns>
+        public override SingleObserved Clone() => new(this);
         #endregion
     }
 
     /// <summary>
-    /// Строковый тип который информирует об изменении своего значения.
+    /// Строковый тип, информирующий об изменении своего значения.
     /// </summary>
     [Serializable]
-    public struct StringObserved : IEquatable<StringObserved>, IComparable<StringObserved>, ICloneable
+    public class StringObserved : ValueObserved<string>
     {
-        #region Static methods
-        /// <summary>
-        /// Десереализация объекта из строки.
-        /// </summary>
-        /// <param name="data">Строка данных.</param>
-        /// <returns>Объект.</returns>
-        public static StringObserved DeserializeFromString(string data)
-        {
-            var value = new StringObserved(data);
-            return value;
-        }
-        #endregion
-
-        #region Fields
-#if UNITY_2017_1_OR_NEWER
-			[UnityEngine.SerializeField]
-#endif
-        internal string _value;
-        [NonSerialized]
-        internal Action<string>? _onChanged;
-        #endregion
-
-        #region Properties
-        /// <summary>
-        /// Значение.
-        /// </summary>
-        public string Value
-        {
-            readonly get { return _value; }
-            set
-            {
-                if (_value != value)
-                {
-                    _value = value;
-                    if (_onChanged != null) _onChanged(_value);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Событие для нотификации об изменении значения.
-        /// </summary>
-        public Action<string>? OnChanged
-        {
-            readonly get { return _onChanged; }
-            set { _onChanged = value; }
-        }
-        #endregion
-
         #region Constructors
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор по умолчанию.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        public StringObserved(string value)
+        public StringObserved() : base(string.Empty)
         {
-            _value = value;
-            _onChanged = null;
         }
 
         /// <summary>
-        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// Конструктор инициализирует объект указанным значением.
+        /// </summary>
+        /// <param name="value">Значение.</param>
+        public StringObserved(string value) : base(value ?? string.Empty)
+        {
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует объект указанным значением и обработчиком изменения.
         /// </summary>
         /// <param name="value">Значение.</param>
         /// <param name="onChanged">Обработчик события изменения значения.</param>
-        public StringObserved(string value, Action<string> onChanged)
+        public StringObserved(string value, Action<string>? onChanged) : base(value ?? string.Empty, onChanged)
         {
-            _value = value;
-            _onChanged = onChanged;
-        }
-        #endregion
-
-        #region System methods
-        /// <summary>
-        /// Проверяет равен ли текущий объект другому объекту того же типа.
-        /// </summary>
-        /// <param name="obj">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public override readonly bool Equals(object? obj)
-        {
-            if (obj != null)
-            {
-                if (obj is StringObserved value)
-                {
-                    return Equals(value);
-                }
-            }
-            return base.Equals(obj);
         }
 
         /// <summary>
-        /// Проверка равенства объектов по значению.
+        /// Конструктор копирования.
         /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус равенства объектов.</returns>
-        public readonly bool Equals(StringObserved other)
+        /// <param name="source">Исходный объект.</param>
+        public StringObserved(ValueObserved<string> source) : base(source)
         {
-            return _value == other._value;
-        }
-
-        /// <summary>
-        /// Сравнение объектов для упорядочивания.
-        /// </summary>
-        /// <param name="other">Сравниваемый объект.</param>
-        /// <returns>Статус сравнения объектов.</returns>
-        public readonly int CompareTo(StringObserved other)
-        {
-            return string.CompareOrdinal(_value, other._value);
-        }
-
-        /// <summary>
-        /// Получение хеш-кода объекта.
-        /// </summary>
-        /// <returns>Хеш-код объекта.</returns>
-        public override readonly int GetHashCode()
-        {
-            return _value.GetHashCode() ^ base.GetHashCode();
-        }
-
-        /// <summary>
-        /// Полное копирование объекта.
-        /// </summary>
-        /// <returns>Копия объекта.</returns>
-        public readonly object Clone()
-        {
-            return MemberwiseClone();
-        }
-
-        /// <summary>
-        /// Преобразование к текстовому представлению.
-        /// </summary>
-        /// <returns>Текстовое представление объекта.</returns>
-        public override readonly string ToString()
-        {
-            return _value.ToString();
         }
         #endregion
 
         #region Operators
         /// <summary>
-        /// Сравнение объектов на равенство.
+        /// Неявное преобразование в строковое значение <typeparamref name="string"/>.
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус равенства.</returns>
-        public static bool operator ==(StringObserved left, StringObserved right)
+        /// <param name="item">Объект для преобразования.</param>
+        /// <returns>Строковое значение.</returns>
+        public static implicit operator string(StringObserved item)
         {
-            return left.Equals(right);
+            ArgumentNullException.ThrowIfNull(item);
+            return item._value ?? string.Empty;
         }
 
         /// <summary>
-        /// Сравнение объектов на неравенство.
+        /// Явное преобразование из строкового значения <typeparamref name="string"/> (предотвращает случайное затирание подписок при присваивании).
         /// </summary>
-        /// <param name="left">Первый объект.</param>
-        /// <param name="right">Второй объект.</param>
-        /// <returns>Статус неравенство.</returns>
-        public static bool operator !=(StringObserved left, StringObserved right)
+        /// <param name="value">Значение для преобразования.</param>
+        /// <returns>Объект типа <see cref="StringObserved"/>.</returns>
+        public static explicit operator StringObserved(string value) => new(value);
+        #endregion
+
+        #region System methods
+        /// <summary>
+        /// Создает копию объекта со значением оригинала, но без его подписчиков.
+        /// </summary>
+        /// <returns>Копия объекта.</returns>
+        public override StringObserved Clone() => new(this);
+        #endregion
+    }
+
+    /// <summary>
+    /// Фабрика JSON-конвертеров для <see cref="ValueObserved{TValue}"/> и его наследников 
+    /// (<see cref="IntObserved"/>, <see cref="BoolObserved"/>, <see cref="SingleObserved"/>, 
+    /// <see cref="StringObserved"/> и др.).
+    /// Сериализует обертку как плоское значение <typeparamref name="TValue"/> и поддерживает обратную 
+    /// совместимость при чтении объекта <c>{ "value": ... }</c>.
+    /// </summary>
+    public sealed class ValueObservedJsonConverterFactory : JsonConverterFactory
+    {
+        #region Nested types
+        /// <summary>
+        /// Конвертер для <see cref="ValueObserved{TValue}"/> и его наследников.
+        /// </summary>
+        /// <typeparam name="TObserved">Тип объекта, наследующего <see cref="ValueObserved{TValue}"/>.</typeparam>
+        /// <typeparam name="TValue">Тип значения.</typeparam>
+        private sealed class ValueObservedJsonConverter<TObserved, TValue> : JsonConverter<TObserved>
+            where TObserved : ValueObserved<TValue>, new()
         {
-            return !(left == right);
+            /// <summary>
+            /// Десериализует объект из JSON.
+            /// </summary>
+            /// <param name="reader">JSON-читатель.</param>
+            /// <param name="typeToConvert">Тип для конвертации.</param>
+            /// <param name="options">Опции сериализации.</param>
+            /// <returns>Десериализованный объект.</returns>
+            public override TObserved? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                {
+                    return null;
+                }
+
+                // Обратная совместимость: поддержка чтения формата { "value": ... }
+                if (reader.TokenType == JsonTokenType.StartObject)
+                {
+                    var result = new TObserved();
+                    while (reader.Read())
+                    {
+                        if (reader.TokenType == JsonTokenType.EndObject)
+                        {
+                            return result;
+                        }
+
+                        if (reader.TokenType == JsonTokenType.PropertyName)
+                        {
+                            var propName = reader.GetString();
+                            reader.Read();
+
+                            if (string.Equals(propName, "value", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var val = JsonSerializer.Deserialize<TValue>(ref reader, options);
+                                result.SetValue(val!, notify: false);
+                            }
+                            else
+                            {
+                                reader.Skip();
+                            }
+                        }
+                    }
+                    return result;
+                }
+
+                // Основной формат: плоское значение TValue
+                var flatValue = JsonSerializer.Deserialize<TValue>(ref reader, options);
+                var instance = new TObserved();
+                instance.SetValue(flatValue!, notify: false);
+                return instance;
+            }
+
+            /// <summary>
+            /// Сериализует объект в JSON.
+            /// </summary>
+            /// <param name="writer">JSON-писатель.</param>
+            /// <param name="value">Объект для сериализации.</param>
+            /// <param name="options">Опции сериализации.</param>
+            public override void Write(Utf8JsonWriter writer, TObserved value, JsonSerializerOptions options)
+            {
+                if (value is null)
+                {
+                    writer.WriteNullValue();
+                    return;
+                }
+
+                JsonSerializer.Serialize(writer, value.Value, options);
+            }
         }
         #endregion
 
-        #region Operators conversion 
+        #region Public methods
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="string"/>.
+        /// Проверяет, может ли конвертер обработать указанный тип.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="string"/>.</returns>
-        public static implicit operator string(StringObserved value)
+        /// <param name="typeToConvert">Тип для проверки.</param>
+        /// <returns>True, если конвертер может обработать тип, false в противном случае.</returns>
+        public override bool CanConvert(Type typeToConvert)
         {
-            return value._value;
+            return FindObservedBaseType(typeToConvert) is not null;
         }
 
         /// <summary>
-        /// Неявное преобразование в объект типа <see cref="StringObserved"/>.
+        /// Создает конвертер для указанного типа.
         /// </summary>
-        /// <param name="value">Значение.</param>
-        /// <returns>Объект <see cref="StringObserved"/>.</returns>
-        public static implicit operator StringObserved(string value)
+        /// <param name="typeToConvert">Тип для создания конвертера.</param>
+        /// <param name="options">Опции сериализации.</param>
+        /// <returns>Конвертер для указанного типа.</returns>
+        public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
         {
-            return new StringObserved(value);
-        }
-        #endregion
+            var observedBaseType = FindObservedBaseType(typeToConvert)
+                ?? throw new InvalidOperationException($"Тип '{typeToConvert}' не является наследником ValueObserved<T>.");
 
-        #region Main methods
-        /// <summary>
-        /// Непосредственная установка значения без информирования.
-        /// </summary>
-        /// <param name="value">Значение.</param>
-        public void SetValue(string value)
-        {
-            _value = value;
+            var valueType = observedBaseType.GetGenericArguments()[0];
+            var converterType = typeof(ValueObservedJsonConverter<,>).MakeGenericType(typeToConvert, valueType);
+
+            return (JsonConverter?)Activator.CreateInstance(converterType);
         }
 
         /// <summary>
-        /// Информирование об изменение значения.
+        /// Находит базовый тип <see cref="ValueObserved{TValue}"/> для указанного типа.
         /// </summary>
-        public readonly void ChangedValue()
+        /// <param name="type">Тип для поиска.</param>
+        /// <returns>Базовый тип <see cref="ValueObserved{TValue}"/> или null, если тип не является наследником.</returns>
+        private static Type? FindObservedBaseType(Type type)
         {
-            if (_onChanged != null) _onChanged(_value);
-        }
-
-        /// <summary>
-        /// Сериализация объекта в строку.
-        /// </summary>
-        /// <returns>Строка данных.</returns>
-        public readonly string SerializeToString()
-        {
-            return _value;
+            var current = type;
+            while (current is not null && current != typeof(object))
+            {
+                if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(ValueObserved<>))
+                {
+                    return current;
+                }
+                current = current.BaseType;
+            }
+            return null;
         }
         #endregion
     }

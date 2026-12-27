@@ -112,7 +112,7 @@ namespace Lotus.Core.Serialization
         /// <param name="useTypeName">Использовать имя типа.</param>
         public void AddDefaultConverters(bool useTypeName)
         {
-            _options.Converters.Add(ColorConverter.Instance);
+
 #if UNITY_2017_1_OR_NEWER
             // Примечание: Конвертеры Unity также должны быть переписаны на System.Text.Json.Serialization.JsonConverter
             // _options.Converters.Add(CUnityColor32Converter.Instance);

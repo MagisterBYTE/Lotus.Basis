@@ -53,8 +53,7 @@ namespace Lotus.Core
             if (_count > 0)
             {
                 var item = _arrayOfItems[_count - 1];
-                _count--;
-                _arrayOfItems[_count] = default;
+                RemoveAt(_count - 1);
 
                 return item;
             }

@@ -14,7 +14,7 @@ namespace Lotus.Core.Collections
         [Fact]
         public void AllMethods()
         {
-            var sparseSet = new SparseSet(1024);
+            var sparseSet = new SparseSet(1024, 1024);
             sparseSet.Add(15); // 0
             sparseSet.Add(20); // 1
             sparseSet.Add(25); // 2
@@ -25,7 +25,7 @@ namespace Lotus.Core.Collections
             Assert.Equal(sparseSet.Contains(25), true);
             Assert.Equal(sparseSet.Contains(30), true);
             Assert.Equal(sparseSet.Count, 4);
-            Assert.Equal(sparseSet.MaxCount, 1024);
+            Assert.Equal(sparseSet.SparseCapacity, 1024);
 
             sparseSet.Remove(20);
 
@@ -35,12 +35,12 @@ namespace Lotus.Core.Collections
             Assert.Equal(sparseSet[2], 25);
 
             Assert.Equal(sparseSet.Count, 3);
-            Assert.Equal(sparseSet.MaxCount, 1024);
+            Assert.Equal(sparseSet.SparseCapacity, 1024);
 
             sparseSet.Add(1024);
             Assert.Equal(sparseSet.Contains(1024), true);
             Assert.Equal(sparseSet.Count, 4);
-            Assert.Equal(sparseSet.MaxCount, 2048);
+            Assert.Equal(sparseSet.SparseCapacity, 2048);
 
             sparseSet.AddValues(233, 3666, 15, 5555, 66, 777);
             Assert.Equal(sparseSet.Contains(233), true);
@@ -50,14 +50,14 @@ namespace Lotus.Core.Collections
             Assert.Equal(sparseSet.Contains(66), true);
             Assert.Equal(sparseSet.Contains(777), true);
             Assert.Equal(sparseSet.Count, 9);
-            Assert.Equal(sparseSet.MaxCount, 8192);
+            Assert.Equal(sparseSet.SparseCapacity, 8192);
 
             sparseSet.RemoveValues(233, 3666, 5555, 15, 66, 777);
             Assert.Equal(sparseSet.Count, 3);
             Assert.Equal(sparseSet.Contains(1024), true);
             Assert.Equal(sparseSet.Contains(25), true);
             Assert.Equal(sparseSet.Contains(30), true);
-            Assert.Equal(sparseSet.MaxCount, 8192);
+            Assert.Equal(sparseSet.SparseCapacity, 8192);
         }
     }
 }

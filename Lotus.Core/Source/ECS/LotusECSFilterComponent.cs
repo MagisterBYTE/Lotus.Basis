@@ -130,7 +130,7 @@ namespace Lotus.Core
         /// </summary>
         public CEcsFilterComponent()
         {
-            _entities = new SparseSet(16);
+            _entities = new SparseSet(16, 64);
             _includedComponents = new ListArray<Type>(8);
             _excludedComponents = new ListArray<Type>(4);
         }

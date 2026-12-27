@@ -89,7 +89,7 @@ namespace Lotus.Core
         /// </summary>
         public CEcsComponentData()
         {
-            _components = new SparseSet<TComponent>(24);
+            _components = new SparseSet<TComponent>(24, 64);
         }
 
         /// <summary>
@@ -98,7 +98,7 @@ namespace Lotus.Core
         /// <param name="configs">Конфигурация начальных настроек мира.</param>
         public CEcsComponentData(CEcsWorldConfigs? configs = null)
         {
-            _components = new SparseSet<TComponent>(24);
+            _components = new SparseSet<TComponent>(24, 64);
             _world = null!; // Will be set when added to world
         }
         #endregion
@@ -111,7 +111,7 @@ namespace Lotus.Core
         /// <returns>Ссылка на созданный компонент.</returns>
         public ref TComponent AddEntity(int entityId)
         {
-            _components.Add(entityId, default(TComponent));
+            _components.TryAdd(entityId, default(TComponent));
 
             _world.GetEntity(entityId)._componentCount++;
 
@@ -132,7 +132,7 @@ namespace Lotus.Core
             }
             else
             {
-                _components.Add(entityId, default(TComponent));
+                _components.TryAdd(entityId, default(TComponent));
 
                 _world.GetEntity(entityId)._componentCount++;
 
@@ -178,7 +178,7 @@ namespace Lotus.Core
         /// <param name="value">Компонент.</param>
         public void SetValue(int entityId, in TComponent value)
         {
-            _components.SetValue(entityId, in value);
+            _components.AddOrUpdate(entityId, in value);
         }
 
         /// <summary>
@@ -187,7 +187,7 @@ namespace Lotus.Core
         /// <returns>Список идентификатор сущностей.</returns>
         public int[] GetEntities()
         {
-            return _components.GetIndexes();
+            return _components.GetSparseIndexesSpan().ToArray();
         }
         #endregion
     }

@@ -47,7 +47,7 @@ namespace Lotus.Core
             get { return _arrayOfItems[index]; }
             set
             {
-                _arrayOfItems[index] = value;
+                base[index] = value!;
                 Update(index);
             }
         }
@@ -92,10 +92,15 @@ namespace Lotus.Core
         /// <returns>Элемент с самым низким приоритетом.</returns>
         public TItem? Pop()
         {
+            if (_count == 0)
+            {
+                throw new InvalidOperationException("Cannot pop element from empty priority queue");
+            }
+
             var result = _arrayOfItems[0];
             int p = 0, p1, p2, pn;
-            _arrayOfItems[0] = _arrayOfItems[Count - 1];
-            RemoveAt(Count - 1);
+            Swap(0, LastIndex);
+            RemoveAt(LastIndex);
             do
             {
                 pn = p;

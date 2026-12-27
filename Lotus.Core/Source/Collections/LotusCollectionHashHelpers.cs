@@ -146,8 +146,9 @@ namespace Lotus.Core
         /// <returns>Большее простое число.</returns>
         public static int ExpandPrime(int oldSize)
         {
+            // Беззнаковое сравнение нужно, чтобы переполнение 2 * oldSize не давало отрицательный размер.
             var num = 2 * oldSize;
-            if (num > 2146435069 && 2146435069 > oldSize)
+            if ((uint)num > 2146435069u && 2146435069 > oldSize)
             {
                 return 2146435069;
             }

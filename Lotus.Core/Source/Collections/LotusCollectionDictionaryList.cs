@@ -112,7 +112,7 @@ namespace Lotus.Core
         public bool RemoveValueAll(in TValue item)
         {
             // Оптимизированный поиск: перебираем ключи напрямую вместо FirstOrDefault
-            bool result = false;
+            var result = false;
             foreach (var kvp in this)
             {
                 var list = kvp.Value;

@@ -15,12 +15,6 @@ namespace Lotus.Core
     [Serializable]
     public class QueueArray<TItem> : ListArray<TItem>
     {
-        #region Fields
-        // Основные параметры
-        protected internal int _head;
-        protected internal int _tail;
-        #endregion
-
         #region Properties
         //
         // ОСНОВНЫЕ ПАРАМЕТРЫ
@@ -30,7 +24,7 @@ namespace Lotus.Core
         /// </summary>
         public int Head
         {
-            get { return _head; }
+            get { return _ringStart; }
         }
 
         /// <summary>
@@ -38,7 +32,7 @@ namespace Lotus.Core
         /// </summary>
         public int Tail
         {
-            get { return _tail; }
+            get { return _count == 0 ? -1 : (_ringStart + _count - 1) % _maxCount; }
         }
         #endregion
 
@@ -49,8 +43,6 @@ namespace Lotus.Core
         public QueueArray()
             : base(INIT_MAX_COUNT)
         {
-            _head = 0;
-            _tail = -1;
         }
 
         /// <summary>
@@ -60,8 +52,6 @@ namespace Lotus.Core
         public QueueArray(int maxCount)
             : base(maxCount)
         {
-            _head = 0;
-            _tail = -1;
         }
         #endregion
 
@@ -73,10 +63,14 @@ namespace Lotus.Core
         /// <returns>Элемент очереди.</returns>
         new public TItem? this[int index]
         {
-            get { return _arrayOfItems[(_head + index) % _maxCount]; }
+            get { return _arrayOfItems[(_ringStart + index) % _maxCount]; }
             set
             {
-                _arrayOfItems[(_head + index) % _maxCount] = value;
+                var position = (_ringStart + index) % _maxCount;
+                var oldItem = _arrayOfItems[position];
+                _arrayOfItems[position] = value;
+
+                NotifyReplaced(oldItem, value, index);
             }
         }
         #endregion
@@ -89,7 +83,7 @@ namespace Lotus.Core
         /// <returns>Элемент очереди.</returns>
         public TItem? GetElement(int index)
         {
-            return _arrayOfItems[(_head + index) % _maxCount];
+            return _arrayOfItems[(_ringStart + index) % _maxCount];
         }
 
         /// <summary>
@@ -98,26 +92,13 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void Enqueue(in TItem? item)
         {
+            var oldMaxCount = _maxCount;
             EnsureCapacity(_count + 1);
 
-            _tail = (_head + _count) % _maxCount;
-            _arrayOfItems[_tail] = item;
+            _arrayOfItems[(_ringStart + _count) % _maxCount] = item;
             _count++;
-        }
 
-        /// <summary>
-        /// Размещение элементов в массиве подряд, начиная с нулевого индекса.
-        /// </summary>
-        protected override void EnsureContiguous()
-        {
-            if (_head == 0)
-            {
-                return;
-            }
-
-            LinearizeRing(_head);
-            _head = 0;
-            _tail = _count - 1;
+            NotifyAdded(item, _count - 1, oldMaxCount);
         }
 
         /// <summary>
@@ -128,10 +109,12 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                var item = _arrayOfItems[_head];
-                _arrayOfItems[_head] = default;
-                _head = (_head + 1) % _maxCount;
+                var item = _arrayOfItems[_ringStart];
+                _arrayOfItems[_ringStart] = default;
+                _ringStart = (_ringStart + 1) % _maxCount;
                 _count--;
+
+                NotifyRemoved(item, 0);
                 return item;
             }
             else
@@ -148,7 +131,7 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                return _arrayOfItems[_head];
+                return _arrayOfItems[_ringStart];
             }
             else
             {
@@ -163,7 +146,7 @@ namespace Lotus.Core
         /// <returns>Статус наличия.</returns>
         public new bool Contains(in TItem? item)
         {
-            var index = _head;
+            var index = _ringStart;
             var count = _count;
 
             while (count-- > 0)
@@ -177,16 +160,6 @@ namespace Lotus.Core
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Очистка очереди.
-        /// </summary>
-        public new void Clear()
-        {
-            ClearRing(_head);
-            _head = 0;
-            _tail = -1;
         }
         #endregion
     }

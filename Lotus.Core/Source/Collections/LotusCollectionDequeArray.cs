@@ -15,11 +15,6 @@ namespace Lotus.Core
     [Serializable]
     public class DequeArray<TItem> : ListArray<TItem>
     {
-        #region Fields
-        // Основные параметры
-        protected internal int _startOffset;
-        #endregion
-
         #region Properties
         //
         // ОСНОВНЫЕ ПАРАМЕТРЫ
@@ -29,7 +24,7 @@ namespace Lotus.Core
         /// </summary>
         public int StartOffset
         {
-            get { return _startOffset; }
+            get { return _ringStart; }
         }
         #endregion
 
@@ -40,7 +35,7 @@ namespace Lotus.Core
         public DequeArray()
             : base(INIT_MAX_COUNT)
         {
-            _startOffset = INIT_MAX_COUNT / 2;
+            _ringStart = INIT_MAX_COUNT / 2;
         }
 
         /// <summary>
@@ -50,7 +45,7 @@ namespace Lotus.Core
         public DequeArray(int maxCount)
             : base(maxCount)
         {
-            _startOffset = maxCount / 2;
+            _ringStart = maxCount / 2;
         }
         #endregion
 
@@ -64,8 +59,8 @@ namespace Lotus.Core
         {
             get
             {
-                var item = _arrayOfItems[(_startOffset + index) % _maxCount];
-                if (item == null)
+                var item = _arrayOfItems[(_ringStart + index) % _maxCount];
+                if (item is null)
                 {
                     throw new InvalidOperationException("Item at index is null");
                 }
@@ -73,7 +68,11 @@ namespace Lotus.Core
             }
             set
             {
-                _arrayOfItems[(_startOffset + index) % _maxCount] = value;
+                var position = (_ringStart + index) % _maxCount;
+                var oldItem = _arrayOfItems[position];
+                _arrayOfItems[position] = value;
+
+                NotifyReplaced(oldItem, value, index);
             }
         }
         #endregion
@@ -86,8 +85,8 @@ namespace Lotus.Core
         /// <returns>Элемент очереди.</returns>
         public TItem GetElement(int index)
         {
-            var item = _arrayOfItems[(_startOffset + index) % _maxCount];
-            if (item == null)
+            var item = _arrayOfItems[(_ringStart + index) % _maxCount];
+            if (item is null)
             {
                 throw new InvalidOperationException("Item at index is null");
             }
@@ -100,12 +99,15 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void AddFront(in TItem item)
         {
+            var oldMaxCount = _maxCount;
             EnsureCapacity(_count + 1);
 
             // Уменьшаем индекс начала очереди, с нулевого индекса переходим в конец массива
-            _startOffset = (_startOffset == 0 ? _maxCount : _startOffset) - 1;
-            _arrayOfItems[_startOffset] = item;
+            _ringStart = (_ringStart == 0 ? _maxCount : _ringStart) - 1;
+            _arrayOfItems[_ringStart] = item;
             _count++;
+
+            NotifyAdded(item, 0, oldMaxCount);
         }
 
         /// <summary>
@@ -114,24 +116,13 @@ namespace Lotus.Core
         /// <param name="item">Элемент.</param>
         public void AddBack(in TItem item)
         {
+            var oldMaxCount = _maxCount;
             EnsureCapacity(_count + 1);
 
-            _arrayOfItems[(_startOffset + _count) % _maxCount] = item;
+            _arrayOfItems[(_ringStart + _count) % _maxCount] = item;
             _count++;
-        }
 
-        /// <summary>
-        /// Размещение элементов в массиве подряд, начиная с нулевого индекса.
-        /// </summary>
-        protected override void EnsureContiguous()
-        {
-            if (_startOffset == 0)
-            {
-                return;
-            }
-
-            LinearizeRing(_startOffset);
-            _startOffset = 0;
+            NotifyAdded(item, _count - 1, oldMaxCount);
         }
 
         /// <summary>
@@ -142,10 +133,12 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                var item = _arrayOfItems[_startOffset];
-                _arrayOfItems[_startOffset] = default;
-                _startOffset = (_startOffset + 1) % _maxCount;
+                var item = _arrayOfItems[_ringStart];
+                _arrayOfItems[_ringStart] = default;
+                _ringStart = (_ringStart + 1) % _maxCount;
                 _count--;
+
+                NotifyRemoved(item, 0);
                 return item;
             }
             else
@@ -163,10 +156,11 @@ namespace Lotus.Core
             if (_count > 0)
             {
                 _count--;
-                var index = (_startOffset + _count) % _maxCount;
+                var index = (_ringStart + _count) % _maxCount;
                 var item = _arrayOfItems[index];
                 _arrayOfItems[index] = default;
 
+                NotifyRemoved(item, _count);
                 return item;
             }
             else
@@ -183,7 +177,7 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                return _arrayOfItems[_startOffset];
+                return _arrayOfItems[_ringStart];
             }
             else
             {
@@ -199,7 +193,7 @@ namespace Lotus.Core
         {
             if (_count > 0)
             {
-                return _arrayOfItems[(_startOffset + _count - 1) % _maxCount];
+                return _arrayOfItems[(_ringStart + _count - 1) % _maxCount];
             }
             else
             {
@@ -214,7 +208,7 @@ namespace Lotus.Core
         /// <returns>Статус наличия.</returns>
         public new bool Contains(in TItem item)
         {
-            var index = _startOffset;
+            var index = _ringStart;
             var count = _count;
 
             while (count-- > 0)
@@ -228,15 +222,6 @@ namespace Lotus.Core
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Очистка очереди.
-        /// </summary>
-        public new void Clear()
-        {
-            ClearRing(_startOffset);
-            _startOffset = _maxCount / 2;
         }
         #endregion
     }

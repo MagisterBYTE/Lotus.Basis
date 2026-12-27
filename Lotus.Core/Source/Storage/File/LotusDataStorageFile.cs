@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -195,15 +196,14 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void LoadFromBinary(string filePath)
         {
-            if (_structure is not ILotusSerializeToBinary serializeToBinary)
+            if (_structure is not ILotusBinarySerializable serializeToBinary)
             {
                 throw new InvalidOperationException(
-                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusSerializeToBinary)} для бинарной загрузки.");
+                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusBinarySerializable)} для бинарной загрузки.");
             }
 
-            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var binaryReader = new BinaryReader(fileStream);
-            serializeToBinary.ReadFromBinary(binaryReader);
+            var payload = File.ReadAllBytes(filePath);
+            serializeToBinary.ReadFromSpan(payload, out _);
             ResetChanges();
         }
 
@@ -359,18 +359,20 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void SaveToBinary(string filePath)
         {
-            if (_structure is not ILotusSerializeToBinary serializeToBinary)
+            if (_structure is not ILotusBinarySerializable serializeToBinary)
             {
                 throw new InvalidOperationException(
-                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusSerializeToBinary)} для бинарного сохранения.");
+                    $"Тип структуры '{_structureType.Name}' должен реализовывать {nameof(ILotusBinarySerializable)} для бинарного сохранения.");
             }
 
             EnsureDirectoryExists(filePath);
             var tempPath = filePath + ".tmp";
+            var bufferWriter = new ArrayBufferWriter<byte>();
+            serializeToBinary.WriteToBuffer(bufferWriter);
+
             using (var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (var binaryWriter = new BinaryWriter(fileStream))
             {
-                serializeToBinary.WriteToBinary(binaryWriter);
+                fileStream.Write(bufferWriter.WrittenSpan);
             }
 
             ReplaceFile(tempPath, filePath);

@@ -2,10 +2,10 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
 using Lotus.Core;
 using Lotus.Core.Serialization;
 using Xunit;
+using ThreadingTask = System.Threading.Tasks.Task;
 
 namespace Lotus.Core.Serialization
 {
@@ -293,7 +293,7 @@ namespace Lotus.Core.Serialization
         }
 
         [Fact]
-        public async Task BinarySerializerService_StreamAndDispatcherIntegration_WorksEndToEnd()
+        public async ThreadingTask BinarySerializerService_StreamAndDispatcherIntegration_WorksEndToEnd()
         {
             var binaryService = new BinarySerializerService();
             SerializationDispatcher.Register(binaryService);

@@ -251,7 +251,7 @@ namespace Lotus.Core
                     beforeLoad.OnBeforeLoad(null);
                 }
 
-                XSerializationDispatcher.UpdateFrom(viewModel.Model, fileName);
+                SerializationDispatcher.PopulateFromFile(viewModel.Model, fileName);
 
                 if (viewModel.Model is ILotusOwnerObject ownerObject)
                 {
@@ -286,7 +286,7 @@ namespace Lotus.Core
                     beforeSave.OnBeforeSave(null);
                 }
 
-                XSerializationDispatcher.SaveTo(fileName, viewModel.Model);
+                SerializationDispatcher.SaveToFile(fileName, viewModel.Model);
 
                 // Уведомляем об окончании сохранения 
                 if (viewModel.Model is ILotusAfterSave afterSave)

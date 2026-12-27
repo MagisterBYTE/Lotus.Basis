@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 using Lotus.Core;
 using Lotus.Core.Serialization;
 using Xunit;
+using ThreadingTask = System.Threading.Tasks.Task;
 
 namespace Lotus.Core.Serialization
 {
@@ -229,7 +229,7 @@ namespace Lotus.Core.Serialization
         }
 
         [Fact]
-        public async Task JsonSerializerService_AsyncStreamOperations_WorkCorrectly()
+        public async ThreadingTask JsonSerializerService_AsyncStreamOperations_WorkCorrectly()
         {
             var serializer = new JsonSerializerService();
             var original = new MaterialItemDto
@@ -326,7 +326,7 @@ namespace Lotus.Core.Serialization
         }
 
         [Fact]
-        public async Task ProjectSerializer_PopulateFromFile_UpdatesOpenProject()
+        public async ThreadingTask ProjectSerializer_PopulateFromFile_UpdatesOpenProject()
         {
             var filePath = Path.Combine(_tempDirectory, "populate_project.json");
             var projectSerializer = new ProjectSerializer<TestEstimateProject>(currentFormatVersion: 1);

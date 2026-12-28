@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 
 namespace Lotus.Core
 {
@@ -16,49 +13,34 @@ namespace Lotus.Core
         where TEnum : struct, Enum
     {
         #region Static fields
-        private static readonly ConcurrentDictionary<string, IReadOnlyList<EnumValue<TEnum>>> _cacheByCulture = new();
+        private static readonly IReadOnlyList<EnumValue<TEnum>> _cachedValues = CreateValues();
         #endregion
 
         #region Static methods
         /// <summary>
-        /// Получить кешированный список элементов перечисления с описанием из атрибута Description (с учетом текущей культуры).
+        /// Получить кешированный список элементов перечисления с описанием из атрибута Description.
         /// </summary>
         /// <returns>Неизменяемый список элементов перечисления.</returns>
         public static IReadOnlyList<EnumValue<TEnum>> GetEnumValuesByDescription()
         {
-            return GetEnumValuesByDescription(CultureInfo.CurrentUICulture);
+            return _cachedValues;
         }
 
         /// <summary>
-        /// Получить кешированный список элементов перечисления с описанием из атрибута Description для указанной культуры.
+        /// Построение кешированного списка элементов перечисления.
         /// </summary>
-        /// <param name="culture">Культура локализации.</param>
-        /// <returns>Неизменяемый список элементов перечисления.</returns>
-        public static IReadOnlyList<EnumValue<TEnum>> GetEnumValuesByDescription(CultureInfo culture)
+        /// <returns>Список элементов перечисления.</returns>
+        private static EnumValue<TEnum>[] CreateValues()
         {
-            ArgumentNullException.ThrowIfNull(culture);
+            var values = Enum.GetValues<TEnum>();
+            var list = new EnumValue<TEnum>[values.Length];
 
-            return _cacheByCulture.GetOrAdd(culture.Name, static _ =>
+            for (var i = 0; i < values.Length; i++)
             {
-                var values = Enum.GetValues<TEnum>();
-                var list = new EnumValue<TEnum>[values.Length];
+                list[i] = new EnumValue<TEnum>(values[i]);
+            }
 
-                for (var i = 0; i < values.Length; i++)
-                {
-                    var val = values[i];
-                    list[i] = new EnumValue<TEnum>(val, XEnumHelper.GetDescriptionOrName(typeof(TEnum), val));
-                }
-
-                return list;
-            });
-        }
-
-        /// <summary>
-        /// Очистить кеш значений перечисления (например, при принудительной перезагрузке ресурсов локализации).
-        /// </summary>
-        public static void ClearCache()
-        {
-            _cacheByCulture.Clear();
+            return list;
         }
         #endregion
 
@@ -89,7 +71,7 @@ namespace Lotus.Core
         public EnumValue(TEnum value)
         {
             Value = value;
-            Text = XEnumHelper.GetDescriptionOrName(typeof(TEnum), value);
+            Text = value.GetDescriptionOrName();
         }
 
         /// <summary>

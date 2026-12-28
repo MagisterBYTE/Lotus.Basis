@@ -1,10 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Linq;
-using System.Reflection;
 
 namespace Lotus.Core
 {
@@ -17,61 +14,8 @@ namespace Lotus.Core
     /// <typeparam name="TEnum">Тип перечисления.</typeparam>
     public class EnumDescriptionConverter<TEnum> : EnumConverter where TEnum : struct, Enum
     {
-        #region Inner types
-        private readonly record struct EnumEntry(TEnum Value, string Name, string Description);
-        #endregion
-
         #region Static fields
-        private static readonly EnumEntry[] _entries = BuildEntries();
-        private static readonly Dictionary<TEnum, string> _valueToDescription = _entries.ToDictionary(e => e.Value, e => e.Description);
-        private static readonly Dictionary<string, TEnum> _textToValue = BuildTextLookup(_entries);
-        private static readonly StandardValuesCollection _standardValues = new(_entries.Select(e => e.Value).ToArray());
-        #endregion
-
-        #region Static methods
-        /// <summary>
-        /// Построение массива записей перечисления.
-        /// </summary>
-        /// <returns>Массив записей перечисления.</returns>
-        private static EnumEntry[] BuildEntries()
-        {
-            var fields = typeof(TEnum).GetFields(BindingFlags.Public | BindingFlags.Static);
-            var list = new List<EnumEntry>(fields.Length);
-
-            foreach (var field in fields)
-            {
-                if (field.GetValue(null) is TEnum enumVal)
-                {
-                    var descAttr = field.GetCustomAttribute<DescriptionAttribute>();
-                    var description = !string.IsNullOrEmpty(descAttr?.Description)
-                        ? descAttr.Description
-                        : field.Name;
-
-                    list.Add(new EnumEntry(enumVal, field.Name, description));
-                }
-            }
-
-            return list.ToArray();
-        }
-
-        /// <summary>
-        /// Построение словаря текстовых значений перечисления.
-        /// </summary>
-        /// <param name="entries">Массив записей перечисления.</param>
-        /// <returns>Словарь текстовых значений перечисления.</returns>
-        private static Dictionary<string, TEnum> BuildTextLookup(EnumEntry[] entries)
-        {
-            var dict = new Dictionary<string, TEnum>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entry in entries)
-            {
-                dict[entry.Description] = entry.Value;
-                if (!dict.ContainsKey(entry.Name))
-                {
-                    dict[entry.Name] = entry.Value;
-                }
-            }
-            return dict;
-        }
+        private static readonly StandardValuesCollection _standardValues = new(Enum.GetValues<TEnum>());
         #endregion
 
         #region Constructor
@@ -122,9 +66,7 @@ namespace Lotus.Core
             {
                 if (destinationType == typeof(string))
                 {
-                    return _valueToDescription.TryGetValue(enumValue, out var desc)
-                        ? desc
-                        : enumValue.ToString();
+                    return enumValue.GetDescriptionOrName();
                 }
 
                 if (destinationType == typeof(TEnum))
@@ -144,13 +86,10 @@ namespace Lotus.Core
                 return enumValue;
             }
 
-            if (value is string strValue)
+            if (value is string strValue
+                && XEnumExtension.TryParseDescriptionOrName<TEnum>(strValue, out var matched))
             {
-                var trimmed = strValue.Trim();
-                if (_textToValue.TryGetValue(trimmed, out var matched))
-                {
-                    return matched;
-                }
+                return matched;
             }
 
             return base.ConvertFrom(context, culture, value);

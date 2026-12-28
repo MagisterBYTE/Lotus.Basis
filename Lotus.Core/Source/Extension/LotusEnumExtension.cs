@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -154,23 +156,70 @@ namespace Lotus.Core
         /// <summary>
         /// Получение описания либо имени указанного перечисления.
         /// </summary>
+        /// <remarks>
+        /// Если атрибут <see cref="DescriptionAttribute"/> отсутствует, возвращается строковое представление значения.
+        /// Для составных флагов возвращается результат <see cref="Enum.ToString()"/>.
+        /// </remarks>
         /// <param name="enumValue">Экземпляр перечисления.</param>
         /// <returns>Описание либо имя перечисления.</returns>
-        public static string? GetDescriptionOrName(this Enum enumValue)
+        public static string GetDescriptionOrName(this Enum enumValue)
         {
             ArgumentNullException.ThrowIfNull(enumValue);
-            return XEnumHelper.GetDescriptionOrName(enumValue.GetType(), enumValue);
+
+            var description = enumValue.GetAttributeOfType<DescriptionAttribute>()?.Description;
+            if (!string.IsNullOrEmpty(description))
+            {
+                return description;
+            }
+
+            return enumValue.ToString() ?? string.Empty;
         }
 
         /// <summary>
-        /// Получение аббревиатуры либо имени указанного перечисления.
+        /// Получение списка описаний элементов перечисления.
         /// </summary>
-        /// <param name="enumValue">Экземпляр перечисления.</param>
-        /// <returns>Аббревиатура либо имя перечисления.</returns>
-        public static string? GetAbbreviationOrName(this Enum enumValue)
+        /// <remarks>
+        /// Если описание элемента отсутствует, используется его имя.
+        /// </remarks>
+        /// <typeparam name="TEnum">Тип перечисления.</typeparam>
+        /// <returns>Список описаний элементов перечисления.</returns>
+        public static IReadOnlyList<string> GetDescriptions<TEnum>()
+            where TEnum : struct, Enum
         {
-            ArgumentNullException.ThrowIfNull(enumValue);
-            return XEnumHelper.GetAbbreviationOrName(enumValue.GetType(), enumValue);
+            var values = Enum.GetValues<TEnum>();
+            var descriptions = new string[values.Length];
+            for (var i = 0; i < values.Length; i++)
+            {
+                descriptions[i] = values[i].GetDescriptionOrName();
+            }
+
+            return descriptions;
+        }
+
+        /// <summary>
+        /// Получение списка описаний элементов перечисления.
+        /// </summary>
+        /// <remarks>
+        /// Если описание элемента отсутствует, используется его имя.
+        /// </remarks>
+        /// <param name="enumType">Тип перечисления.</param>
+        /// <returns>Список описаний элементов перечисления.</returns>
+        public static List<string> GetDescriptions(Type enumType)
+        {
+            ArgumentNullException.ThrowIfNull(enumType);
+            if (!enumType.IsEnum)
+            {
+                throw new ArgumentException("Тип должен быть перечислением.", nameof(enumType));
+            }
+
+            var values = Enum.GetValues(enumType);
+            var descriptions = new List<string>(values.Length);
+            foreach (var value in values)
+            {
+                descriptions.Add(((Enum)value!).GetDescriptionOrName());
+            }
+
+            return descriptions;
         }
         #endregion
 
@@ -271,6 +320,78 @@ namespace Lotus.Core
             where TEnum : struct, Enum
         {
             return Enum.IsDefined(enumValue);
+        }
+
+        /// <summary>
+        /// Попытка преобразования описания или имени в значение перечисления.
+        /// </summary>
+        /// <typeparam name="TEnum">Тип перечисления.</typeparam>
+        /// <param name="value">Описание либо имя перечисления.</param>
+        /// <param name="result">Найденное значение перечисления.</param>
+        /// <returns><see langword="true"/>, если преобразование выполнено успешно.</returns>
+        public static bool TryParseDescriptionOrName<TEnum>(string? value, out TEnum result)
+            where TEnum : struct, Enum
+        {
+            result = default;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            var trimmed = value.Trim();
+            foreach (var enumValue in Enum.GetValues<TEnum>())
+            {
+                if (string.Equals(enumValue.GetDescriptionOrName(), trimmed, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(Enum.GetName(enumValue), trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    result = enumValue;
+                    return true;
+                }
+            }
+
+            return Enum.TryParse(trimmed, ignoreCase: true, out result);
+        }
+
+        /// <summary>
+        /// Попытка преобразования описания или имени в значение перечисления указанного типа.
+        /// </summary>
+        /// <param name="enumType">Тип перечисления.</param>
+        /// <param name="value">Описание либо имя перечисления.</param>
+        /// <param name="result">Найденное значение перечисления.</param>
+        /// <returns><see langword="true"/>, если преобразование выполнено успешно.</returns>
+        public static bool TryParseDescriptionOrName(Type enumType, string? value, out Enum? result)
+        {
+            result = null;
+            ArgumentNullException.ThrowIfNull(enumType);
+
+            if (!enumType.IsEnum || string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            var trimmed = value.Trim();
+            foreach (var rawValue in Enum.GetValues(enumType))
+            {
+                if (rawValue is not Enum enumValue)
+                {
+                    continue;
+                }
+
+                if (string.Equals(enumValue.GetDescriptionOrName(), trimmed, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(Enum.GetName(enumType, enumValue), trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    result = enumValue;
+                    return true;
+                }
+            }
+
+            if (Enum.TryParse(enumType, trimmed, ignoreCase: true, out var parsed) && parsed is Enum parsedEnum)
+            {
+                result = parsedEnum;
+                return true;
+            }
+
+            return false;
         }
         #endregion
 

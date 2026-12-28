@@ -175,6 +175,42 @@ namespace Lotus.Core.Extensions
             Assert.True(SourceStatus.Idle.IsDefined());
             Assert.False(((SourceStatus)777).IsDefined());
         }
+
+        [Fact]
+        public void GetDescriptionOrName_ReturnsDescriptionNameOrFlagsText()
+        {
+            Assert.Equal("Первый элемент", AttributedEnum.First.GetDescriptionOrName());
+            Assert.Equal(nameof(AttributedEnum.Second), AttributedEnum.Second.GetDescriptionOrName());
+            Assert.Equal((TestPermissions.Read | TestPermissions.Write).ToString(),
+                (TestPermissions.Read | TestPermissions.Write).GetDescriptionOrName());
+        }
+
+        [Fact]
+        public void GetDescriptions_ReturnsDescriptionsInEnumOrder()
+        {
+            var descriptions = XEnumExtension.GetDescriptions<AttributedEnum>();
+
+            Assert.Equal(2, descriptions.Count);
+            Assert.Equal("Первый элемент", descriptions[0]);
+            Assert.Equal(nameof(AttributedEnum.Second), descriptions[1]);
+            Assert.Equal(descriptions, XEnumExtension.GetDescriptions(typeof(AttributedEnum)));
+        }
+
+        [Fact]
+        public void TryParseDescriptionOrName_MatchesDescriptionNameAndIgnoreCase()
+        {
+            Assert.True(XEnumExtension.TryParseDescriptionOrName<AttributedEnum>("Первый элемент", out var byDescription));
+            Assert.Equal(AttributedEnum.First, byDescription);
+
+            Assert.True(XEnumExtension.TryParseDescriptionOrName<AttributedEnum>("second", out var byName));
+            Assert.Equal(AttributedEnum.Second, byName);
+
+            Assert.True(XEnumExtension.TryParseDescriptionOrName(typeof(AttributedEnum), "  Первый элемент  ", out var byType));
+            Assert.Equal(AttributedEnum.First, byType);
+
+            Assert.False(XEnumExtension.TryParseDescriptionOrName<AttributedEnum>("missing", out _));
+            Assert.False(XEnumExtension.TryParseDescriptionOrName(typeof(AttributedEnum), " ", out _));
+        }
         #endregion
     }
 }

@@ -336,7 +336,7 @@ namespace Lotus.Core
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReadOnlySpan<int> GetEntitiesSpan()
         {
-            return _entities.Ge()();
+            return _entities.AsSpan();
         }
         #endregion
     }

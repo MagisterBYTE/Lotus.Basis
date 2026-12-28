@@ -63,6 +63,7 @@ namespace Lotus.Core.Converters
             Assert.Equal(2021, result.Year);
             Assert.Equal(1, result.Month);
             Assert.Equal(1, result.Day);
+            Assert.Equal(DateTimeKind.Utc, result.Kind);
         }
 
         /// <summary>
@@ -160,6 +161,10 @@ namespace Lotus.Core.Converters
             var dateTime = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var timestamp = XDateTimeConverter.ToTimestamp(dateTime);
             Assert.True(timestamp > 0);
+
+            var unspecified = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            Assert.Equal(timestamp, XDateTimeConverter.ToTimestamp(unspecified));
+            Assert.Equal(dateTime.ToUnixTimeSeconds(), (long)timestamp);
         }
     }
 }

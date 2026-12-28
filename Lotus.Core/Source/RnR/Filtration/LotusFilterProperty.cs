@@ -391,7 +391,7 @@ namespace Lotus.Core
                     parsedValue = value;
                     break;
                 case TypeCode.DateTime:
-                    parsedValue = XDateTimeConverter.Parse(value).ToUniversalTime();
+                    parsedValue = XDateTimeConverter.Parse(value).AsUtc();
                     break;
             }
 

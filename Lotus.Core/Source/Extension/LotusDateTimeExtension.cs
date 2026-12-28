@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Globalization;
 
 namespace Lotus.Core
 {
@@ -159,6 +158,65 @@ namespace Lotus.Core
         {
             return dateTime.DayOfWeek == DayOfWeek.Saturday || dateTime.DayOfWeek == DayOfWeek.Sunday;
         }
+
+        /// <summary>
+        /// Проверка пересечения диапазонов дат (включительно).
+        /// </summary>
+        /// <param name="beginCheck">Начало проверяемого диапазона.</param>
+        /// <param name="endCheck">Окончание проверяемого диапазона (<see langword="null"/> для открытого диапазона).</param>
+        /// <param name="beginRange">Начало целевого диапазона.</param>
+        /// <param name="endRange">Окончание целевого диапазона.</param>
+        /// <returns><see langword="true"/>, если диапазоны пересекаются; иначе <see langword="false"/>.</returns>
+        public static bool CheckDateRangeInRange(this DateTime beginCheck, DateTime? endCheck,
+            DateTime beginRange, DateTime endRange)
+        {
+            if (endCheck.HasValue)
+            {
+                return beginCheck <= endRange && endCheck.GetValueOrDefault() >= beginRange;
+            }
+
+            return beginCheck <= endRange;
+        }
+
+        /// <summary>
+        /// Проверка пересечения диапазонов дат (включительно).
+        /// </summary>
+        /// <param name="beginCheck">Начало проверяемого диапазона.</param>
+        /// <param name="endCheck">Окончание проверяемого диапазона (<see langword="null"/> для открытого диапазона).</param>
+        /// <param name="beginRange">Начало целевого диапазона.</param>
+        /// <param name="endRange">Окончание целевого диапазона.</param>
+        /// <returns><see langword="true"/>, если диапазоны пересекаются; иначе <see langword="false"/>.</returns>
+        public static bool CheckDateRangeInRange(this DateOnly beginCheck, DateOnly? endCheck,
+            DateOnly beginRange, DateOnly endRange)
+        {
+            if (endCheck.HasValue)
+            {
+                return beginCheck <= endRange && endCheck.GetValueOrDefault() >= beginRange;
+            }
+
+            return beginCheck <= endRange;
+        }
+        #endregion
+
+        #region UTC
+        /// <summary>
+        /// Приведение даты/времени к UTC.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="DateTimeKind.Unspecified"/> трактуется как UTC без сдвига часов.
+        /// <see cref="DateTimeKind.Local"/> переводится в UTC.
+        /// </remarks>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Дата/время с <see cref="DateTimeKind.Utc"/>.</returns>
+        public static DateTime AsUtc(this DateTime dateTime)
+        {
+            return dateTime.Kind switch
+            {
+                DateTimeKind.Utc => dateTime,
+                DateTimeKind.Local => dateTime.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
+            };
+        }
         #endregion
 
         #region Unix Timestamp
@@ -169,11 +227,7 @@ namespace Lotus.Core
         /// <returns>Unix timestamp в секундах.</returns>
         public static long ToUnixTimeSeconds(this DateTime dateTime)
         {
-            var utc = dateTime.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
-                : dateTime.ToUniversalTime();
-
-            return new DateTimeOffset(utc).ToUnixTimeSeconds();
+            return new DateTimeOffset(dateTime.AsUtc()).ToUnixTimeSeconds();
         }
 
         /// <summary>
@@ -183,11 +237,7 @@ namespace Lotus.Core
         /// <returns>Unix timestamp в миллисекундах.</returns>
         public static long ToUnixTimeMilliseconds(this DateTime dateTime)
         {
-            var utc = dateTime.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
-                : dateTime.ToUniversalTime();
-
-            return new DateTimeOffset(utc).ToUnixTimeMilliseconds();
+            return new DateTimeOffset(dateTime.AsUtc()).ToUnixTimeMilliseconds();
         }
         #endregion
 
@@ -195,15 +245,11 @@ namespace Lotus.Core
         /// <summary>
         /// Преобразование в текстовый формат даты UTC: "yyyy-MM-dd".
         /// </summary>
-        /// <param name="dateTime">Дата/время (если <see cref="DateTimeKind.Local"/>, будет переведено в UTC).</param>
+        /// <param name="dateTime">Дата/время. Значение приводится к UTC через <see cref="AsUtc"/>.</param>
         /// <returns>Дата в текстовом формате UTC.</returns>
         public static string ToStrDateUTC(this DateTime dateTime)
         {
-            var utcDate = dateTime.Kind == DateTimeKind.Local
-                ? dateTime.ToUniversalTime()
-                : dateTime;
-
-            return utcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            return XDateTimeFormatter.ToStrDateUTC(dateTime);
         }
 
         /// <summary>
@@ -213,7 +259,7 @@ namespace Lotus.Core
         /// <returns>Дата/время в текстовом формате.</returns>
         public static string ToStrDateTime(this DateTime dateTime)
         {
-            return dateTime.ToString("yyyy'y_'MM'm_'dd'd_'HH'h_'mm'm_'ss", CultureInfo.InvariantCulture);
+            return XDateTimeFormatter.ToStrDateTime(dateTime);
         }
 
         /// <summary>
@@ -223,7 +269,7 @@ namespace Lotus.Core
         /// <returns>Дата/время в кратком текстовом формате.</returns>
         public static string ToStrDateTimeShort(this DateTime dateTime)
         {
-            return dateTime.ToString("yy'_'MM'_'dd'@'HH'_'mm'_'ss", CultureInfo.InvariantCulture);
+            return XDateTimeFormatter.ToStrDateTimeShort(dateTime);
         }
         #endregion
     }

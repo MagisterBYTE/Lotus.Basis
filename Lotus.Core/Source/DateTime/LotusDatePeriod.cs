@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Globalization;
 
 namespace Lotus.Core
 {
@@ -41,11 +40,11 @@ namespace Lotus.Core
         /// <returns>Строковое представление периода (например, «01.01.2026г. - 31.01.2026г.» или «01.01.2026г. - по н.в.»).</returns>
         public static string GetPeriodOfText(this ILotusDatePeriod @this)
         {
-            var beginText = @this.BeginPeriodDate.ToString(XDateFormats.Default, CultureInfo.InvariantCulture);
+            var beginText = XDateTimeFormatter.ToDate(@this.BeginPeriodDate);
 
             if (@this.EndPeriodDate.HasValue)
             {
-                var endText = @this.EndPeriodDate.GetValueOrDefault().ToString(XDateFormats.Default, CultureInfo.InvariantCulture);
+                var endText = XDateTimeFormatter.ToDate(@this.EndPeriodDate.GetValueOrDefault());
                 return $"{beginText}г. - {endText}г.";
             }
 

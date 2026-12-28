@@ -99,6 +99,23 @@ namespace Lotus.Core.Extensions
         }
 
         [Fact]
+        public void CheckDateRangeInRange_DetectsOverlapAndOpenEndedRange()
+        {
+            var beginRange = new DateTime(2026, 5, 10);
+            var endRange = new DateTime(2026, 5, 20);
+
+            Assert.True(new DateTime(2026, 5, 1).CheckDateRangeInRange(new DateTime(2026, 5, 12), beginRange, endRange));
+            Assert.True(new DateTime(2026, 5, 15).CheckDateRangeInRange(null, beginRange, endRange));
+            Assert.False(new DateTime(2026, 5, 21).CheckDateRangeInRange(null, beginRange, endRange));
+            Assert.False(new DateTime(2026, 5, 1).CheckDateRangeInRange(new DateTime(2026, 5, 9), beginRange, endRange));
+
+            var beginDate = new DateOnly(2026, 5, 10);
+            var endDate = new DateOnly(2026, 5, 20);
+            Assert.True(new DateOnly(2026, 5, 18).CheckDateRangeInRange(new DateOnly(2026, 5, 25), beginDate, endDate));
+            Assert.False(new DateOnly(2026, 5, 1).CheckDateRangeInRange(new DateOnly(2026, 5, 9), beginDate, endDate));
+        }
+
+        [Fact]
         public void IsWeekend_DetectsSaturdayAndSunday()
         {
             Assert.False(new DateTime(2026, 5, 15).IsWeekend()); // Пятница
@@ -119,39 +136,21 @@ namespace Lotus.Core.Extensions
             var sample = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             Assert.Equal(1767225600L, sample.ToUnixTimeSeconds());
             Assert.Equal(1767225600000L, sample.ToUnixTimeMilliseconds());
+
+            var unspecified = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            Assert.Equal(sample.ToUnixTimeSeconds(), unspecified.ToUnixTimeSeconds());
+            Assert.Equal(DateTimeKind.Utc, unspecified.AsUtc().Kind);
         }
         #endregion
 
         #region Formatting Tests
         [Fact]
-        public void ToStrDateUTC_ConvertsLocalToUtcAndFormats()
+        public void FormatterWrappers_DelegateToDateTimeFormatter()
         {
-            var utc = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
-            Assert.Equal("2026-12-28", utc.ToStrDateUTC());
-
-            var local = new DateTime(2026, 12, 28, 0, 15, 0, DateTimeKind.Local);
-            var expectedUtcString = local.ToUniversalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            Assert.Equal(expectedUtcString, local.ToStrDateUTC());
-        }
-
-        [Fact]
-        public void ToStrDateTime_FormatsWithoutExtraAllocations()
-        {
-            var dt = new DateTime(2026, 3, 7, 9, 5, 2);
-            Assert.Equal("2026y_03m_07d_09h_05m_02", dt.ToStrDateTime());
-        }
-
-        [Fact]
-        public void ToStrDateTimeShort_HandlesYearsBefore2000AndAfter2100()
-        {
-            var dt2026 = new DateTime(2026, 3, 7, 9, 5, 2);
-            Assert.Equal("26_03_07@09_05_02", dt2026.ToStrDateTimeShort());
-
-            var dt1995 = new DateTime(1995, 11, 25, 23, 59, 59);
-            Assert.Equal("95_11_25@23_59_59", dt1995.ToStrDateTimeShort());
-
-            var dt2105 = new DateTime(2105, 1, 2, 3, 4, 5);
-            Assert.Equal("05_01_02@03_04_05", dt2105.ToStrDateTimeShort());
+            var dt = new DateTime(2026, 3, 7, 9, 5, 2, DateTimeKind.Utc);
+            Assert.Equal(XDateTimeFormatter.ToStrDateUTC(dt), dt.ToStrDateUTC());
+            Assert.Equal(XDateTimeFormatter.ToStrDateTime(dt), dt.ToStrDateTime());
+            Assert.Equal(XDateTimeFormatter.ToStrDateTimeShort(dt), dt.ToStrDateTimeShort());
         }
         #endregion
     }

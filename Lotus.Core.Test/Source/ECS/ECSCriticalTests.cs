@@ -5,7 +5,7 @@ namespace Lotus.Core.ECS
     /// <summary>
     /// Тесты для критических участков ECS системы.
     /// </summary>
-    public class ECSCriticalTests
+    public class EcsCriticalTests
     {
         /// <summary>
         /// Служебный класс для тестирования.

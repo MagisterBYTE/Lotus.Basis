@@ -19,8 +19,8 @@ namespace Lotus.Core
         public static DateTime ToDateTime(object? value, DateTime defaultValue = default)
         {
             if (value == null) return defaultValue;
-            if (value is DateTime dateTimeValue) return dateTimeValue;
-            if (value is DateTimeOffset dtoValue) return dtoValue.DateTime;
+            if (value is DateTime dateTimeValue) return dateTimeValue.AsUtc();
+            if (value is DateTimeOffset dtoValue) return dtoValue.UtcDateTime;
             if (value is int intValue) return FromTimestamp(intValue);
             if (value is long longValue) return FromTimestamp(longValue);
             if (value is float floatValue) return FromTimestamp(floatValue);
@@ -45,13 +45,13 @@ namespace Lotus.Core
 
             if (value is DateTime dateTimeValue)
             {
-                result = dateTimeValue;
+                result = dateTimeValue.AsUtc();
                 return true;
             }
 
             if (value is DateTimeOffset dtoValue)
             {
-                result = dtoValue.DateTime;
+                result = dtoValue.UtcDateTime;
                 return true;
             }
 
@@ -103,12 +103,12 @@ namespace Lotus.Core
 
             if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var di))
             {
-                return di.ToString(CultureInfo.CurrentCulture);
+                return di.AsUtc().ToString(CultureInfo.CurrentCulture);
             }
 
             if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var dc))
             {
-                return dc.ToString(CultureInfo.CurrentCulture);
+                return dc.AsUtc().ToString(CultureInfo.CurrentCulture);
             }
 
             if (string.IsNullOrEmpty(formatDate))
@@ -116,7 +116,7 @@ namespace Lotus.Core
                 return null;
             }
 
-            var now = DateTime.Now;
+            var now = DateTime.UtcNow;
 
             switch (formatDate)
             {
@@ -129,7 +129,7 @@ namespace Lotus.Core
                             now.Hour,
                             now.Minute,
                             ParseSecond(text),
-                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                            DateTimeKind.Utc).ToString(CultureInfo.CurrentCulture);
                     }
                 case "%m":
                     {
@@ -140,7 +140,7 @@ namespace Lotus.Core
                             now.Hour,
                             ParseMinute(text),
                             0,
-                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                            DateTimeKind.Utc).ToString(CultureInfo.CurrentCulture);
                     }
                 case "%H":
                     {
@@ -151,7 +151,7 @@ namespace Lotus.Core
                             ParseHour(text),
                             0,
                             0,
-                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                            DateTimeKind.Utc).ToString(CultureInfo.CurrentCulture);
                     }
                 case "H:m:s":
                     {
@@ -167,7 +167,7 @@ namespace Lotus.Core
                             hour,
                             minute,
                             second,
-                            DateTimeKind.Unspecified).ToString(CultureInfo.CurrentCulture);
+                            DateTimeKind.Utc).ToString(CultureInfo.CurrentCulture);
                     }
                 default:
                     return null;
@@ -189,12 +189,12 @@ namespace Lotus.Core
 
             if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result))
             {
-                return result;
+                return result.AsUtc();
             }
 
             if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out result))
             {
-                return result;
+                return result.AsUtc();
             }
 
             return defaultValue;
@@ -216,11 +216,13 @@ namespace Lotus.Core
 
             if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
             {
+                result = result.AsUtc();
                 return true;
             }
 
             if (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out result))
             {
+                result = result.AsUtc();
                 return true;
             }
 
@@ -317,7 +319,7 @@ namespace Lotus.Core
         /// <returns>Временная метка.</returns>
         public static double ToTimestamp(DateTime value)
         {
-            return (value.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
+            return (value.AsUtc() - DateTime.UnixEpoch).TotalSeconds;
         }
     }
     /**@}*/

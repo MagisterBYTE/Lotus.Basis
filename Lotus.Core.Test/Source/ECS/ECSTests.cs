@@ -8,7 +8,7 @@ namespace Lotus.Core.ECS
     /// <summary>
     /// Статический класс для тестирования методов подсистемы ECS базового ядра.
     /// </summary>
-    public static class ECSTests
+    public static class EcsTests
     {
         /// <summary>
         /// Служебный класс для тестирования.

@@ -61,30 +61,6 @@ namespace Lotus.Core
             return check >= beginRange && check <= endRange;
         }
 #endif
-
-        /// <summary>
-        /// Проверка на пересечение диапазонов дат (включительно).
-        /// </summary>
-        /// <param name="beginCheck">Начало проверяемого диапазона.</param>
-        /// <param name="endCheck">Окончание проверяемого диапазона (null для открытого/бессрочного диапазона).</param>
-        /// <param name="beginRange">Начало целевого диапазона.</param>
-        /// <param name="endRange">Окончание целевого диапазона.</param>
-        /// <returns>Статус пересечения диапазонов.</returns>
-#if UNITY_2017_1_OR_NEWER
-        public static bool CheckDateRangeInRange(DateTime beginCheck, DateTime? endCheck,
-            DateTime beginRange, DateTime endRange)
-#else
-        public static bool CheckDateRangeInRange(DateOnly beginCheck, DateOnly? endCheck,
-            DateOnly beginRange, DateOnly endRange)
-#endif
-        {
-            if (endCheck.HasValue)
-            {
-                return beginCheck <= endRange && endCheck.GetValueOrDefault() >= beginRange;
-            }
-
-            return beginCheck <= endRange;
-        }
     }
 
     /// <summary>

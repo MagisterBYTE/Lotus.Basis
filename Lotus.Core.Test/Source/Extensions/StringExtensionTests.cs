@@ -271,6 +271,17 @@ namespace Lotus.Core.Extensions
         #region Convert Methods Tests
 
         [Fact]
+        public void ToInt_ToLong_ToDouble_ToDecimal_ConvertThroughNumberConverter()
+        {
+            Assert.Equal(123, "123".ToInt());
+            Assert.Equal(999, "abc".ToInt(999));
+            Assert.Equal(1234567890123456789L, "1234567890123456789".ToLong());
+            Assert.Equal(123.456789, "1,23.456789".ToDouble());
+            Assert.Equal(7.5, "bad".ToDouble(7.5));
+            Assert.Equal(123.456789m, "123,456789".ToDecimal());
+        }
+
+        [Fact]
         public void ToFloat_ShouldConvertValidStringToFloat()
         {
             // Arrange

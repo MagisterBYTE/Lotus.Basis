@@ -206,6 +206,28 @@ namespace Lotus.Core
 
         #region Convert methods
         /// <summary>
+        /// Конвертация в целочисленный тип (<see cref="int"/>).
+        /// </summary>
+        /// <param name="str">Строка.</param>
+        /// <param name="defaultValue">Значение по умолчанию, если преобразовать не удалось.</param>
+        /// <returns>Число.</returns>
+        public static int ToInt(this string? str, int defaultValue = 0)
+        {
+            return XNumberConverter.ParseInt(str, defaultValue);
+        }
+
+        /// <summary>
+        /// Конвертация в целочисленный тип (<see cref="long"/>).
+        /// </summary>
+        /// <param name="str">Строка.</param>
+        /// <param name="defaultValue">Значение по умолчанию, если преобразовать не удалось.</param>
+        /// <returns>Число.</returns>
+        public static long ToLong(this string? str, long defaultValue = 0)
+        {
+            return XNumberConverter.ParseLong(str, defaultValue);
+        }
+
+        /// <summary>
         /// Конвертация в вещественный тип (<see cref="float"/>).
         /// </summary>
         /// <param name="str">Строка.</param>
@@ -213,6 +235,28 @@ namespace Lotus.Core
         public static float ToFloat(this string? str)
         {
             return XNumberConverter.ParseSingle(str!);
+        }
+
+        /// <summary>
+        /// Конвертация в вещественный тип двойной точности (<see cref="double"/>).
+        /// </summary>
+        /// <param name="str">Строка.</param>
+        /// <param name="defaultValue">Значение по умолчанию, если преобразовать не удалось.</param>
+        /// <returns>Число.</returns>
+        public static double ToDouble(this string? str, double defaultValue = 0)
+        {
+            return XNumberConverter.ParseDouble(str, defaultValue);
+        }
+
+        /// <summary>
+        /// Конвертация в десятичный тип (<see cref="decimal"/>).
+        /// </summary>
+        /// <param name="str">Строка.</param>
+        /// <param name="defaultValue">Значение по умолчанию, если преобразовать не удалось.</param>
+        /// <returns>Число.</returns>
+        public static decimal ToDecimal(this string? str, decimal defaultValue = 0)
+        {
+            return XNumberConverter.ParseDecimal(str, defaultValue);
         }
 
         /// <summary>

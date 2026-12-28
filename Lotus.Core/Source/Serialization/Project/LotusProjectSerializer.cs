@@ -392,10 +392,7 @@ namespace Lotus.Core.Serialization
         /// <param name="context">Контекст обновления с зарегистрированными живыми объектами проекта.</param>
         public void PopulateFromFile(TData targetProject, string filePath, SerializationContext? context = null)
         {
-            if (targetProject == null)
-            {
-                throw new ArgumentNullException(nameof(targetProject));
-            }
+            ArgumentNullException.ThrowIfNull(targetProject);
 
             if (string.IsNullOrWhiteSpace(filePath))
             {
@@ -407,20 +404,23 @@ namespace Lotus.Core.Serialization
 
             try
             {
-                var envelope = new ProjectEnvelope<TData>
+                TData loadedData;
+                using (var loadContext = new SerializationContext())
+                using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    FormatVersion = _currentFormatVersion,
-                    Data = targetProject
-                };
-
-                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                _serializer.Populate(envelope, stream, activeContext);
-
-                if (envelope.FormatVersion > _currentFormatVersion)
-                {
-                    throw new InvalidDataException(
-                        $"Версия файла проекта ({envelope.FormatVersion}) новее поддерживаемой приложением ({_currentFormatVersion}).");
+                    var envelope = _serializer.Deserialize<ProjectEnvelope<TData>>(stream, loadContext);
+                    loadedData = ExtractAndValidateData(envelope);
                 }
+
+                if (targetProject is ILotusSerializableObject serializableTarget)
+                {
+                    activeContext.Register(serializableTarget);
+                }
+
+                using var dataStream = new MemoryStream();
+                _serializer.Serialize(dataStream, loadedData);
+                dataStream.Position = 0;
+                _serializer.Populate(targetProject, dataStream, activeContext);
             }
             finally
             {

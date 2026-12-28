@@ -1,243 +1,58 @@
 using System;
+using System.Runtime.InteropServices;
 
 namespace Lotus.Core
 {
     /**
      * \defgroup CoreECS Подсистема ECS
      * \ingroup Core
-     * \brief Подсистема ECS - это архитектурный шаблон представления объектов как правило игрового мира. ECS состоит из
-        сущностей, к которым прикреплены компоненты содержащие данные, и системами, которые работают с компонентами 
-        сущностей. Компонент является носителем только данных и недолжен, как правило,содержать никакой логики.
+     * \brief Подсистема ECS - архитектурный шаблон представления объектов игрового мира. ECS состоит из
+        сущностей, к которым прикреплены компоненты, содержащие данные, и систем, которые работают с компонентами
+        сущностей. Компонент является носителем только данных и, как правило, не должен содержать логики.
      * @{
      */
     /// <summary>
-    /// Интерфейс для определения сущности.
+    /// Неизменяемый дескриптор сущности в ECS (индекс слота + поколение).
     /// </summary>
-    public interface ILotusEcsEntity
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct TEcsEntity : IEquatable<TEcsEntity>, IComparable<TEcsEntity>
     {
+        #region Const
         /// <summary>
-        /// Идентификатор сущности.
+        /// Пустая (невалидная) сущность.
         /// </summary>
-        /// <remarks>
-        /// Является уникальным в пределах одного мира.
-        /// </remarks>
-        int Id { get; }
+        public static readonly TEcsEntity Null = new(0, 0);
+        #endregion
 
-        /// <summary>
-        /// Статус активности сущности.
-        /// </summary>
-        /// <remarks>
-        /// Только активные сущности обрабатываются системами.
-        /// </remarks>
-        bool IsEnabled { get; set; }
-
-        /// <summary>
-        /// Слой расположения сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        byte Layer { get; set; }
-
-        /// <summary>
-        /// Тег сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        byte Tag { get; set; }
-
-        /// <summary>
-        /// Группа, которой принадлежит сущность.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        byte Group { get; set; }
-
-        /// <summary>
-        /// Статус маркировки сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        byte Marked { get; set; }
-
-        /// <summary>
-        /// Количество компонентов.
-        /// </summary>
-        int ComponentCount { get; }
-
-        /// <summary>
-        /// Статус уничтожения сущности.
-        /// </summary>
-        bool IsDestroyed { get; set; }
-    }
-
-    /// <summary>
-    /// Сущность.
-    /// </summary>
-    public struct TEcsEntity : ILotusEcsEntity, IEquatable<TEcsEntity>, IComparable<TEcsEntity>
-    {
         #region Fields
-        // Основные параметры
-        internal int _id;
-        internal bool _isEnabled;
-        internal byte _layer;
-        internal byte _tag;
-        internal byte _group;
-        internal byte _marked;
-        internal int _componentCount;
-        internal bool _isDestroyed;
+        /// <summary>
+        /// Индекс слота сущности в мире.
+        /// </summary>
+        public readonly int Index;
+
+        /// <summary>
+        /// Поколение (версия) слота для защиты от устаревших ссылок.
+        /// </summary>
+        public readonly int Generation;
         #endregion
 
         #region Properties
         /// <summary>
-        /// Идентификатор сущности.
+        /// Статус пустой (неинициализированной) сущности.
         /// </summary>
-        /// <remarks>
-        /// Является уникальным в пределах одного мира.
-        /// </remarks>
-        public readonly int Id
-        {
-            get
-            {
-                return _id;
-            }
-        }
-
-        /// <summary>
-        /// Статус активности сущности.
-        /// </summary>
-        /// <remarks>
-        /// Только активные сущности обрабатываются системами.
-        /// </remarks>
-        public bool IsEnabled
-        {
-            readonly get
-            {
-                return _isEnabled;
-            }
-            set
-            {
-                _isEnabled = value;
-            }
-        }
-
-        /// <summary>
-        /// Слой расположения сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        public byte Layer
-        {
-            readonly get
-            {
-                return _layer;
-            }
-            set
-            {
-                _layer = value;
-            }
-        }
-
-        /// <summary>
-        /// Тег сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        public byte Tag
-        {
-            readonly get
-            {
-                return _tag;
-            }
-            set
-            {
-                _tag = value;
-            }
-        }
-
-        /// <summary>
-        /// Группа, которой принадлежит сущность.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        public byte Group
-        {
-            readonly get
-            {
-                return _group;
-            }
-            set
-            {
-                _group = value;
-            }
-        }
-
-        /// <summary>
-        /// Статус маркировки сущности.
-        /// </summary>
-        /// <remarks>
-        /// Является вспомогательной характеристикой сущности и используется на усмотрения пользователя.
-        /// </remarks>
-        public byte Marked
-        {
-            readonly get
-            {
-                return _marked;
-            }
-            set
-            {
-                _marked = value;
-            }
-        }
-
-        /// <summary>
-        /// Количество компонентов.
-        /// </summary>
-        public readonly int ComponentCount
-        {
-            get
-            {
-                return _componentCount;
-            }
-        }
-
-        /// <summary>
-        /// Статус уничтожения сущности.
-        /// </summary>
-        public bool IsDestroyed
-        {
-            readonly get
-            {
-                return _isDestroyed;
-            }
-            set
-            {
-                _isDestroyed = value;
-            }
-        }
+        public bool IsNull => Generation == 0;
         #endregion
 
         #region Constructors
         /// <summary>
         /// Конструктор инициализирует сущность указанными параметрами.
         /// </summary>
-        /// <param name="id">Идентификатор сущности.</param>
-        public TEcsEntity(int id)
+        /// <param name="index">Индекс слота сущности.</param>
+        /// <param name="generation">Поколение слота сущности.</param>
+        public TEcsEntity(int index, int generation)
         {
-            _id = id;
-            _isEnabled = true;
-            _layer = 0;
-            _tag = 0;
-            _group = 0;
-            _marked = 0;
-            _componentCount = 0;
-            _isDestroyed = false;
+            Index = index;
+            Generation = generation;
         }
         #endregion
 
@@ -247,16 +62,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="obj">Сравниваемый объект.</param>
         /// <returns>Статус равенства объектов.</returns>
-        public override readonly bool Equals(object? obj)
+        public override bool Equals(object? obj)
         {
-            if (obj != null)
-            {
-                if (obj is TEcsEntity entity)
-                {
-                    return Equals(entity);
-                }
-            }
-            return base.Equals(obj);
+            return obj is TEcsEntity other && Equals(other);
         }
 
         /// <summary>
@@ -264,9 +72,9 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="other">Сущность.</param>
         /// <returns>Статус равенства сущностей.</returns>
-        public readonly bool Equals(TEcsEntity other)
+        public bool Equals(TEcsEntity other)
         {
-            return _id == other.Id;
+            return Index == other.Index && Generation == other.Generation;
         }
 
         /// <summary>
@@ -274,27 +82,28 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="other">Сущность.</param>
         /// <returns>Статус сравнения сущностей.</returns>
-        public readonly int CompareTo(TEcsEntity other)
+        public int CompareTo(TEcsEntity other)
         {
-            return _id.CompareTo(other.Id);
+            var indexComparison = Index.CompareTo(other.Index);
+            return indexComparison != 0 ? indexComparison : Generation.CompareTo(other.Generation);
         }
 
         /// <summary>
         /// Получение хеш-кода сущности.
         /// </summary>
         /// <returns>Хеш-код сущности.</returns>
-        public override readonly int GetHashCode()
+        public override int GetHashCode()
         {
-            return _id;
+            return HashCode.Combine(Index, Generation);
         }
 
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
-        /// <returns>Текстовое представление сущности с указанием значений.</returns>
-        public override readonly string ToString()
+        /// <returns>Текстовое представление сущности.</returns>
+        public override string ToString()
         {
-            return _id.ToString();
+            return IsNull ? "Entity(Null)" : $"Entity({Index}:v{Generation})";
         }
         #endregion
 
@@ -302,45 +111,45 @@ namespace Lotus.Core
         /// <summary>
         /// Сравнение сущностей на равенство.
         /// </summary>
-        /// <param name="left">Первый сущность.</param>
-        /// <param name="right">Второй сущность.</param>
+        /// <param name="left">Первая сущность.</param>
+        /// <param name="right">Вторая сущность.</param>
         /// <returns>Статус равенства сущностей.</returns>
         public static bool operator ==(TEcsEntity left, TEcsEntity right)
         {
-            return left.Id == right.Id;
+            return left.Equals(right);
         }
 
         /// <summary>
         /// Сравнение сущностей на неравенство.
         /// </summary>
-        /// <param name="left">Первый сущность.</param>
-        /// <param name="right">Второй сущность.</param>
+        /// <param name="left">Первая сущность.</param>
+        /// <param name="right">Вторая сущность.</param>
         /// <returns>Статус неравенства сущностей.</returns>
         public static bool operator !=(TEcsEntity left, TEcsEntity right)
         {
-            return left.Id != right.Id;
+            return !left.Equals(right);
         }
 
         /// <summary>
         /// Реализация лексикографического порядка отношений сущностей.
         /// </summary>
-        /// <param name="left">Левый сущность.</param>
-        /// <param name="right">Правый сущность.</param>
+        /// <param name="left">Левая сущность.</param>
+        /// <param name="right">Правая сущность.</param>
         /// <returns>Статус меньше.</returns>
         public static bool operator <(TEcsEntity left, TEcsEntity right)
         {
-            return left.Id < right.Id;
+            return left.CompareTo(right) < 0;
         }
 
         /// <summary>
         /// Реализация лексикографического порядка отношений сущностей.
         /// </summary>
-        /// <param name="left">Левый сущность.</param>
-        /// <param name="right">Правый сущность.</param>
+        /// <param name="left">Левая сущность.</param>
+        /// <param name="right">Правая сущность.</param>
         /// <returns>Статус больше.</returns>
         public static bool operator >(TEcsEntity left, TEcsEntity right)
         {
-            return left.Id > right.Id;
+            return left.CompareTo(right) > 0;
         }
         #endregion
     }

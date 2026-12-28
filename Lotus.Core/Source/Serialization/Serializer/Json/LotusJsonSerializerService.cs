@@ -22,6 +22,7 @@ namespace Lotus.Core.Serialization
     public class JsonSerializerService : BaseSerializer
     {
         #region Fields
+        private static readonly AsyncLocal<PopulateRootState?> _populateRoot = new();
         private readonly JsonSerializerOptions _baseOptions;
         private readonly JsonSerializerOptions _populateBaseOptions;
         private readonly bool _preserveReferencesByDefault;
@@ -83,6 +84,7 @@ namespace Lotus.Core.Serialization
             {
                 PreferredObjectCreationHandling = JsonObjectCreationHandling.Populate
             };
+            ConfigurePopulateRootReuse(_populateBaseOptions);
         }
         #endregion
 
@@ -132,7 +134,50 @@ namespace Lotus.Core.Serialization
             };
 
             options.Converters.Add(new JsonStringEnumConverter());
+
+            if (populateExistingObjects)
+            {
+                ConfigurePopulateRootReuse(options);
+            }
+
             return options;
+        }
+
+        /// <summary>
+        /// Подключает модификатор, который до фиксации <see cref="JsonTypeInfo"/> подменяет создание корневого объекта
+        /// на уже существующий экземпляр текущего вызова <see cref="Populate"/>.
+        /// </summary>
+        /// <param name="options">Настройки populate-сериализации.</param>
+        private static void ConfigurePopulateRootReuse(JsonSerializerOptions options)
+        {
+            var resolver = options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+            options.TypeInfoResolver = resolver.WithAddedModifier(PopulateExistingObjectModifier);
+        }
+
+        /// <summary>
+        /// Для корневого объекта текущего <see cref="Populate"/> возвращает уже существующий экземпляр.
+        /// Вложенные объекты создаются исходной фабрикой.
+        /// </summary>
+        /// <param name="typeInfo">Метаданные JSON-типа, ещё доступные для изменения.</param>
+        private static void PopulateExistingObjectModifier(JsonTypeInfo typeInfo)
+        {
+            if (typeInfo.Kind != JsonTypeInfoKind.Object || typeInfo.CreateObject == null)
+            {
+                return;
+            }
+
+            var originalCreator = typeInfo.CreateObject;
+            typeInfo.CreateObject = () =>
+            {
+                var state = _populateRoot.Value;
+                if (state != null && !state.Consumed && typeInfo.Type == state.TargetType)
+                {
+                    state.Consumed = true;
+                    return state.Target;
+                }
+
+                return originalCreator();
+            };
         }
 
         /// <summary>
@@ -154,6 +199,13 @@ namespace Lotus.Core.Serialization
             {
                 ReferenceHandler = new SerializationReferenceHandler(context)
             };
+
+            // System.Text.Json не допускает JsonObjectCreationHandling.Populate вместе с ReferenceHandler.
+            // Корневой экземпляр при этом всё равно переиспользуется через PopulateExistingObjectModifier.
+            if (forPopulate)
+            {
+                effectiveOptions.PreferredObjectCreationHandling = JsonObjectCreationHandling.Replace;
+            }
 
             return effectiveOptions;
         }
@@ -353,26 +405,35 @@ namespace Lotus.Core.Serialization
         /// </summary>
         private static void PopulateInternal(object targetInstance, Stream stream, JsonSerializerOptions options)
         {
-            var targetType = targetInstance.GetType();
-            var typeInfo = options.GetTypeInfo(targetType);
+            var previousState = _populateRoot.Value;
+            _populateRoot.Value = new PopulateRootState(targetInstance);
 
-            if (typeInfo.Kind == JsonTypeInfoKind.Object)
+            try
             {
-                var originalCreator = typeInfo.CreateObject;
-                try
-                {
-                    typeInfo.CreateObject = () => targetInstance;
-                    JsonSerializer.Deserialize(stream, typeInfo);
-                }
-                finally
-                {
-                    typeInfo.CreateObject = originalCreator;
-                }
+                JsonSerializer.Deserialize(stream, targetInstance.GetType(), options);
             }
-            else
+            finally
             {
-                JsonSerializer.Deserialize(stream, typeInfo);
+                _populateRoot.Value = previousState;
             }
+        }
+
+        /// <summary>
+        /// Состояние текущего вызова <see cref="Populate"/> для повторного использования корневого экземпляра.
+        /// </summary>
+        private sealed class PopulateRootState
+        {
+            public PopulateRootState(object target)
+            {
+                Target = target;
+                TargetType = target.GetType();
+            }
+
+            public object Target { get; }
+
+            public Type TargetType { get; }
+
+            public bool Consumed { get; set; }
         }
         #endregion
     }

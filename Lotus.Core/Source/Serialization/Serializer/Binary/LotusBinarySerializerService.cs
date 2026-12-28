@@ -4,6 +4,8 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Lotus.Core;
+
 namespace Lotus.Core.Serialization
 {
     /** \addtogroup CoreSerialization

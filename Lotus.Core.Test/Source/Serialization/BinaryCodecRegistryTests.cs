@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.IO;
+using Lotus.Core;
 using Lotus.Core.Serialization;
 using Xunit;
 

@@ -62,7 +62,7 @@ namespace Lotus.Core.Extensions
             Assert.Equal(test, "Проверяемая строка ");
 
             test = "dfsfsd[778]sdfsd[090]";
-            var nf = test.ExtractNumber();
+            var nf = test.ExtractNumberFirst();
             Assert.Equal(nf, 778);
 
             test = "dfsfsd[778]sdfsd[090]";
@@ -70,7 +70,7 @@ namespace Lotus.Core.Extensions
             Assert.Equal(nl, 90);
 
             test = "/// <param name=\"begin\">String begin.</param>";
-            var token = test.ExtractString(">", "<");
+            var token = test.ExtractStringFirst(">", "<");
             Assert.Equal(token, "String begin.");
 
             test = "222.3333";
@@ -503,7 +503,7 @@ namespace Lotus.Core.Extensions
             var testString = "Price: 123 dollars";
 
             // Act
-            var number = testString.ExtractNumber();
+            var number = testString.ExtractNumberFirst();
 
             // Assert
             Assert.Equal(123, number);
@@ -516,7 +516,7 @@ namespace Lotus.Core.Extensions
             var testString = "Name: [John] Doe";
 
             // Act
-            var result = testString.ExtractString("[", "]");
+            var result = testString.ExtractStringFirst("[", "]");
 
             // Assert
             Assert.Equal("John", result);

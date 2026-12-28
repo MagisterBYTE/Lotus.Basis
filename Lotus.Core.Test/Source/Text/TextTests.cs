@@ -19,49 +19,49 @@ namespace Lotus.Core.Text
             CTextLine textLine = "1111";
             textLine += "222_" + "222";
 
-            Assert.Equal(textLine.RawString, "1111222_222");
+            Assert.Equal("1111222_222", textLine.RawString);
 
             textLine.CharFirst = 'w';
             textLine.CharLast = 'w';
 
-            Assert.Equal(textLine.RawString, "w111222_22w");
+            Assert.Equal("w111222_22w", textLine.RawString);
 
             textLine.SetLength(4);
-            Assert.Equal(textLine.RawString, "w111");
+            Assert.Equal("w111", textLine.RawString);
 
             textLine = "w111222_22w";
             textLine.SetLength(14);
-            Assert.Equal(textLine.RawString, "w111222_22wwww");
+            Assert.Equal("w111222_22wwww", textLine.RawString);
 
             textLine = "===";
             textLine.SetLengthAndLastChar(8, ']');
-            Assert.Equal(textLine.RawString, "=======]");
+            Assert.Equal("=======]", textLine.RawString);
 
-            Assert.Equal(textLine.Indent, 0);
+            Assert.Equal(0, textLine.Indent);
             textLine = "===";
             textLine.Indent = 2;
-            Assert.Equal(textLine.Indent, 2);
-            Assert.Equal(textLine.RawString, "\t\t===");
+            Assert.Equal(2, textLine.Indent);
+            Assert.Equal("\t\t===", textLine.RawString);
 
             textLine.Indent = 1;
-            Assert.Equal(textLine.Indent, 1);
-            Assert.Equal(textLine.RawString, "\t===");
+            Assert.Equal(1, textLine.Indent);
+            Assert.Equal("\t===", textLine.RawString);
 
             textLine.Indent = 4;
-            Assert.Equal(textLine.Indent, 4);
-            Assert.Equal(textLine.RawString, "\t\t\t\t===");
+            Assert.Equal(4, textLine.Indent);
+            Assert.Equal("\t\t\t\t===", textLine.RawString);
 
             textLine.CharFirst = '4';
-            Assert.Equal(textLine.Indent, 0);
-            Assert.Equal(textLine.RawString, "4\t\t\t===");
+            Assert.Equal(0, textLine.Indent);
+            Assert.Equal("4\t\t\t===", textLine.RawString);
 
             textLine.CharFirst = XCharHelper.Tab;
             textLine.CharSecond = '1';
-            Assert.Equal(textLine.Indent, 1);
-            Assert.Equal(textLine.RawString, "\t1\t\t===");
+            Assert.Equal(1, textLine.Indent);
+            Assert.Equal("\t1\t\t===", textLine.RawString);
 
             textLine = "12345";
-            Assert.Equal(textLine.RawString == "12345", true);
+            Assert.Equal("12345", textLine.RawString);
         }
     }
 }

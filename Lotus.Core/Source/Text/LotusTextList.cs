@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Lotus.Core
 {
@@ -12,37 +13,25 @@ namespace Lotus.Core
     /// </summary>
     public class CTextList
     {
-        #region Static fields
-        #endregion
-
         #region Fields
         protected internal ListArray<CTextLine> _lines;
         protected internal int _currentIndent;
         #endregion
 
         #region Properties
-        //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
-        //
         /// <summary>
         /// Уровень вложенности строки при добавлении новых строк.
         /// </summary>
         public int CurrentIndent
         {
-            get { return _currentIndent; }
-            set
-            {
-                _currentIndent = value;
-            }
+            get => _currentIndent;
+            set => _currentIndent = Math.Max(0, value);
         }
 
         /// <summary>
         /// Список строк.
         /// </summary>
-        public ListArray<CTextLine> Lines
-        {
-            get { return _lines; }
-        }
+        public ListArray<CTextLine> Lines => _lines;
         #endregion
 
         #region Constructors
@@ -52,45 +41,66 @@ namespace Lotus.Core
         /// <param name="capacity">Начальная максимальная емкость списка.</param>
         public CTextList(int capacity = 24)
         {
-            _lines = new ListArray<CTextLine>(capacity);
+            _lines = new ListArray<CTextLine>(Math.Max(0, capacity));
         }
 
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
         /// <param name="str">Строка.</param>
-        public CTextList(string str)
+        public CTextList(string? str)
         {
-            _lines = [str];
-            if (_lines.Count > 0)
+            _lines = new ListArray<CTextLine>(4);
+            var line = new CTextLine(str)
             {
-                _lines[0].Index = 0;
-                _lines[0].Owned = this;
-            }
+                Index = 0,
+                Owned = this
+            };
+            _lines.Add(line);
         }
 
         /// <summary>
         /// Конструктор инициализирует объект класса указанными параметрами.
         /// </summary>
-        /// <param name="strings">Строка.</param>
-        public CTextList(IEnumerable<string> strings)
+        /// <param name="strings">Набор строк.</param>
+        public CTextList(IEnumerable<string>? strings)
         {
-            _lines = [.. strings];
-            if (_lines.Count > 0)
+            _lines = new ListArray<CTextLine>(24);
+            if (strings is null) return;
+
+            var index = 0;
+            foreach (var str in strings)
             {
-                _lines[0].Index = 0;
-                _lines[0].Owned = this;
+                _lines.Add(new CTextLine(str)
+                {
+                    Index = index++,
+                    Owned = this
+                });
             }
         }
         #endregion
 
         #region Main methods
         /// <summary>
+        /// Синхронизация индексов и владельца для всех строк списка.
+        /// </summary>
+        public void SyncIndices()
+        {
+            for (var i = 0; i < _lines.Count; i++)
+            {
+                _lines[i].Index = i;
+                _lines[i].Owned = this;
+            }
+        }
+
+        /// <summary>
         /// Добавление строки текстовых данных.
         /// </summary>
         /// <param name="line">Строка текстовых данных.</param>
         public void Add(CTextLine line)
         {
+            ArgumentNullException.ThrowIfNull(line);
+
             line.Index = _lines.Count;
             line.Owned = this;
             line.Indent = _currentIndent;
@@ -128,24 +138,30 @@ namespace Lotus.Core
         /// <summary>
         /// Удаление строк с начала до первого совпадения.
         /// </summary>
-        /// <param name="lineTo">Строка сопадения.</param>
+        /// <param name="lineTo">Строка совпадения.</param>
         public void RemoveToLine(string lineTo)
         {
-            var index = 0;
-            var isFind = false;
-            foreach (var item in _lines)
+            if (string.IsNullOrEmpty(lineTo)) return;
+
+            var index = -1;
+            for (var i = 0; i < _lines.Count; i++)
             {
-                if (item.RawString.Contains(lineTo))
+                if (_lines[i].RawString.Contains(lineTo, StringComparison.Ordinal))
                 {
-                    isFind = true;
+                    index = i;
                     break;
                 }
-                index++;
             }
 
-            if (isFind && index != 0)
+            if (index > 0)
             {
+                for (var i = 0; i < index; i++)
+                {
+                    _lines[i].Owned = null;
+                    _lines[i].Index = -1;
+                }
                 _lines.RemoveRange(0, index);
+                SyncIndices();
             }
         }
 
@@ -156,11 +172,14 @@ namespace Lotus.Core
         /// <param name="newLine">Новая строка.</param>
         public void ReplaceFirst(string oldLine, string newLine)
         {
-            foreach (var item in _lines)
+            if (oldLine is null) return;
+
+            var targetSpan = oldLine.AsSpan();
+            for (var i = 0; i < _lines.Count; i++)
             {
-                if (item.RawString.Trim() == oldLine)
+                if (_lines[i].RawString.AsSpan().Trim().SequenceEqual(targetSpan))
                 {
-                    item.RawString = newLine;
+                    _lines[i].RawString = newLine ?? string.Empty;
                     break;
                 }
             }
@@ -173,17 +192,21 @@ namespace Lotus.Core
         /// <param name="newLine">Новая строка.</param>
         public void ReplaceAll(string oldLine, string newLine)
         {
-            foreach (var item in _lines)
+            if (oldLine is null) return;
+
+            var targetSpan = oldLine.AsSpan();
+            var replacement = newLine ?? string.Empty;
+            for (var i = 0; i < _lines.Count; i++)
             {
-                if (item.RawString.Trim() == oldLine)
+                if (_lines[i].RawString.AsSpan().Trim().SequenceEqual(targetSpan))
                 {
-                    item.RawString = newLine;
+                    _lines[i].RawString = replacement;
                 }
             }
         }
 
         /// <summary>
-        /// Добавить точку в конце комментария.
+        /// Добавить точку в конце XML-комментария.
         /// </summary>
         public void AddDotToComment()
         {
@@ -191,7 +214,7 @@ namespace Lotus.Core
             const string summaryEnd = "</summary>";
             const string remarksBegin = "<remarks>";
             const string remarksEnd = "</remarks>";
-            const string param = "/// <param";
+            const string paramBegin = "/// <param";
             const string paramEnd = "</param>";
             const string returnsBegin = "<returns>";
             const string returnsEnd = "</returns>";
@@ -200,57 +223,46 @@ namespace Lotus.Core
 
             for (var i = 0; i < _lines.Count; i++)
             {
-                var prev = i > 0 ? _lines[i - 1].RawString.TrimEnd() : string.Empty;
-                var current = _lines[i].RawString.TrimEnd();
-                var next = i < _lines.Count - 1 ? _lines[i + 1].RawString.TrimEnd() : string.Empty;
+                var prev = i > 0 ? _lines[i - 1].RawString.AsSpan().TrimEnd() : ReadOnlySpan<char>.Empty;
+                var currentSpan = _lines[i].RawString.AsSpan().TrimEnd();
+                var next = i < _lines.Count - 1 ? _lines[i + 1].RawString.AsSpan().TrimEnd() : ReadOnlySpan<char>.Empty;
 
-                if (current.Contains("///") && (prev.Contains(summaryBegin) || next.Contains(summaryEnd)))
+                if (currentSpan.Contains("///".AsSpan(), StringComparison.Ordinal) &&
+                    (prev.Contains(summaryBegin.AsSpan(), StringComparison.Ordinal) || next.Contains(summaryEnd.AsSpan(), StringComparison.Ordinal)))
                 {
-                    if (string.IsNullOrEmpty(current) == false && current.Last() != '.')
+                    if (!currentSpan.IsEmpty && currentSpan[^1] != '.')
                     {
-
-                        _lines[i].RawString = (current) += ".";
+                        _lines[i].RawString = string.Concat(currentSpan, ".");
                         continue;
                     }
                 }
 
-                if (current.Contains("///") && (prev.Contains(remarksBegin) && next.Contains(remarksEnd)))
+                if (currentSpan.Contains("///".AsSpan(), StringComparison.Ordinal) &&
+                    prev.Contains(remarksBegin.AsSpan(), StringComparison.Ordinal) &&
+                    next.Contains(remarksEnd.AsSpan(), StringComparison.Ordinal))
                 {
-                    if (string.IsNullOrEmpty(current) == false && current.Last() != '.')
+                    if (!currentSpan.IsEmpty && currentSpan[^1] != '.')
                     {
-                        _lines[i].RawString = current += ".";
+                        _lines[i].RawString = string.Concat(currentSpan, ".");
                         continue;
                     }
                 }
 
-                if (current.Contains(param))
+                if (TryAppendDotBeforeTag(currentSpan, paramBegin, paramEnd, out var updatedParam))
                 {
-                    var comment = current.ExtractString(">", paramEnd);
-                    if (string.IsNullOrEmpty(comment) == false && comment.Last() != '.')
-                    {
-                        _lines[i].RawString = current.Replace(comment, comment + ".");
-                        continue;
-                    }
+                    _lines[i].RawString = updatedParam;
+                    continue;
                 }
 
-                if (current.Contains(returnsBegin))
+                if (TryAppendDotBeforeTag(currentSpan, returnsBegin, returnsEnd, out var updatedReturns))
                 {
-                    var comment = current.ExtractString(">", returnsEnd);
-                    if (string.IsNullOrEmpty(comment) == false && comment.Last() != '.')
-                    {
-                        _lines[i].RawString = current.Replace(comment, comment + ".");
-                        continue;
-                    }
+                    _lines[i].RawString = updatedReturns;
+                    continue;
                 }
 
-                if (current.Contains(typeparamBegin))
+                if (TryAppendDotBeforeTag(currentSpan, typeparamBegin, typeparamEnd, out var updatedTypeParam))
                 {
-                    var comment = current.ExtractString(">", typeparamEnd);
-                    if (string.IsNullOrEmpty(comment) == false && comment.Last() != '.')
-                    {
-                        _lines[i].RawString = current.Replace(comment, comment + ".");
-                        continue;
-                    }
+                    _lines[i].RawString = updatedTypeParam;
                 }
             }
         }
@@ -258,17 +270,20 @@ namespace Lotus.Core
         /// <summary>
         /// Удалить пустые скобки.
         /// </summary>
-        /// <param name="prevValue">Значение</param>
+        /// <param name="prevValue">Значение.</param>
         public void RemoveEmptyBraces(string prevValue)
         {
+            if (string.IsNullOrEmpty(prevValue)) return;
+
+            var removed = false;
             var findOpen = -1;
             for (var i = 0; i < _lines.Count; i++)
             {
-                var prev2 = i > 1 ? _lines[i - 2].RawString.Trim() : string.Empty;
-                var prev = i > 0 ? _lines[i - 1].RawString.Trim() : string.Empty;
-                var current = _lines[i].RawString.Trim();
+                var prev2 = i > 1 ? _lines[i - 2].RawString.AsSpan().Trim() : ReadOnlySpan<char>.Empty;
+                var prev = i > 0 ? _lines[i - 1].RawString.AsSpan().Trim() : ReadOnlySpan<char>.Empty;
+                var current = _lines[i].RawString.AsSpan().Trim();
 
-                if (current.Contains("{") && prev.Contains("{") && prev2.Contains(prevValue))
+                if (current.Contains('{') && prev.Contains('{') && prev2.Contains(prevValue.AsSpan(), StringComparison.Ordinal))
                 {
                     findOpen = i;
                     break;
@@ -277,17 +292,20 @@ namespace Lotus.Core
 
             if (findOpen > 0)
             {
-                Lines.RemoveAt(findOpen);
+                _lines[findOpen].Owned = null;
+                _lines[findOpen].Index = -1;
+                _lines.RemoveAt(findOpen);
+                removed = true;
             }
 
             var findClose = -1;
             for (var i = 0; i < _lines.Count; i++)
             {
-                var prev = i > 0 ? _lines[i - 1].RawString.Trim() : string.Empty;
-                var current = _lines[i].RawString.Trim();
-                var next = i < _lines.Count - 1 ? _lines[i + 1].RawString.Trim() : string.Empty;
+                var prev = i > 0 ? _lines[i - 1].RawString.AsSpan().Trim() : ReadOnlySpan<char>.Empty;
+                var current = _lines[i].RawString.AsSpan().Trim();
+                var next = i < _lines.Count - 1 ? _lines[i + 1].RawString.AsSpan().Trim() : ReadOnlySpan<char>.Empty;
 
-                if (current.Contains("}") && prev.Contains("/**@}*/") && next.Contains("}"))
+                if (current.Contains('}') && prev.Contains("/**@}*/".AsSpan(), StringComparison.Ordinal) && next.Contains('}'))
                 {
                     findClose = i;
                     break;
@@ -296,12 +314,20 @@ namespace Lotus.Core
 
             if (findClose > 0)
             {
-                Lines.RemoveAt(findClose);
+                _lines[findClose].Owned = null;
+                _lines[findClose].Index = -1;
+                _lines.RemoveAt(findClose);
+                removed = true;
+            }
+
+            if (removed)
+            {
+                SyncIndices();
             }
         }
 
         /// <summary>
-        /// Удалить пустые регионы
+        /// Удалить пустые регионы.
         /// </summary>
         public void RemoveRegions()
         {
@@ -309,10 +335,12 @@ namespace Lotus.Core
             {
                 var current = _lines[i].RawString.Trim();
 
-                if (current.Contains("#region "))
+                if (current.Contains("#region ", StringComparison.Ordinal))
                 {
-                    _lines[i].RawString = current.Replace("=", "").Replace("  ", " ");
-                    if (_lines[i].RawString.Contains("МЕТОДЫ"))
+                    _lines[i].RawString = current.Replace("=", string.Empty, StringComparison.Ordinal)
+                                                 .Replace("  ", " ", StringComparison.Ordinal);
+
+                    if (_lines[i].RawString.Contains("МЕТОДЫ", StringComparison.Ordinal))
                     {
                         var text = _lines[i].RawString.RemoveFirstMatch("#region");
                         var texts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -327,16 +355,16 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Удалить табы
+        /// Удалить один начальный символ табуляции.
         /// </summary>
         public void RemoveTabs()
         {
             for (var i = 0; i < _lines.Count; i++)
             {
                 var current = _lines[i].RawString;
-                if (string.IsNullOrEmpty(current) == false && current.Length > 2 && current[0] == '\t')
+                if (current.Length > 2 && current[0] == XCharHelper.Tab)
                 {
-                    _lines[i].RawString = current.Substring(1);
+                    _lines[i].RawString = current[1..];
                 }
             }
         }
@@ -344,16 +372,18 @@ namespace Lotus.Core
         /// <summary>
         /// Вставить пустую строку перед указанным пространством имени.
         /// </summary>
-        /// <param name="nameSpace"></param>
+        /// <param name="nameSpace">Имя пространства имен.</param>
         public void InsertEmptyLineBeforeNamespace(string nameSpace)
         {
+            if (string.IsNullOrEmpty(nameSpace)) return;
+
             var indexPaste = -1;
             for (var i = 0; i < _lines.Count; i++)
             {
-                var prev = i > 0 ? _lines[i - 1].RawString.Trim() : string.Empty;
-                var current = _lines[i].RawString.Trim();
+                var prev = i > 0 ? _lines[i - 1].RawString.AsSpan().Trim() : ReadOnlySpan<char>.Empty;
+                var current = _lines[i].RawString.AsSpan().Trim();
 
-                if (current.Contains(nameSpace) && string.IsNullOrEmpty(prev) == false)
+                if (current.Contains(nameSpace.AsSpan(), StringComparison.Ordinal) && !prev.IsEmpty)
                 {
                     indexPaste = i;
                     break;
@@ -362,7 +392,13 @@ namespace Lotus.Core
 
             if (indexPaste > 0)
             {
-                Lines.Insert(indexPaste, string.Empty);
+                var emptyLine = new CTextLine(string.Empty)
+                {
+                    Index = indexPaste,
+                    Owned = this
+                };
+                _lines.Insert(indexPaste, emptyLine);
+                SyncIndices();
             }
         }
         #endregion
@@ -404,7 +440,7 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// Если длина больше требуемой то строка заполняется последним символом, но последний 
-        /// символ всегда указанный
+        /// символ всегда указанный.
         /// </remarks>
         /// <param name="length">Длина строки.</param>
         /// <param name="symbol">Символ.</param>
@@ -424,7 +460,7 @@ namespace Lotus.Core
         /// </remarks>
         /// <param name="length">Длина строки.</param>
         /// <param name="tabsEquiv">Размер одного символа табуляции.</param>
-        public void SetLengthWithTabs(int length, int tabsEquiv = 4)
+        public void SetLengthWithTabs(int length, int tabsEquiv = CTextStr.DefaultTabWidth)
         {
             for (var i = 0; i < _lines.Count; i++)
             {
@@ -441,7 +477,7 @@ namespace Lotus.Core
         /// <param name="length">Длина строки.</param>
         /// <param name="symbol">Символ.</param>
         /// <param name="tabsEquiv">Размер одного символа табуляции.</param>
-        public void SetLengthWithTabs(int length, char symbol, int tabsEquiv = 4)
+        public void SetLengthWithTabs(int length, char symbol, int tabsEquiv = CTextStr.DefaultTabWidth)
         {
             for (var i = 0; i < _lines.Count; i++)
             {
@@ -457,53 +493,91 @@ namespace Lotus.Core
         /// </remarks>
         /// <param name="length">Длина строки.</param>
         /// <param name="tabsEquiv">Размер одного символа табуляции.</param>
-        public void SetLengthWithTabsOnlyDelimiters(int length, int tabsEquiv = 4)
+        public void SetLengthWithTabsOnlyDelimiters(int length, int tabsEquiv = CTextStr.DefaultTabWidth)
         {
             for (var i = 0; i < _lines.Count; i++)
             {
-                if (_lines[i].RawString.Contains("//---------"))
+                var raw = _lines[i].RawString;
+                if (raw.Contains("//---------", StringComparison.Ordinal) ||
+                    raw.Contains("//========", StringComparison.Ordinal))
                 {
                     _lines[i].SetLengthWithTabs(length, tabsEquiv);
                 }
-                if (_lines[i].RawString.Contains("//========"))
-                {
-                    _lines[i].SetLengthWithTabs(length, tabsEquiv);
-                }
-
             }
         }
         #endregion
 
         #region Load/save methods
         /// <summary>
-        /// Сохранения списка строк текстовых данных в файл.
+        /// Сохранение списка строк текстовых данных в файл.
         /// </summary>
         /// <param name="fileName">Имя файла.</param>
         public virtual void Save(string fileName)
         {
             // Формируем правильный путь
 #if UNITY_2017_1_OR_NEWER
-			var path = XFilePath.GetFileName(XCoreSettings.ASSETS_PATH, fileName, ".cs");
+            var path = XFilePath.GetFileName(XCoreSettings.ASSETS_PATH, fileName, ".cs");
 #else
             var path = XFilePath.GetFileName(Environment.CurrentDirectory, fileName, ".cs");
 #endif
-            // Создаем поток для записи
-            var streamWriter = new StreamWriter(path);
-
-            // Записываем данные
-            for (var i = 0; i < _lines.Count - 1; i++)
+            // Создаем поток для записи с UTF-8 BOM
+            using (var streamWriter = new StreamWriter(path, false, Encoding.UTF8))
             {
-                streamWriter.WriteLine(_lines[i].RawString);
+                if (_lines.Count > 0)
+                {
+                    for (var i = 0; i < _lines.Count - 1; i++)
+                    {
+                        streamWriter.WriteLine(_lines[i].RawString);
+                    }
+
+                    streamWriter.Write(_lines.ItemLast!.RawString);
+                }
             }
 
-            streamWriter.Write(_lines.ItemLast!.RawString);
-
-            streamWriter.Close();
-
 #if UNITY_EDITOR
-			// Обновляем в редакторе
-			UnityEditor.AssetDatabase.Refresh(UnityEditor.ImportAssetOptions.Default);
+            // Обновляем в редакторе
+            UnityEditor.AssetDatabase.Refresh(UnityEditor.ImportAssetOptions.Default);
 #endif
+        }
+        #endregion
+
+        #region Private methods
+        /// <summary>
+        /// Безопасная вставка точки перед закрывающим XML-тегом без глобальной замены текста в строке.
+        /// </summary>
+        /// <param name="line">Строка.</param>
+        /// <param name="beginMarker">Начало маркера.</param>
+        /// <param name="endTag">Конец маркера.</param>
+        /// <param name="result">Результат.</param>
+        /// <returns>Статус добавления точки.</returns>
+        private static bool TryAppendDotBeforeTag(ReadOnlySpan<char> line, string beginMarker, string endTag, out string result)
+        {
+            result = string.Empty;
+            if (!line.Contains(beginMarker.AsSpan(), StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var endTagIndex = line.LastIndexOf(endTag.AsSpan(), StringComparison.Ordinal);
+            if (endTagIndex <= 0)
+            {
+                return false;
+            }
+
+            var contentStart = line[..endTagIndex].LastIndexOf('>') + 1;
+            if (contentStart <= 0 || contentStart >= endTagIndex)
+            {
+                return false;
+            }
+
+            var innerText = line[contentStart..endTagIndex].TrimEnd();
+            if (innerText.IsEmpty || innerText[^1] == '.')
+            {
+                return false;
+            }
+
+            result = string.Concat(line[..endTagIndex], ".", line[endTagIndex..]);
+            return true;
         }
         #endregion
     }

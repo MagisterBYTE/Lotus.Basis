@@ -28,11 +28,14 @@ namespace Lotus.Core
     /// </summary>
     public struct EcsLayerComponent
     {
+        #region Fields
         /// <summary>
         /// Значение слоя.
         /// </summary>
         public byte Value;
+        #endregion
 
+        #region Constructors
         /// <summary>
         /// Конструктор инициализирует компонент слоя указанным значением.
         /// </summary>
@@ -41,9 +44,12 @@ namespace Lotus.Core
         {
             Value = value;
         }
+        #endregion
 
+        #region Operators
         public static implicit operator byte(EcsLayerComponent component) => component.Value;
         public static implicit operator EcsLayerComponent(byte value) => new(value);
+        #endregion
     }
 
     /// <summary>
@@ -51,11 +57,14 @@ namespace Lotus.Core
     /// </summary>
     public struct EcsTagComponent
     {
+        #region Fields
         /// <summary>
         /// Значение тега.
         /// </summary>
         public byte Value;
+        #endregion
 
+        #region Constructors
         /// <summary>
         /// Конструктор инициализирует компонент тега указанным значением.
         /// </summary>
@@ -64,9 +73,12 @@ namespace Lotus.Core
         {
             Value = value;
         }
+        #endregion
 
+        #region Operators
         public static implicit operator byte(EcsTagComponent component) => component.Value;
         public static implicit operator EcsTagComponent(byte value) => new(value);
+        #endregion
     }
 
     /// <summary>
@@ -74,11 +86,14 @@ namespace Lotus.Core
     /// </summary>
     public struct EcsGroupComponent
     {
+        #region Fields
         /// <summary>
         /// Значение группы.
         /// </summary>
         public byte Value;
+        #endregion
 
+        #region Constructors
         /// <summary>
         /// Конструктор инициализирует компонент группы указанным значением.
         /// </summary>
@@ -87,9 +102,12 @@ namespace Lotus.Core
         {
             Value = value;
         }
+        #endregion
 
+        #region Operators
         public static implicit operator byte(EcsGroupComponent component) => component.Value;
         public static implicit operator EcsGroupComponent(byte value) => new(value);
+        #endregion
     }
     /**@}*/
 }

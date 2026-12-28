@@ -181,11 +181,11 @@ namespace Lotus.Core.Serialization
         }
 
         /// <summary>
-        /// Возвращает актуальные опции с привязанным <see cref="LotusReferenceHandler"/>, если используется контекст ссылок.
+        /// Возвращает актуальные опции с привязанным <see cref="SerializationReferenceHandler"/>, если используется контекст ссылок.
         /// </summary>
         /// <param name="context">Контекст ссылок.</param>
         /// <param name="forPopulate">True, если опции используются для заполнения существующих объектов; False, если используются для сериализации.</param>
-        /// <returns>Актуальные опции с привязанным <see cref="LotusReferenceHandler"/>, если используется контекст ссылок.</returns>
+        /// <returns>Актуальные опции с привязанным <see cref="SerializationReferenceHandler"/>, если используется контекст ссылок.</returns>
         private JsonSerializerOptions ResolveEffectiveOptions(SerializationContext? context, bool forPopulate)
         {
             var sourceOptions = forPopulate ? _populateBaseOptions : _baseOptions;

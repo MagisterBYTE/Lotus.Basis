@@ -563,7 +563,7 @@ namespace Lotus.Core
             /// </summary>
             object IEnumerator.Current
             {
-                get { return Current; }
+                get { return Current!; }
             }
             #endregion
 

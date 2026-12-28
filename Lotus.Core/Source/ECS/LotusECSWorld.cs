@@ -13,10 +13,27 @@ namespace Lotus.Core
     /// </summary>
     public class CEcsWorldConfigs
     {
+        #region Fields
+        /// <summary>
+        /// Максимальное количество сущностей в кэше.
+        /// </summary>  
         public int EntityCacheSize = 1024;
+        
+        /// <summary>
+        /// Максимальное количество компонентов в кэше.
+        /// </summary>
         public int ComponentCacheSize = 1024;
+        
+        /// <summary>
+        /// Максимальное количество пулов компонентов в кэше.
+        /// </summary>
         public int PoolsCacheSize = 128;
+        
+        /// <summary>
+        /// Максимальное количество фильтров в кэше.
+        /// </summary>
         public int FiltersCacheSize = 32;
+        #endregion
     }
 
     /// <summary>
@@ -125,12 +142,9 @@ namespace Lotus.Core
             _componentTypeKeys[componentType] = typeKey;
             _componentFactories[typeKey] = world => world.GetOrCreatePoolInternal<TComponent>(writer, reader);
 
-            if (_componentsData.TryGetValue(componentType, out var existingPool) &&
-                existingPool is CEcsComponentData<TComponent> typedPool &&
-                writer != null && reader != null)
-            {
-                typedPool.SetSerializer(writer, reader);
-            }
+            // Пул создаём сразу, чтобы пользовательские сериализаторы были доступны
+            // и при последующем AddComponent, и при сохранении снимка.
+            GetOrCreatePoolInternal<TComponent>(writer, reader);
         }
         #endregion
 
@@ -163,10 +177,15 @@ namespace Lotus.Core
                 _maxCountEntity = newCapacity;
             }
 
-            var generation = _generations[index];
-            if (generation <= 0)
+            // Живой слот хранит положительное поколение; свободный — 0 либо отрицательное следующее поколение.
+            var storedGeneration = _generations[index];
+            var generation = storedGeneration > 0
+                ? storedGeneration
+                : storedGeneration < 0
+                    ? -storedGeneration
+                    : 1;
+            if (storedGeneration <= 0)
             {
-                generation = 1;
                 _generations[index] = generation;
             }
 
@@ -249,13 +268,19 @@ namespace Lotus.Core
                 _filterComponents[i].RemoveEntity(index);
             }
 
-            // Инкрементируем поколение (с защитой от переполнения в <= 0)
-            var nextGeneration = _generations[index] + 1;
+            // Инкрементируем поколение и помечаем слот неактивным отрицательным значением,
+            // чтобы GetEntity возвращал Null до повторной выдачи слота.
+            var currentGeneration = _generations[index];
+            if (currentGeneration < 0)
+            {
+                currentGeneration = -currentGeneration;
+            }
+            var nextGeneration = currentGeneration + 1;
             if (nextGeneration <= 0)
             {
                 nextGeneration = 1;
             }
-            _generations[index] = nextGeneration;
+            _generations[index] = -nextGeneration;
 
             // Возвращаем слот в пул свободных индексов
             if (_countRemovedEntity >= _removedEntities.Length)
@@ -293,6 +318,10 @@ namespace Lotus.Core
             _currentIdEntity = 1;
         }
 
+        /// <summary>
+        /// Увеличить количество компонентов для сущности.
+        /// </summary>
+        /// <param name="entityIndex">Индекс слота сущности.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void IncrementComponentCount(int entityIndex)
         {
@@ -302,6 +331,10 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Уменьшить количество компонентов для сущности.
+        /// </summary>
+        /// <param name="entityIndex">Индекс слота сущности.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void DecrementComponentCount(int entityIndex)
         {
@@ -313,6 +346,13 @@ namespace Lotus.Core
         #endregion
 
         #region Component methods
+        /// <summary>
+        /// Получить или создать пул компонентов для указанного типа.
+        /// </summary>
+        /// <typeparam name="TComponent">Тип компонента.</typeparam>
+        /// <param name="writer">Опциональный пользовательский сериализатор (для структур со ссылочными полями).</param>
+        /// <param name="reader">Опциональный пользовательский десериализатор (для структур со ссылочными полями).</param>
+        /// <returns>Пул компонентов.</returns>
         private CEcsComponentData<TComponent> GetOrCreatePoolInternal<TComponent>(
             EcsComponentWriter<TComponent>? writer = null,
             EcsComponentReader<TComponent>? reader = null) where TComponent : struct
@@ -320,7 +360,12 @@ namespace Lotus.Core
             var componentType = typeof(TComponent);
             if (_componentsData.TryGetValue(componentType, out var existing))
             {
-                return (CEcsComponentData<TComponent>)existing;
+                var existingPool = (CEcsComponentData<TComponent>)existing;
+                if (writer != null && reader != null)
+                {
+                    existingPool.SetSerializer(writer, reader);
+                }
+                return existingPool;
             }
 
             var pool = new CEcsComponentData<TComponent>(_configs)
@@ -499,6 +544,10 @@ namespace Lotus.Core
             return GetOrCreatePoolInternal<TComponent>();
         }
 
+        /// <summary>
+        /// Убедиться, что сущность жива.
+        /// </summary>
+        /// <param name="entity">Дескриптор сущности.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void EnsureEntityAlive(TEcsEntity entity)
         {
@@ -684,18 +733,18 @@ namespace Lotus.Core
                 if (!_componentFactories.TryGetValue(typeKey, out var factory))
                 {
                     throw new InvalidOperationException(
-                        $"Unknown component type key '{typeKey}' in snapshot. Register it via world.RegisterComponent<T>("{ typeKey }") before loading.");
-        }
+                        $"Unknown component type key '{typeKey}' in snapshot. Register it via world.RegisterComponent<T>(\"{typeKey}\") before loading.");
+                }
 
-        var pool = factory(this);
-        pool.Deserialize(reader);
+                var pool = factory(this);
+                pool.Deserialize(reader);
             }
 
             // Пересобираем все фильтры мира под загруженные данные
-            for (var i = 0; i<_filterComponents.Count; i++)
+            for (var i = 0; i < _filterComponents.Count; i++)
             {
                 _filterComponents[i].UpdateFilter();
-}
+            }
         }
 
         /// <summary>
@@ -703,12 +752,12 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="data">Массив байтов снимка мира.</param>
         public void LoadSnapshotFromBytes(byte[] data)
-{
-    ArgumentNullException.ThrowIfNull(data);
-    using var stream = new MemoryStream(data, writable: false);
-    using var reader = new BinaryReader(stream);
-    LoadSnapshot(reader);
-}
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            using var stream = new MemoryStream(data, writable: false);
+            using var reader = new BinaryReader(stream);
+            LoadSnapshot(reader);
+        }
         #endregion
     }
     /**@}*/

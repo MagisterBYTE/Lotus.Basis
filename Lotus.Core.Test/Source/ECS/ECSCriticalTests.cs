@@ -16,7 +16,7 @@ namespace Lotus.Core.ECS
         }
 
         /// <summary>
-        /// Тест GetEntity - возвращает dummy entity для несуществующего id.
+        /// Тест GetEntity - возвращает Null для несуществующего индекса.
         /// </summary>
         [Fact]
         public void GetEntity_WithNonExistentId_ReturnsDummyEntity()
@@ -24,25 +24,24 @@ namespace Lotus.Core.ECS
             var world = new CEcsWorld();
             var entity = world.NewEntity();
 
-            var nonExistentId = entity.Id + 1000;
-            Assert.Throws<IndexOutOfRangeException>(() =>
-            {
-                ref var result = ref world.GetEntity(nonExistentId);
-            });
+            var nonExistentId = entity.Index + 1000;
+            var result = world.GetEntity(nonExistentId);
+
+            Assert.True(result.IsNull);
         }
 
         /// <summary>
-        /// Тест GetEntity - возвращает правильную сущность для существующего id.
+        /// Тест GetEntity - возвращает правильную сущность для существующего индекса.
         /// </summary>
         [Fact]
         public void GetEntity_WithExistentId_ReturnsCorrectEntity()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            ref var result = ref world.GetEntity(entity.Id);
+            var result = world.GetEntity(entity.Index);
 
-            Assert.Equal(entity.Id, result.Id);
+            Assert.Equal(entity, result);
         }
 
         /// <summary>
@@ -52,23 +51,20 @@ namespace Lotus.Core.ECS
         public void RemoveEntity_RemovesEntityAndUpdatesIndices()
         {
             var world = new CEcsWorld();
-            ref var entity1 = ref world.NewEntity();
-            ref var entity2 = ref world.NewEntity();
-            ref var entity3 = ref world.NewEntity();
-
-            var id1 = entity1.Id;
-            var id2 = entity2.Id;
-            var id3 = entity3.Id;
+            var entity1 = world.NewEntity();
+            var entity2 = world.NewEntity();
+            var entity3 = world.NewEntity();
 
             Assert.Equal(3, world.CountEntity);
-            Assert.True(world.ContainsEntity(id2));
+            Assert.True(world.IsAlive(entity2));
 
-            world.RemoveEntity(id2);
+            world.RemoveEntity(entity2);
 
             Assert.Equal(2, world.CountEntity);
-            Assert.False(world.ContainsEntity(id2));
-            Assert.True(world.ContainsEntity(id1));
-            Assert.True(world.ContainsEntity(id3));
+            Assert.False(world.IsAlive(entity2));
+            Assert.True(world.GetEntity(entity2.Index).IsNull);
+            Assert.True(world.IsAlive(entity1));
+            Assert.True(world.IsAlive(entity3));
         }
 
         /// <summary>
@@ -78,16 +74,15 @@ namespace Lotus.Core.ECS
         public void AddComponent_WithExistingComponent_ThrowsException()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            world.AddComponent<TTestComponent>(entity.Id);
-            ref var component = ref world.GetComponent<TTestComponent>(entity.Id);
+            world.AddComponent<TTestComponent>(entity);
+            ref var component = ref world.GetComponent<TTestComponent>(entity);
             component.Value = 100;
-            var entityId = entity.Id;
 
-            Assert.Throws<Exception>(() =>
+            Assert.Throws<InvalidOperationException>(() =>
             {
-                world.AddComponent<TTestComponent>(entityId);
+                world.AddComponent<TTestComponent>(entity);
             });
         }
 
@@ -98,12 +93,11 @@ namespace Lotus.Core.ECS
         public void GetComponent_WithNonExistentComponent_ThrowsException()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
-            var entityId = entity.Id;
+            var entity = world.NewEntity();
 
-            Assert.Throws<Exception>(() =>
+            Assert.Throws<InvalidOperationException>(() =>
             {
-                ref var component = ref world.GetComponent<TTestComponent>(entityId);
+                world.GetComponent<TTestComponent>(entity);
             });
         }
 
@@ -114,12 +108,12 @@ namespace Lotus.Core.ECS
         public void GetOrAddComponent_WithExistingComponent_ReturnsExisting()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            ref var component1 = ref world.GetOrAddComponent<TTestComponent>(entity.Id);
+            ref var component1 = ref world.GetOrAddComponent<TTestComponent>(entity);
             component1.Value = 100;
 
-            ref var component2 = ref world.GetOrAddComponent<TTestComponent>(entity.Id);
+            ref var component2 = ref world.GetOrAddComponent<TTestComponent>(entity);
 
             Assert.Equal(100, component2.Value);
             Assert.Equal(1, world.GetComponentData<TTestComponent>()!.Count);
@@ -132,13 +126,13 @@ namespace Lotus.Core.ECS
         public void GetOrAddComponent_WithNonExistentComponent_CreatesNew()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            ref var component = ref world.GetOrAddComponent<TTestComponent>(entity.Id);
+            ref var component = ref world.GetOrAddComponent<TTestComponent>(entity);
             component.Value = 200;
 
             Assert.Equal(200, component.Value);
-            Assert.True(world.HasComponent<TTestComponent>(entity.Id));
+            Assert.True(world.HasComponent<TTestComponent>(entity));
         }
 
         /// <summary>
@@ -148,15 +142,15 @@ namespace Lotus.Core.ECS
         public void RemoveComponent_RemovesComponentAndUpdatesCount()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            world.AddComponent<TTestComponent>(entity.Id);
-            Assert.True(world.HasComponent<TTestComponent>(entity.Id));
-            Assert.Equal(1, entity.ComponentCount);
+            world.AddComponent<TTestComponent>(entity);
+            Assert.True(world.HasComponent<TTestComponent>(entity));
+            Assert.Equal(1, world.GetComponentCount(entity));
 
-            world.RemoveComponent<TTestComponent>(entity.Id);
-            Assert.False(world.HasComponent<TTestComponent>(entity.Id));
-            Assert.Equal(0, entity.ComponentCount);
+            world.RemoveComponent<TTestComponent>(entity);
+            Assert.False(world.HasComponent<TTestComponent>(entity));
+            Assert.Equal(0, world.GetComponentCount(entity));
         }
 
         /// <summary>
@@ -166,25 +160,25 @@ namespace Lotus.Core.ECS
         public void RemoveEntity_WithComponents_HandlesCorrectly()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            world.AddComponent<TTestComponent>(entity.Id);
-            Assert.True(world.HasComponent<TTestComponent>(entity.Id));
+            world.AddComponent<TTestComponent>(entity);
+            Assert.True(world.HasComponent<TTestComponent>(entity));
 
-            world.RemoveEntity(entity.Id);
-            Assert.False(world.ContainsEntity(entity.Id));
+            world.RemoveEntity(entity);
+            Assert.False(world.IsAlive(entity));
         }
 
         /// <summary>
-        /// Тест ContainsEntity - корректно проверяет существование сущности.
+        /// Тест IsAlive - корректно проверяет существование сущности.
         /// </summary>
         [Fact]
         public void ContainsEntity_ChecksExistenceCorrectly()
         {
             var world = new CEcsWorld();
-            ref var entity = ref world.NewEntity();
+            var entity = world.NewEntity();
 
-            Assert.True(world.ContainsEntity(entity.Id));
+            Assert.True(world.IsAlive(entity));
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Lotus.Core;
 using Xunit;
+using ThreadingTask = System.Threading.Tasks.Task;
 
 namespace Lotus.Core.Formatters
 {
@@ -45,7 +46,7 @@ namespace Lotus.Core.Formatters
         }
 
         [Fact]
-        public async Task ToNormalizedString_Float_IsThreadSafeUnderParallelLoad()
+        public async ThreadingTask ToNormalizedString_Float_IsThreadSafeUnderParallelLoad()
         {
             await Parallel.ForEachAsync(System.Linq.Enumerable.Range(0, 1000), (i, _) =>
             {

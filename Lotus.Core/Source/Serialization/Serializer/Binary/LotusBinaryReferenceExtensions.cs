@@ -108,7 +108,7 @@ namespace Lotus.Core.Serialization
                     if (existingObj is not T typedExisting)
                     {
                         throw new InvalidCastException(
-                            $"Объект с ID={refId} имеет тип {existingObj.GetType().Name}, ожидался {typeof(T).Name}.");
+                            $"Объект с ID={refId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(T).Name}.");
                     }
 
                     return typedExisting;
@@ -124,7 +124,7 @@ namespace Lotus.Core.Serialization
                         if (existingObj is not T typedExisting)
                         {
                             throw new InvalidCastException(
-                                $"Объект с ID={objId} имеет тип {existingObj.GetType().Name}, ожидался {typeof(T).Name}.");
+                                $"Объект с ID={objId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(T).Name}.");
                         }
 
                         instance = typedExisting;

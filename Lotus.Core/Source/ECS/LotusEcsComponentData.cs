@@ -259,7 +259,7 @@ namespace Lotus.Core
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Span<TComponent> GetComponentsSpan()
         {
-            return _components.GetItemsSpan();
+            return _components.AsSpan();
         }
 
         /// <summary>
@@ -291,7 +291,7 @@ namespace Lotus.Core
             writer.Write(MemoryMarshal.AsBytes(entityIndices));
 
             // 2. Записываем компоненты
-            var items = _components.GetItemsSpan();
+            var items = _components.AsSpan();
             if (_customWriter != null)
             {
                 for (var i = 0; i < count; i++)

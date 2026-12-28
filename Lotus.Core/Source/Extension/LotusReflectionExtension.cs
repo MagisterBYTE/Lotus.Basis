@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -8,15 +9,15 @@ using System.Reflection;
 namespace Lotus.Core
 {
     /** \addtogroup CoreExtension
-	*@{*/
+    *@{*/
     /// <summary>
-    /// Статический класс реализующий методы расширений для типа <see cref="Type"/>.
+    /// Статический класс, реализующий методы расширений для типа <see cref="Type"/>.
     /// </summary>
     public static class XReflectionTypeExtension
     {
         #region Const
         //
-        // ИМЯ ТИПОВ ШАБЛОННЫХ КОНТЙНЕРОВ
+        // ИМЕНА ТИПОВ ШАБЛОННЫХ КОНТЕЙНЕРОВ
         //
         /// <summary>
         /// Интерфейс <see cref="ICollection{T}"/>.
@@ -26,7 +27,7 @@ namespace Lotus.Core
         /// <summary>
         /// Интерфейс <see cref="IList{T}"/>.
         /// </summary>
-        public const string ILIST1 = "List`1";
+        public const string ILIST1 = "IList`1";
 
         /// <summary>
         /// Класс <see cref="Collection{T}"/>.
@@ -49,7 +50,22 @@ namespace Lotus.Core
         public const string OBSERVABLE_COLLECTION1 = "ObservableCollection`1";
 
         /// <summary>
-        /// Список имен шаблонных коллекций.
+        /// Интерфейс <see cref="IDictionary{TKey, TValue}"/>.
+        /// </summary>
+        public const string IDICTIONARY2 = "IDictionary`2";
+
+        /// <summary>
+        /// Интерфейс <see cref="IReadOnlyDictionary{TKey, TValue}"/>.
+        /// </summary>
+        public const string IREADONLY_DICTIONARY2 = "IReadOnlyDictionary`2";
+
+        /// <summary>
+        /// Класс <see cref="Dictionary{TKey, TValue}"/>.
+        /// </summary>
+        public const string DICTIONARY2 = "Dictionary`2";
+
+        /// <summary>
+        /// Список имён шаблонных коллекций.
         /// </summary>
         public static readonly string[] COLLECTION_TEMPLATE_NAMES =
         [
@@ -62,137 +78,172 @@ namespace Lotus.Core
         ];
 
         /// <summary>
+        /// Список имён шаблонных словарей.
+        /// </summary>
+        public static readonly string[] DICTIONARY_TEMPLATE_NAMES =
+        [
+            IDICTIONARY2,
+            IREADONLY_DICTIONARY2,
+            DICTIONARY2
+        ];
+
+        /// <summary>
         /// Префикс имени для модулей и сборок платформы Lotus.
         /// </summary>
         public const string LOTUS_PREFIX_NAME = "Lotus";
 
 #if UNITY_2017_1_OR_NEWER
-		/// <summary>
-		/// Префикс имени для модулей и сборок Unity.
-		/// </summary>
-		public const string UNITY_PREFIX = "UnityEngine";
+        /// <summary>
+        /// Префикс имени для модулей и сборок Unity.
+        /// </summary>
+        public const string UNITY_PREFIX = "UnityEngine";
 #endif
         #endregion
 
         #region Type characteristics methods
         /// <summary>
-        /// Проверка на примитивный тип.
+        /// Проверка на примитивный тип (включая <see cref="Enum"/>, <see cref="string"/>, <see cref="Guid"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/>, <see cref="TimeSpan"/>, <see cref="decimal"/>).
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsPrimitiveType(this Type @this)
+        public static bool IsPrimitiveType(this Type type)
         {
-            return @this.IsPrimitive 
-                || @this.IsEnum 
-                || @this == typeof(string) 
-                || @this == typeof(Guid)
-                || @this == typeof(DateTime);
+            ArgumentNullException.ThrowIfNull(type);
+
+            return type.IsPrimitive
+                || type.IsEnum
+                || type == typeof(string)
+                || type == typeof(decimal)
+                || type == typeof(Guid)
+                || type == typeof(DateTime)
+                || type == typeof(DateTimeOffset)
+                || type == typeof(TimeSpan);
         }
 
         /// <summary>
-        /// Проверка на примитивный тип или на Nullable примитивный тип.
+        /// Проверка на примитивный тип или на <see cref="Nullable{T}"/> от примитивного типа.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsPrimitiveOrNullableType(this Type @this)
+        public static bool IsPrimitiveOrNullableType(this Type type)
         {
-            if (@this.IsPrimitiveType())
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsPrimitiveType())
             {
                 return true;
             }
 
-            var underlyingType = Nullable.GetUnderlyingType(@this);
-
-            if (underlyingType == null) return false;
-
-            return underlyingType.IsPrimitiveType();
+            var underlyingType = Nullable.GetUnderlyingType(type);
+            return underlyingType != null && underlyingType.IsPrimitiveType();
         }
 
         /// <summary>
-        /// Проверка на числовой тип.
+        /// Проверка на числовой тип (целочисленные и с плавающей точкой, исключая <see cref="bool"/> и <see cref="char"/>).
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
+        /// <param name="includeNullable">Учитывать ли <see cref="Nullable{T}"/> числовые типы.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsNumericType(this Type @this)
+        public static bool IsNumericType(this Type type, bool includeNullable = false)
         {
-            switch (Type.GetTypeCode(@this))
+            ArgumentNullException.ThrowIfNull(type);
+
+            var targetType = includeNullable
+                ? Nullable.GetUnderlyingType(type) ?? type
+                : type;
+
+            if (targetType.IsEnum)
             {
-                case TypeCode.Byte:
-                case TypeCode.SByte:
-                case TypeCode.UInt16:
-                case TypeCode.UInt32:
-                case TypeCode.UInt64:
-                case TypeCode.Int16:
-                case TypeCode.Int32:
-                case TypeCode.Int64:
-                case TypeCode.Decimal:
-                case TypeCode.Double:
-                case TypeCode.Single:
-                case TypeCode.Boolean:
-                    return true;
-                default:
-                    return false;
+                return false;
             }
+
+            return Type.GetTypeCode(targetType) switch
+            {
+                TypeCode.Byte or
+                TypeCode.SByte or
+                TypeCode.UInt16 or
+                TypeCode.UInt32 or
+                TypeCode.UInt64 or
+                TypeCode.Int16 or
+                TypeCode.Int32 or
+                TypeCode.Int64 or
+                TypeCode.Decimal or
+                TypeCode.Double or
+                TypeCode.Single => true,
+                _ => false
+            };
         }
 
         /// <summary>
-        /// Проверка на тип структуры.
+        /// Проверка на тип пользовательской структуры.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsStructType(this Type @this)
+        public static bool IsStructType(this Type type)
         {
-            return @this.IsValueType && !IsPrimitiveType(@this) && !@this.IsGenericType;
+            ArgumentNullException.ThrowIfNull(type);
+
+            return type.IsValueType && !type.IsPrimitiveType() && !type.IsGenericType;
         }
 
         /// <summary>
-        /// Проверка на статический тип класса.
+        /// Проверка на статический класс.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsStaticType(this Type @this)
+        public static bool IsStaticType(this Type type)
         {
-            return @this.IsClass && @this.IsAbstract && @this.IsSealed;
+            ArgumentNullException.ThrowIfNull(type);
+
+            return type.IsClass && type.IsAbstract && type.IsSealed;
         }
 
         /// <summary>
-        /// Проверка на тип класса.
+        /// Проверка на обычный ссылочный тип класса (исключая массивы, открытые/закрытые generic-типы и <see cref="object"/>).
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsClassType(this Type @this)
+        public static bool IsClassType(this Type type)
         {
+            ArgumentNullException.ThrowIfNull(type);
+
 #if UNITY_2017_1_OR_NEWER
-			return @this.IsClass && !@this.IsArray && !@this.IsGenericType &&
-				   @this.Name != nameof(UnityEngine.Object) && !@this.IsSubclassOf(typeof(UnityEngine.Object));
+            return type.IsClass && !type.IsArray && !type.IsGenericType &&
+                   type != typeof(object) && type != typeof(UnityEngine.Object) &&
+                   !type.IsSubclassOf(typeof(UnityEngine.Object));
 #else
-            return @this.IsClass && !@this.IsArray && !@this.IsGenericType && @this.Name != nameof(System.Object);
+            return type.IsClass && !type.IsArray && !type.IsGenericType && type != typeof(object);
 #endif
         }
 
         /// <summary>
         /// Проверка на принадлежность типа к платформе Lotus.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsLotusPlatformType(this Type @this)
+        public static bool IsLotusPlatformType(this Type type)
         {
-            return @this.FullName!.Contains(LOTUS_PREFIX_NAME);
+            ArgumentNullException.ThrowIfNull(type);
+
+            var fullName = type.FullName ?? type.Namespace;
+            return fullName != null && fullName.Contains(LOTUS_PREFIX_NAME, StringComparison.Ordinal);
         }
 
         /// <summary>
-        /// Проверка типа на поддержу интерфейса.
+        /// Проверка типа на поддержку указанного интерфейса.
         /// </summary>
         /// <typeparam name="TInterface">Тип интерфейса.</typeparam>
-        /// <param name="this">Тип.</param>
-        /// <returns>Статус поддержи интерфейса.</returns>
-        public static bool IsSupportInterface<TInterface>(this Type @this) where TInterface : class
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус поддержки интерфейса.</returns>
+        public static bool IsSupportInterface<TInterface>(this Type type) where TInterface : class
         {
-            return typeof(TInterface).IsAssignableFrom(@this);
+            ArgumentNullException.ThrowIfNull(type);
+
+            return typeof(TInterface).IsAssignableFrom(type);
         }
 
         /// <summary>
-        /// Проверка на классический обобщенный тип коллекции.
+        /// Проверка на классический обобщённый тип коллекции.
         /// </summary>
         /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
@@ -200,304 +251,169 @@ namespace Lotus.Core
         {
             return type.IsGenericType && COLLECTION_TEMPLATE_NAMES.Contains(type.Name);
         }
+
+        /// <summary>
+        /// Поиск первого типа в цепочке наследования (не глубже <paramref name="maxDepth"/> уровней),
+        /// удовлетворяющего предикату.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <param name="predicate">Предикат.</param>
+        /// <param name="maxDepth">Максимальная глубина поиска.</param>
+        /// <returns>Тип или <see langword="null"/>.</returns>
+        private static Type? FindInHierarchy(Type type, Func<Type, bool> predicate, int maxDepth = 4)
+        {
+            var depth = 0;
+            for (var current = type; current != null && depth < maxDepth; current = current.BaseType, depth++)
+            {
+                if (predicate(current))
+                {
+                    return current;
+                }
+            }
+
+            return null;
+        }
         #endregion
 
         #region Type collection methods
         /// <summary>
-        /// Проверка на тип коллекции.
+        /// Проверка на тип коллекции (<see cref="ICollection{T}"/> или <see cref="Collection{T}"/>) не глубже 4 уровней наследования.
         /// </summary>
-        /// <remarks>
-        /// Под типом коллекции понимается коллекция производная от <see cref="ICollection{T}"/> или 
-        /// <see cref="Collection{T}"/>, не более 4 уровня
-        /// </remarks>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsCollectionType(this Type @this)
+        public static bool IsCollectionType(this Type type)
         {
-            var status = @this.IsGenericType && (@this.Name == ICOLLECTION1 || @this.Name == COLLECTION1);
-            if (status == false)
-            {
-                // Пробуем проверить базовый тип
-                var baseType = @this.BaseType;
-                if (baseType != null)
-                {
-                    status = baseType.IsGenericType && (baseType.Name == ICOLLECTION1 || baseType.Name == COLLECTION1);
-                }
+            ArgumentNullException.ThrowIfNull(type);
 
-                // И еще последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && (baseType.Name == ICOLLECTION1 || baseType.Name == COLLECTION1);
-                    }
-                }
-
-                // И еще один последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && (baseType.Name == ICOLLECTION1 || baseType.Name == COLLECTION1);
-                    }
-                }
-
-            }
-            return status;
+            return FindInHierarchy(type, static t =>
+                t.IsGenericType && (t.Name == ICOLLECTION1 || t.Name == COLLECTION1)) != null;
         }
 
         /// <summary>
-        /// Проверка на тип списка.
+        /// Проверка на тип списка (<see cref="IList{T}"/> или <see cref="List{T}"/>) не глубже 4 уровней наследования.
         /// </summary>
-        /// <remarks>
-        /// Под типом списка понимается список производный от <see cref="IList{T}"/> или <see cref="List{T}"/>, 
-        /// не более 4 уровня
-        /// </remarks>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsListType(this Type @this)
+        public static bool IsListType(this Type type)
         {
-            var status = @this.IsGenericType && (@this.Name == ILIST1 || @this.Name == LIST1);
-            if (status == false)
-            {
-                // Пробуем проверить базовый тип
-                var baseType = @this.BaseType;
-                if (baseType != null)
-                {
-                    status = baseType.IsGenericType && (baseType.Name == ILIST1 || baseType.Name == LIST1);
-                }
+            ArgumentNullException.ThrowIfNull(type);
 
-                // И еще последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && (baseType.Name == ILIST1 || baseType.Name == LIST1);
-                    }
-                }
-
-                // И еще один последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && (baseType.Name == ILIST1 || baseType.Name == LIST1);
-                    }
-                }
-
-            }
-            return status;
+            return FindInHierarchy(type, static t =>
+                t.IsGenericType && (t.Name == ILIST1 || t.Name == LIST1)) != null;
         }
 
         /// <summary>
-        /// Проверка на тип списка.
+        /// Проверка на тип списка <see cref="ListArray{T}"/> не глубже 4 уровней наследования.
         /// </summary>
-        /// <remarks>
-        /// Под типом списка понимается список производный от <see cref="ListArray{T}"/>, не более 4 уровня.
-        /// </remarks>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsListLotusType(this Type @this)
+        public static bool IsListLotusType(this Type type)
         {
-            var status = @this.IsGenericType && @this.Name == LIST_ARRAY1;
-            if (status == false)
-            {
-                // Пробуем проверить базовый тип
-                var baseType = @this.BaseType;
-                if (baseType != null)
-                {
-                    status = baseType.IsGenericType && baseType.Name == LIST_ARRAY1;
-                }
+            ArgumentNullException.ThrowIfNull(type);
 
-                // И еще последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && baseType.Name == LIST_ARRAY1;
-                    }
-                }
-
-                // И еще один последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && baseType.Name == LIST_ARRAY1;
-                    }
-                }
-
-            }
-            return status;
+            return FindInHierarchy(type, static t =>
+                t.IsGenericType && t.Name == LIST_ARRAY1) != null;
         }
 
         /// <summary>
-        /// Проверка на специальный тип наблюдаемой коллекции <see cref="ObservableCollection{T}"/>, не более 4 уровня.
+        /// Проверка на специальный тип наблюдаемой коллекции <see cref="ObservableCollection{T}"/> не глубже 4 уровней наследования.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsObservableCollectionType(this Type @this)
+        public static bool IsObservableCollectionType(this Type type)
         {
-            var status = @this.IsGenericType && @this.Name == OBSERVABLE_COLLECTION1;
-            if (status == false)
-            {
-                // Пробуем проверить базовый тип
-                var baseType = @this.BaseType;
-                if (baseType != null)
-                {
-                    status = baseType.IsGenericType && baseType.Name == OBSERVABLE_COLLECTION1;
-                }
+            ArgumentNullException.ThrowIfNull(type);
 
-                // И еще последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && baseType.Name == OBSERVABLE_COLLECTION1;
-                    }
-                }
-
-                // И еще один последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = baseType.IsGenericType && baseType.Name == OBSERVABLE_COLLECTION1;
-                    }
-                }
-
-            }
-            return status;
+            return FindInHierarchy(type, static t =>
+                t.IsGenericType && t.Name == OBSERVABLE_COLLECTION1) != null;
         }
 
         /// <summary>
-        /// Проверка на классический тип коллекции не более 4 уровня.
+        /// Проверка на классический тип коллекции не глубже 4 уровней наследования.
         /// </summary>
-        /// <remarks>
-        /// Под классическим типом коллекции понимается массив и коллекции производны от:
-        /// 1 - <see cref="ICollection{T}"/>,
-        /// 2 - <see cref="IList{T}"/>,
-        /// 3 - <see cref="Collection{T}"/>,
-        /// 4 - <see cref="List{T}"/>
-        /// 5 - <see cref="ListArray{T}"/> 
-        /// 6 - <see cref="ObservableCollection{T}"/> 
-        /// </remarks>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsClassicCollectionType(this Type @this)
+        public static bool IsClassicCollectionType(this Type type)
         {
-            var status = @this.IsArray || IsGenericCollectionType(@this);
-            if (status == false)
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsArray)
             {
-                // Пробуем проверить базовый тип
-                var baseType = @this.BaseType;
-                if (baseType != null)
-                {
-                    status = IsGenericCollectionType(baseType);
-                }
-
-                // И еще последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = IsGenericCollectionType(baseType);
-                    }
-                }
-
-                // И еще один последний уровень
-                if (status == false && baseType != null)
-                {
-                    baseType = @this.BaseType!.BaseType!.BaseType;
-                    if (baseType != null)
-                    {
-                        status = IsGenericCollectionType(baseType);
-                    }
-                }
-
+                return true;
             }
-            return status;
+
+            return FindInHierarchy(type, IsGenericCollectionType) != null;
         }
 
         /// <summary>
-        /// Проверка на тип словаря.
+        /// Проверка на тип словаря (<see cref="IDictionary{TKey, TValue}"/>, <see cref="IReadOnlyDictionary{TKey, TValue}"/>,
+        /// <see cref="Dictionary{TKey, TValue}"/> или <see cref="IDictionary"/>).
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <returns>Статус проверки.</returns>
-        public static bool IsDictionaryType(this Type @this)
+        public static bool IsDictionaryType(this Type type)
         {
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsGenericType && DICTIONARY_TEMPLATE_NAMES.Contains(type.Name))
+            {
+                return true;
+            }
+
+            if (typeof(IDictionary).IsAssignableFrom(type))
+            {
+                return true;
+            }
+
+            var interfaces = type.GetInterfaces();
+            for (var i = 0; i < interfaces.Length; i++)
+            {
+                var iface = interfaces[i];
+                if (iface.IsGenericType)
+                {
+                    var genDef = iface.GetGenericTypeDefinition();
+                    if (genDef == typeof(IDictionary<,>) || genDef == typeof(IReadOnlyDictionary<,>))
+                    {
+                        return true;
+                    }
+                }
+            }
+
             return false;
         }
 
         /// <summary>
-        /// Получение типа элемента классической коллекции не более 4 уровня.
+        /// Получение типов ключа и значения словаря, если тип реализует <see cref="IDictionary{TKey, TValue}"/> или <see cref="IReadOnlyDictionary{TKey, TValue}"/>.
         /// </summary>
-        /// <remarks>
-        /// Под классическим типом коллекции понимается массив и коллекции производны от:
-        /// 1 - <see cref="ICollection{T}"/>,
-        /// 2 - <see cref="IList{T}"/>,
-        /// 3 - <see cref="Collection{T}"/>,
-        /// 4 - <see cref="List{T}"/>
-        /// 5 - <see cref="ListArray{T}"/> 
-        /// 6 - <see cref="ObservableCollection{T}"/> 
-        /// </remarks>
-        /// <param name="this">Тип.</param>
-        /// <returns>Тип элемента коллекции или null.</returns>
-        public static Type? GetClassicCollectionItemType(this Type @this)
+        /// <param name="type">Тип словаря.</param>
+        /// <returns>Кортеж <c>(KeyType, ValueType)</c> или <see langword="null"/>, если тип не является обобщённым словарём.</returns>
+        public static (Type KeyType, Type ValueType)? GetDictionaryTypes(this Type type)
         {
-            if (@this.IsArray)
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsGenericType)
             {
-                return @this.GetElementType();
-            }
-            else
-            {
-                if (IsGenericCollectionType(@this))
+                var genDef = type.GetGenericTypeDefinition();
+                if (genDef == typeof(IDictionary<,>) ||
+                    genDef == typeof(IReadOnlyDictionary<,>) ||
+                    genDef == typeof(Dictionary<,>))
                 {
-                    return @this.GetGenericArguments()[0];
+                    var args = type.GetGenericArguments();
+                    return (args[0], args[1]);
                 }
-                else
+            }
+
+            var interfaces = type.GetInterfaces();
+            for (var i = 0; i < interfaces.Length; i++)
+            {
+                var iface = interfaces[i];
+                if (iface.IsGenericType)
                 {
-                    // Пробуем проверить базовый тип
-                    var baseType = @this.BaseType;
-                    if (baseType != null)
+                    var genDef = iface.GetGenericTypeDefinition();
+                    if (genDef == typeof(IDictionary<,>) || genDef == typeof(IReadOnlyDictionary<,>))
                     {
-                        if (IsGenericCollectionType(baseType))
-                        {
-                            return baseType.GetGenericArguments()[0];
-                        }
-                        else
-                        {
-                            // И еще один уровень
-                            baseType = @this.BaseType!.BaseType;
-                            if (baseType != null)
-                            {
-                                if (IsGenericCollectionType(baseType))
-                                {
-                                    return baseType.GetGenericArguments()[0];
-                                }
-                                else
-                                {
-                                    // И еще один последний уровень
-                                    baseType = @this.BaseType!.BaseType!.BaseType;
-                                    if (baseType != null)
-                                    {
-                                        if (IsGenericCollectionType(baseType))
-                                        {
-                                            return baseType.GetGenericArguments()[0];
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        var args = iface.GetGenericArguments();
+                        return (args[0], args[1]);
                     }
                 }
             }
@@ -506,135 +422,136 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Получение типа элемента классической коллекции не более 2 уровня или возврат текущего типа.
+        /// Получение типа элемента классической коллекции не глубже 4 уровней наследования.
         /// </summary>
-        /// <remarks>
-        /// Под классическим типом коллекции понимается массив и коллекции производны от:
-        /// 1 - <see cref="ICollection{T}"/>,
-        /// 2 - <see cref="IList{T}"/>,
-        /// 3 - <see cref="Collection{T}"/>,
-        /// 4 - <see cref="List{T}"/>
-        /// 5 - <see cref="ListArray{T}"/> 
-        /// 6 - <see cref="ObservableCollection{T}"/> 
-        /// </remarks>
-        /// <param name="this">Тип.</param>
-        /// <returns>Тип элемента коллекции или возврат текущего типа.</returns>
-        public static Type? GetClassicCollectionItemTypeOrThisType(this Type @this)
+        /// <param name="type">Тип.</param>
+        /// <returns>Тип элемента коллекции или <see langword="null"/>.</returns>
+        public static Type? GetClassicCollectionItemType(this Type type)
         {
-            if (@this.IsArray)
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsArray)
             {
-                return @this.GetElementType();
-            }
-            else
-            {
-                if (IsGenericCollectionType(@this))
-                {
-                    return @this.GetGenericArguments()[0];
-                }
-                else
-                {
-                    // Пробуем проверить базовый тип
-                    var baseType = @this.BaseType;
-                    if (baseType != null)
-                    {
-                        if (IsGenericCollectionType(baseType))
-                        {
-                            return baseType.GetGenericArguments()[0];
-                        }
-                    }
-                }
+                return type.GetElementType();
             }
 
-            return @this;
+            var matched = FindInHierarchy(type, IsGenericCollectionType, maxDepth: 4);
+            return matched?.GetGenericArguments()[0];
+        }
+
+        /// <summary>
+        /// Получение типа элемента классической коллекции не глубже 2 уровней наследования или возврат текущего типа.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Тип элемента коллекции или исходный тип.</returns>
+        public static Type GetClassicCollectionItemTypeOrThisType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+
+            if (type.IsArray)
+            {
+                return type.GetElementType() ?? type;
+            }
+
+            var matched = FindInHierarchy(type, IsGenericCollectionType, maxDepth: 2);
+            return matched != null ? matched.GetGenericArguments()[0] : type;
         }
         #endregion
 
         #region Unity methods
 #if UNITY_2017_1_OR_NEWER
-		/// <summary>
-		/// Проверка на принадлежность типа к модулю Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус проверки.</returns>
-		public static bool IsUnityModule(this Type @this)
-		{
-			return (@this.FullName.Contains(UNITY_PREFIX));
-		}
+        /// <summary>
+        /// Проверка на принадлежность типа к модулю Unity.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool IsUnityModule(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
 
-		/// <summary>
-		/// Проверка на тип структуры Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус проверки.</returns>
-		public static bool IsUnityStructType(this Type @this)
-		{
-			if (@this.FullName.Contains(UNITY_PREFIX))
-			{
-				return (@this.IsValueType && !@this.IsPrimitive && !@this.IsEnum && !@this.IsGenericType);
-			}
-			return (false);
-		}
+            var fullName = type.FullName ?? type.Namespace;
+            return fullName != null && fullName.Contains(UNITY_PREFIX, StringComparison.Ordinal);
+        }
 
-		/// <summary>
-		/// Проверка на тип класса Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус проверки.</returns>
-		public static bool IsUnityClassType(this Type @this)
-		{
-			if (@this.FullName.Contains(UNITY_PREFIX))
-			{
-				return @this.IsClass && !@this.IsArray && !@this.IsGenericType &&
-					@this.Name != nameof(UnityEngine.Object) && !@this.IsSubclassOf(typeof(UnityEngine.Object));
-			}
-			return (false);
-		}
+        /// <summary>
+        /// Проверка на тип структуры Unity.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool IsUnityStructType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
 
-		/// <summary>
-		/// Проверка на базовый тип Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус проверки.</returns>
-		public static bool IsUnityObjectType(this Type @this)
-		{
-			return @this.IsSubclassOf(typeof(UnityEngine.Object));
-		}
+            if (type.IsUnityModule())
+            {
+                return type.IsValueType && !type.IsPrimitive && !type.IsEnum && !type.IsGenericType;
+            }
+            return false;
+        }
 
-		/// <summary>
-		/// Проверка на принадлежность типа к типу игрового объекта Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус принадлежности.</returns>
-		public static bool IsUnityGameObjectType(this Type @this)
-		{
-			return (@this == typeof(UnityEngine.GameObject));
-		}
+        /// <summary>
+        /// Проверка на тип класса Unity (не наследующегося от <see cref="UnityEngine.Object"/>).
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool IsUnityClassType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
 
-		/// <summary>
-		/// Проверка на принадлежность типа к типу компонента Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус принадлежности.</returns>
-		public static bool IsUnityComponentType(this Type @this)
-		{
-			return (@this.IsSubclassOf(typeof(UnityEngine.Component)));
-		}
+            if (type.IsUnityModule())
+            {
+                return type.IsClass && !type.IsArray && !type.IsGenericType &&
+                       type != typeof(UnityEngine.Object) && !type.IsSubclassOf(typeof(UnityEngine.Object));
+            }
+            return false;
+        }
 
-		/// <summary>
-		/// Проверка на принадлежность типа к типу ресурса Unity.
-		/// </summary>
-		/// <param name="this">Тип.</param>
-		/// <returns>Статус принадлежности.</returns>
-		public static bool IsUnityResourceType(this Type @this)
-		{
-			if (@this.IsSubclassOf(typeof(UnityEngine.Object)) && 
-				@this != typeof(UnityEngine.GameObject) && !@this.IsSubclassOf(typeof(UnityEngine.Component)))
-			{
-				return (true);
-			}
+        /// <summary>
+        /// Проверка на наследника <see cref="UnityEngine.Object"/>.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус проверки.</returns>
+        public static bool IsUnityObjectType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+            return type.IsSubclassOf(typeof(UnityEngine.Object));
+        }
 
-			return (false);
-		}
+        /// <summary>
+        /// Проверка на принадлежность типа к <see cref="UnityEngine.GameObject"/>.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус принадлежности.</returns>
+        public static bool IsUnityGameObjectType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+            return type == typeof(UnityEngine.GameObject);
+        }
+
+        /// <summary>
+        /// Проверка на наследника <see cref="UnityEngine.Component"/>.
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус принадлежности.</returns>
+        public static bool IsUnityComponentType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+            return type.IsSubclassOf(typeof(UnityEngine.Component));
+        }
+
+        /// <summary>
+        /// Проверка на тип ресурса Unity (наследник <see cref="UnityEngine.Object"/>, но не GameObject и не Component).
+        /// </summary>
+        /// <param name="type">Тип.</param>
+        /// <returns>Статус принадлежности.</returns>
+        public static bool IsUnityResourceType(this Type type)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+
+            return type.IsSubclassOf(typeof(UnityEngine.Object)) &&
+                   type != typeof(UnityEngine.GameObject) &&
+                   !type.IsSubclassOf(typeof(UnityEngine.Component));
+        }
 #endif
         #endregion
 
@@ -642,24 +559,27 @@ namespace Lotus.Core
         /// <summary>
         /// Получение метаданных публичного статического поля по указанному имени.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <param name="fieldName">Имя поля.</param>
-        /// <returns>Метаданные поля.</returns>
-        public static FieldInfo? GetStaticField(this Type @this, string fieldName)
+        /// <returns>Метаданные поля или <see langword="null"/>.</returns>
+        public static FieldInfo? GetStaticField(this Type type, string fieldName)
         {
-            return @this.GetField(fieldName, BindingFlags.Public | BindingFlags.Static);
+            ArgumentNullException.ThrowIfNull(type);
+            ArgumentNullException.ThrowIfNull(fieldName);
+
+            return type.GetField(fieldName, BindingFlags.Public | BindingFlags.Static);
         }
 
         /// <summary>
         /// Получение значения публичного статического поля по указанному имени.
         /// </summary>
         /// <typeparam name="TValue">Тип значения поля.</typeparam>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <param name="fieldName">Имя поля.</param>
-        /// <returns>Значение поля.</returns>
-        public static TValue? GetStaticFieldValue<TValue>(this Type @this, string fieldName)
+        /// <returns>Значение поля или <see langword="default"/>.</returns>
+        public static TValue? GetStaticFieldValue<TValue>(this Type type, string fieldName)
         {
-            var fieldInfo = @this.GetField(fieldName, BindingFlags.Public | BindingFlags.Static);
+            var fieldInfo = type.GetStaticField(fieldName);
             if (fieldInfo != null)
             {
                 return (TValue?)fieldInfo.GetValue(null);
@@ -671,24 +591,27 @@ namespace Lotus.Core
         /// <summary>
         /// Получение метаданных публичного статического свойства по указанному имени.
         /// </summary>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <param name="propertyName">Имя свойства.</param>
-        /// <returns>Метаданные свойства.</returns>
-        public static PropertyInfo? GetStaticProperty(this Type @this, string propertyName)
+        /// <returns>Метаданные свойства или <see langword="null"/>.</returns>
+        public static PropertyInfo? GetStaticProperty(this Type type, string propertyName)
         {
-            return @this.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Static);
+            ArgumentNullException.ThrowIfNull(type);
+            ArgumentNullException.ThrowIfNull(propertyName);
+
+            return type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Static);
         }
 
         /// <summary>
         /// Получение значения публичного статического свойства по указанному имени.
         /// </summary>
         /// <typeparam name="TValue">Тип значения свойства.</typeparam>
-        /// <param name="this">Тип.</param>
+        /// <param name="type">Тип.</param>
         /// <param name="propertyName">Имя свойства.</param>
-        /// <returns>Значение свойства.</returns>
-        public static TValue? GetStaticPropertyValue<TValue>(this Type @this, string propertyName)
+        /// <returns>Значение свойства или <see langword="default"/>.</returns>
+        public static TValue? GetStaticPropertyValue<TValue>(this Type type, string propertyName)
         {
-            var propertyInfo = @this.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Static);
+            var propertyInfo = type.GetStaticProperty(propertyName);
             if (propertyInfo != null)
             {
                 return (TValue?)propertyInfo.GetValue(null, null);
@@ -698,634 +621,436 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Attribute methods 
+        #region Attribute methods
         /// <summary>
-        /// Получение статуса наличия атрибута указанного типа.
+        /// Проверка наличия атрибута указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Тип.</param>
-        /// <returns>Статус наличия атрибута указанного типа.</returns>
-        public static bool HasAttribute<TAttribute>(this Type @this) where TAttribute : Attribute
+        /// <param name="type">Тип.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Статус наличия атрибута.</returns>
+        public static bool HasAttribute<TAttribute>(this Type type, bool inherit = true) where TAttribute : Attribute
         {
-            return Attribute.IsDefined(@this, typeof(TAttribute));
+            ArgumentNullException.ThrowIfNull(type);
+            return Attribute.IsDefined(type, typeof(TAttribute), inherit);
         }
 
         /// <summary>
         /// Получение атрибута указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Тип.</param>
-        /// <returns>Экземпляр атрибута указанного типа.</returns>
-        public static TAttribute? GetAttribute<TAttribute>(this Type @this) where TAttribute : Attribute
+        /// <param name="type">Тип.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Экземпляр атрибута или <see langword="null"/>.</returns>
+        public static TAttribute? GetAttribute<TAttribute>(this Type type, bool inherit = true) where TAttribute : Attribute
         {
-            if (Attribute.IsDefined(@this, typeof(TAttribute)))
-            {
-                return Attribute.GetCustomAttribute(@this, typeof(TAttribute)) as TAttribute;
-            }
-
-            return null;
+            ArgumentNullException.ThrowIfNull(type);
+            return Attribute.GetCustomAttribute(type, typeof(TAttribute), inherit) as TAttribute;
         }
 
         /// <summary>
         /// Получение массива атрибутов указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Тип.</param>
-        /// <returns>Экземпляр атрибута указанного типа.</returns>
-        public static TAttribute[]? GetAttributes<TAttribute>(this Type @this) where TAttribute : Attribute
+        /// <param name="type">Тип.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Массив атрибутов или пустой массив, если атрибуты не найдены.</returns>
+        public static TAttribute[] GetAttributes<TAttribute>(this Type type, bool inherit = true) where TAttribute : Attribute
         {
-            if (Attribute.IsDefined(@this, typeof(TAttribute), true))
-            {
-                return Attribute.GetCustomAttributes(@this, typeof(TAttribute), true) as TAttribute[];
-            }
-            return null;
+            ArgumentNullException.ThrowIfNull(type);
+            return (TAttribute[])Attribute.GetCustomAttributes(type, typeof(TAttribute), inherit);
         }
         #endregion
     }
 
     /// <summary>
-    /// Статический класс реализующий методы расширений для перечисления <see cref="TypeCode"/>.
+    /// Статический класс, реализующий методы расширений для перечисления <see cref="TypeCode"/>.
     /// </summary>
     public static class XReflectionTypeCodeExtension
     {
-        #region Main methods
         /// <summary>
-        /// Преобразование в обычный тип.
+        /// Преобразование кода типа в соответствующий <see cref="Type"/>.
         /// </summary>
-        /// <param name="this">Код типа объекта.</param>
-        /// <returns>Тип.</returns>
-        public static Type? ToType(this TypeCode @this)
+        /// <param name="typeCode">Код типа объекта.</param>
+        /// <returns>Соответствующий <see cref="Type"/> или <see langword="null"/> для <see cref="TypeCode.Empty"/>.</returns>
+        public static Type? ToType(this TypeCode typeCode)
         {
-            switch (@this)
+            return typeCode switch
             {
-                case TypeCode.Boolean:
-                    return typeof(bool);
-
-                case TypeCode.Byte:
-                    return typeof(byte);
-
-                case TypeCode.Char:
-                    return typeof(char);
-
-                case TypeCode.DateTime:
-                    return typeof(DateTime);
-
-                case TypeCode.DBNull:
-                    return typeof(DBNull);
-
-                case TypeCode.Decimal:
-                    return typeof(decimal);
-
-                case TypeCode.Double:
-                    return typeof(double);
-
-                case TypeCode.Empty:
-                    return null;
-
-                case TypeCode.Int16:
-                    return typeof(short);
-
-                case TypeCode.Int32:
-                    return typeof(int);
-
-                case TypeCode.Int64:
-                    return typeof(long);
-
-                case TypeCode.Object:
-                    return typeof(object);
-
-                case TypeCode.SByte:
-                    return typeof(sbyte);
-
-                case TypeCode.Single:
-                    return typeof(float);
-
-                case TypeCode.String:
-                    return typeof(string);
-
-                case TypeCode.UInt16:
-                    return typeof(ushort);
-
-                case TypeCode.UInt32:
-                    return typeof(uint);
-
-                case TypeCode.UInt64:
-                    return typeof(ulong);
-            }
-
-            return null;
+                TypeCode.Boolean => typeof(bool),
+                TypeCode.Byte => typeof(byte),
+                TypeCode.Char => typeof(char),
+                TypeCode.DateTime => typeof(DateTime),
+                TypeCode.DBNull => typeof(DBNull),
+                TypeCode.Decimal => typeof(decimal),
+                TypeCode.Double => typeof(double),
+                TypeCode.Empty => null,
+                TypeCode.Int16 => typeof(short),
+                TypeCode.Int32 => typeof(int),
+                TypeCode.Int64 => typeof(long),
+                TypeCode.Object => typeof(object),
+                TypeCode.SByte => typeof(sbyte),
+                TypeCode.Single => typeof(float),
+                TypeCode.String => typeof(string),
+                TypeCode.UInt16 => typeof(ushort),
+                TypeCode.UInt32 => typeof(uint),
+                TypeCode.UInt64 => typeof(ulong),
+                _ => null
+            };
         }
-        #endregion
     }
 
-
     /// <summary>
-    /// Статический класс реализующий методы расширений для типа <see cref="MemberInfo"/>.
+    /// Статический класс, реализующий методы расширений для типа <see cref="MemberInfo"/>.
     /// </summary>
     public static class XReflectionMemberExtension
     {
         #region Type characteristics methods
         /// <summary>
-        /// Проверка метаданных члена объекта на статус устаревшего.
+        /// Проверка метаданных члена объекта на наличие атрибута <see cref="ObsoleteAttribute"/>.
         /// </summary>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Статус устаревшего метаданных члена объекта.</returns>
-        public static bool IsObsolete(this MemberInfo @this)
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <returns>Статус устаревшего члена.</returns>
+        public static bool IsObsolete(this MemberInfo member)
         {
-            return Attribute.IsDefined(@this, typeof(ObsoleteAttribute));
+            ArgumentNullException.ThrowIfNull(member);
+            return Attribute.IsDefined(member, typeof(ObsoleteAttribute));
         }
 
         /// <summary>
-        /// Проверка метаданных члена объекта на тип делегата.
+        /// Проверка метаданных члена объекта на принадлежность к типу делегата.
         /// </summary>
-        /// <param name="this">Метаданные члена объекта.</param>
+        /// <param name="member">Метаданные члена объекта.</param>
         /// <returns>Статус типа делегата.</returns>
-        public static bool IsDelegateType(this MemberInfo @this)
+        public static bool IsDelegateType(this MemberInfo member)
         {
-            Type? result = null;
+            ArgumentNullException.ThrowIfNull(member);
 
-            switch (@this.MemberType)
-            {
-                case MemberTypes.All:
-                    break;
-                case MemberTypes.Constructor:
-                    break;
-                case MemberTypes.Custom:
-                    break;
-                case MemberTypes.Event:
-                    break;
-                case MemberTypes.Field:
-                    {
-                        result = ((FieldInfo)@this).FieldType;
-                    }
-                    break;
-                case MemberTypes.Method:
-                    {
-                        result = ((MethodInfo)@this).ReturnType;
-                    }
-                    break;
-                case MemberTypes.NestedType:
-                    {
-                        result = (Type)@this;
-                    }
-                    break;
-                case MemberTypes.Property:
-                    {
-                        result = ((PropertyInfo)@this).PropertyType;
-                    }
-                    break;
-                case MemberTypes.TypeInfo:
-                    {
-                        result = (Type)@this;
-                    }
-                    break;
-                default:
-                    {
-
-                    }
-                    break;
-            }
-
-            if (result != null)
-            {
-                // Проверка на делегат
-                if (result.IsSubclassOf(typeof(Delegate)) ||
-                    result.IsSubclassOf(typeof(MulticastDelegate)) ||
-                    result == typeof(Delegate))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            var memberType = member.GetMemberType();
+            return memberType != null && typeof(Delegate).IsAssignableFrom(memberType);
         }
         #endregion
 
         #region Main methods
         /// <summary>
-        /// Получение пути метаданных члена объекта.
+        /// Получение полного пути метаданных члена объекта с учётом вложенных классов.
         /// </summary>
-        /// <param name="this">Метаданные члена объекта.</param>
+        /// <param name="member">Метаданные члена объекта.</param>
         /// <returns>Путь метаданных члена объекта.</returns>
-        public static string GetMemberPath(this MemberInfo @this)
+        public static string GetMemberPath(this MemberInfo member)
         {
-            var basePath = @this.DeclaringType?.Name + '.' + @this.Name;
-            if (@this.DeclaringType?.DeclaringType != null)
+            ArgumentNullException.ThrowIfNull(member);
+
+            var declaringType = member.DeclaringType;
+            if (declaringType == null)
             {
-                if (@this.DeclaringType.DeclaringType.DeclaringType != null)
-                {
-                    return @this.DeclaringType?.DeclaringType.DeclaringType.Name + '.' +
-                        @this.DeclaringType?.DeclaringType.Name + '.' + basePath;
-                }
-                else
-                {
-                    return @this.DeclaringType?.DeclaringType.Name + '.' + basePath;
-                }
+                return member.Name;
             }
-            else
+
+            if (declaringType.DeclaringType == null)
             {
-                return basePath;
+                return $"{declaringType.Name}.{member.Name}";
             }
+
+            var parts = new List<string>(4) { member.Name };
+            for (var current = declaringType; current != null; current = current.DeclaringType)
+            {
+                parts.Add(current.Name);
+            }
+
+            parts.Reverse();
+            return string.Join('.', parts);
         }
 
         /// <summary>
-        /// Получение типа метаданных члена объекта(в контексте получения данных).
+        /// Получение типа метаданных члена объекта (для методов возвращается тип возвращаемого значения).
         /// </summary>
-        /// <remarks>
-        /// Для методов возвращается тип возвращаемого значения.
-        /// </remarks>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Соответствующий тип метаданных члена объекта.</returns>
-        public static Type? GetMemberType(this MemberInfo @this)
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <returns>Соответствующий <see cref="Type"/> или <see langword="null"/>.</returns>
+        public static Type? GetMemberType(this MemberInfo member)
         {
-            Type? result = null;
+            ArgumentNullException.ThrowIfNull(member);
 
-            switch (@this.MemberType)
+            return member switch
             {
-                case MemberTypes.All:
-                    break;
-                case MemberTypes.Constructor:
-                    break;
-                case MemberTypes.Custom:
-                    break;
-                case MemberTypes.Event:
-                    break;
-                case MemberTypes.Field:
-                    {
-                        result = ((FieldInfo)@this).FieldType;
-                    }
-                    break;
-                case MemberTypes.Method:
-                    {
-                        result = ((MethodInfo)@this).ReturnType;
-                    }
-                    break;
-                case MemberTypes.NestedType:
-                    {
-                        result = (Type)@this;
-                    }
-                    break;
-                case MemberTypes.Property:
-                    {
-                        result = ((PropertyInfo)@this).PropertyType;
-                    }
-                    break;
-                case MemberTypes.TypeInfo:
-                    {
-                        result = (Type)@this;
-                    }
-                    break;
-                default:
-                    {
-
-                    }
-                    break;
-            }
-
-            return result;
+                FieldInfo field => field.FieldType,
+                PropertyInfo property => property.PropertyType,
+                MethodInfo method => method.ReturnType,
+                EventInfo eventInfo => eventInfo.EventHandlerType,
+                Type type => type,
+                _ => null
+            };
         }
 
         /// <summary>
-        /// Получение типа параметра метаданных члена объекта (в контексте получения данных).
+        /// Получение типа параметра метаданных члена объекта (для методов возвращается тип первого аргумента).
         /// </summary>
-        /// <remarks>
-        /// Для методов возвращается тип первого аргумента.
-        /// </remarks>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Соответствующий тип параметра метаданных члена объекта.</returns>
-        public static Type? GetParameterType(this MemberInfo @this)
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <returns>Соответствующий <see cref="Type"/> или <see langword="null"/>.</returns>
+        public static Type? GetParameterType(this MemberInfo member)
         {
-            Type? result = null;
+            ArgumentNullException.ThrowIfNull(member);
 
-            switch (@this.MemberType)
+            return member switch
             {
-                case MemberTypes.All:
-                    break;
-                case MemberTypes.Constructor:
-                    break;
-                case MemberTypes.Custom:
-                    break;
-                case MemberTypes.Event:
-                    break;
-                case MemberTypes.Field:
-                    {
-                        result = ((FieldInfo)@this).FieldType;
-                    }
-                    break;
-                case MemberTypes.Method:
-                    {
-                        var param = ((MethodInfo)@this).GetParameters().FirstOrDefault();
-                        if (param == null)
-                        {
-                            result = null;
-                        }
-                        else
-                        {
-                            result = param.ParameterType;
-                        }
-                    }
-                    break;
-                case MemberTypes.NestedType:
-                    break;
-                case MemberTypes.Property:
-                    {
-                        result = ((PropertyInfo)@this).PropertyType;
-                    }
-                    break;
-                case MemberTypes.TypeInfo:
-                    break;
-                default:
-                    {
-
-                    }
-                    break;
-            }
-
-            return result;
+                FieldInfo field => field.FieldType,
+                PropertyInfo property => property.PropertyType,
+                MethodInfo method => method.GetParameters().FirstOrDefault()?.ParameterType,
+                _ => null
+            };
         }
 
         /// <summary>
-        /// Получение значение метаданных члена объекта (в контексте получения значение от метода или свойства/поля).
+        /// Получение значения метаданных члена объекта (поля, свойства или метода без параметров).
         /// </summary>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <param name="instance">Экземпляр объекта.</param>
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <param name="instance">Экземпляр объекта (может быть <see langword="null"/> для статических членов).</param>
         /// <returns>Значение.</returns>
-        public static object? GetMemberValue(this MemberInfo @this, object instance)
+        public static object? GetMemberValue(this MemberInfo member, object? instance)
         {
-            object? result = null;
+            ArgumentNullException.ThrowIfNull(member);
 
-            switch (@this.MemberType)
+            return member switch
             {
-                case MemberTypes.All:
-                    break;
-                case MemberTypes.Constructor:
-                    break;
-                case MemberTypes.Custom:
-                    break;
-                case MemberTypes.Event:
-                    break;
-                case MemberTypes.Field:
-                    {
-                        result = ((FieldInfo)@this).GetValue(instance);
-                    }
-                    break;
-                case MemberTypes.Method:
-                    {
-                        result = ((MethodInfo)@this).Invoke(instance, null);
-                    }
-                    break;
-                case MemberTypes.NestedType:
-                    break;
-                case MemberTypes.Property:
-                    {
-                        result = ((PropertyInfo)@this).GetValue(instance, null);
-                    }
-                    break;
-                case MemberTypes.TypeInfo:
-                    break;
-                default:
-                    {
-
-                    }
-                    break;
-            }
-
-            return result;
+                FieldInfo field => field.GetValue(instance),
+                PropertyInfo property => property.GetValue(instance, null),
+                MethodInfo method => method.Invoke(instance, null),
+                _ => null
+            };
         }
 
         /// <summary>
-        /// Получение значение метаданных члена объекта (в контексте получения значение от метода или свойства/поля).
+        /// Получение типизированного значения метаданных члена объекта.
         /// </summary>
-        /// <typeparam name="TType">Тип метаданных.</typeparam>
-        /// <param name="this">Метаданные члена объекта.</param>
+        /// <typeparam name="TType">Ожидаемый тип значения.</typeparam>
+        /// <param name="member">Метаданные члена объекта.</param>
         /// <param name="instance">Экземпляр объекта.</param>
         /// <returns>Значение указанного типа.</returns>
-        public static TType? GetMemberValue<TType>(this MemberInfo @this, object instance)
+        public static TType? GetMemberValue<TType>(this MemberInfo member, object? instance)
         {
-            return (TType?)GetMemberValue(@this, instance);
+            return (TType?)GetMemberValue(member, instance);
         }
 
         /// <summary>
-        /// Установка значения метаданных члена объекта (в контексте установки значения).
+        /// Потокобезопасная установка значения метаданных члена объекта (поля, свойства, индексатора или метода).
         /// </summary>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <param name="instance">Экземпляр объекта.</param>
-        /// <param name="value">Значение.</param>
-        /// <param name="index">Индекс при применении индексированных свойств.</param>
-        public static void SetMemberValue(this MemberInfo @this, object instance, object value,
-                int index = -1)
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <param name="instance">Экземпляр объекта (может быть <see langword="null"/> для статических членов).</param>
+        /// <param name="value">Устанавливаемое значение.</param>
+        /// <param name="index">Индекс при обращении к индексированному свойству (или <c>-1</c> для обычного свойства).</param>
+        public static void SetMemberValue(this MemberInfo member, object? instance, object? value, int index = -1)
         {
-            if (instance == null)
+            ArgumentNullException.ThrowIfNull(member);
+
+            var isStatic = member switch
             {
-                var error = string.Format("Instance = NULL, Member name: [{0}] = Value: [{1}]", @this.Name, value.ToString());
+                FieldInfo f => f.IsStatic,
+                PropertyInfo p => p.IsStatic(),
+                MethodInfo m => m.IsStatic,
+                _ => false
+            };
+
+            if (instance == null && !isStatic)
+            {
+                var error = $"Instance = NULL, Member name: [{member.Name}] = Value: [{value ?? "null"}]";
 #if UNITY_2017_1_OR_NEWER
-				UnityEngine.Debug.LogError(error);
+                UnityEngine.Debug.LogError(error);
 #else
                 XLogger.LogError(error);
 #endif
                 return;
             }
 
-            switch (@this.MemberType)
+            switch (member)
             {
-                case MemberTypes.All:
+                case FieldInfo field:
+                    field.SetValue(instance, value);
                     break;
-                case MemberTypes.Constructor:
-                    break;
-                case MemberTypes.Custom:
-                    break;
-                case MemberTypes.Event:
-                    break;
-                case MemberTypes.Field:
-                    {
-                        ((FieldInfo)@this).SetValue(instance, value);
-                    }
-                    break;
-                case MemberTypes.Method:
-                    {
-                        var method = (MethodInfo)@this;
 
-                        if (method.GetParameters().Length != 0)
-                        {
-                            CReflectedType.ArgList1[0] = value;
-                            method.Invoke(instance, CReflectedType.ArgList1);
-                        }
-                        else
-                        {
-                            method.Invoke(instance, null);
-                        }
+                case MethodInfo method:
+                    if (method.GetParameters().Length != 0)
+                    {
+                        method.Invoke(instance, [value]);
+                    }
+                    else
+                    {
+                        method.Invoke(instance, null);
                     }
                     break;
-                case MemberTypes.NestedType:
-                    break;
-                case MemberTypes.Property:
-                    {
-                        if (index == -1)
-                        {
-                            ((PropertyInfo)@this).SetValue(instance, value, null);
-                        }
-                        else
-                        {
-                            CReflectedType.ArgList1[0] = value;
-                            ((PropertyInfo)@this).SetValue(instance, value, CReflectedType.ArgList1);
-                        }
-                    }
-                    break;
-                case MemberTypes.TypeInfo:
-                    break;
-                default:
-                    {
 
+                case PropertyInfo property:
+                    if (index < 0)
+                    {
+                        property.SetValue(instance, value, null);
+                    }
+                    else
+                    {
+                        property.SetValue(instance, value, [index]);
                     }
                     break;
             }
         }
         #endregion
 
-        #region Attribute methods 
+        #region Attribute methods
         /// <summary>
-        /// Получение статуса наличия атрибута указанного типа.
+        /// Проверка наличия атрибута указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Статус наличия атрибута указанного типа.</returns>
-        public static bool HasAttribute<TAttribute>(this MemberInfo @this) where TAttribute : Attribute
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Статус наличия атрибута.</returns>
+        public static bool HasAttribute<TAttribute>(this MemberInfo member, bool inherit = true) where TAttribute : Attribute
         {
-            return Attribute.IsDefined(@this, typeof(TAttribute));
+            ArgumentNullException.ThrowIfNull(member);
+            return Attribute.IsDefined(member, typeof(TAttribute), inherit);
         }
 
         /// <summary>
         /// Получение атрибута указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Экземпляр атрибута указанного типа.</returns>
-        public static TAttribute? GetAttribute<TAttribute>(this MemberInfo @this) where TAttribute : Attribute
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Экземпляр атрибута или <see langword="null"/>.</returns>
+        public static TAttribute? GetAttribute<TAttribute>(this MemberInfo member, bool inherit = true) where TAttribute : Attribute
         {
-            if (Attribute.IsDefined(@this, typeof(TAttribute)))
-            {
-                return Attribute.GetCustomAttribute(@this, typeof(TAttribute)) as TAttribute;
-            }
-            return null;
+            ArgumentNullException.ThrowIfNull(member);
+            return Attribute.GetCustomAttribute(member, typeof(TAttribute), inherit) as TAttribute;
         }
 
         /// <summary>
         /// Получение массива атрибутов указанного типа.
         /// </summary>
         /// <typeparam name="TAttribute">Тип атрибута.</typeparam>
-        /// <param name="this">Метаданные члена объекта.</param>
-        /// <returns>Экземпляр атрибута указанного типа.</returns>
-        public static TAttribute[]? GetAttributes<TAttribute>(this MemberInfo @this) where TAttribute : Attribute
+        /// <param name="member">Метаданные члена объекта.</param>
+        /// <param name="inherit">Искать ли в базовых классах.</param>
+        /// <returns>Массив атрибутов или пустой массив.</returns>
+        public static TAttribute[] GetAttributes<TAttribute>(this MemberInfo member, bool inherit = true) where TAttribute : Attribute
         {
-            if (Attribute.IsDefined(@this, typeof(TAttribute), true))
-            {
-                return Attribute.GetCustomAttributes(@this, typeof(TAttribute), true) as TAttribute[];
-            }
-            return null;
+            ArgumentNullException.ThrowIfNull(member);
+            return (TAttribute[])Attribute.GetCustomAttributes(member, typeof(TAttribute), inherit);
         }
         #endregion
     }
 
     /// <summary>
-    /// Статический класс реализующий методы расширений для типа <see cref="PropertyInfo"/>.
+    /// Статический класс, реализующий методы расширений для типа <see cref="PropertyInfo"/>.
     /// </summary>
     public static class XReflectionPropertyExtension
     {
-        #region Type characteristics methods 
         /// <summary>
-        /// Проверка метаданных свойства объекта на статику.
+        /// Безопасная проверка метаданных свойства на статичность (поддерживает read-only, write-only и non-public свойства).
         /// </summary>
-        /// <param name="this">Метаданные свойства объекта.</param>
-        /// <returns>Статус статического свойства.</returns>
-        public static bool IsStatic(this PropertyInfo @this)
+        /// <param name="property">Метаданные свойства объекта.</param>
+        /// <returns><see langword="true"/>, если свойство статическое; иначе <see langword="false"/>.</returns>
+        public static bool IsStatic(this PropertyInfo property)
         {
-            return (@this.GetGetMethod()!.IsStatic || @this.GetSetMethod()!.IsStatic);
+            ArgumentNullException.ThrowIfNull(property);
+
+            var accessor = property.GetGetMethod(nonPublic: true) ?? property.GetSetMethod(nonPublic: true);
+            return accessor != null && accessor.IsStatic;
         }
 
         /// <summary>
         /// Проверка метаданных свойства объекта на индексатор.
         /// </summary>
-        /// <param name="this">Метаданные свойства объекта.</param>
+        /// <param name="property">Метаданные свойства объекта.</param>
         /// <returns>Статус индексатора.</returns>
-        public static bool IsIndexer(this PropertyInfo @this)
+        public static bool IsIndexer(this PropertyInfo property)
         {
-            var pia = @this.GetIndexParameters();
-            if (pia != null && pia.Length > 0)
-            {
-                return true;
-            }
+            ArgumentNullException.ThrowIfNull(property);
 
-            return false;
+            var indexParams = property.GetIndexParameters();
+            return indexParams.Length > 0;
         }
-        #endregion
     }
 
     /// <summary>
-    /// Статический класс реализующий методы расширений для типа <see cref="MethodInfo"/>.
+    /// Статический класс, реализующий методы расширений для типа <see cref="MethodInfo"/>.
     /// </summary>
     public static class XReflectionMethodExtension
     {
-        #region Main methods
         /// <summary>
-        /// Создание функции(делегата) из метаданных метода.
+        /// Создание закрытого делегата из метаданных метода (для статических методов без привязки к экземпляру).
         /// </summary>
-        /// <remarks>
-        /// Параметр this не передается в метод.
-        /// </remarks>
         /// <typeparam name="TFunction">Тип делегата.</typeparam>
-        /// <param name="this">Метаданные метода.</param>
-        /// <returns>Делегат.</returns>
-        public static TFunction? MakeFunction<TFunction>(this MethodInfo @this) where TFunction : class
+        /// <param name="method">Метаданные метода.</param>
+        /// <returns>Делегат или <see langword="null"/>.</returns>
+        public static TFunction? MakeFunction<TFunction>(this MethodInfo method) where TFunction : Delegate
         {
-            return Delegate.CreateDelegate(typeof(TFunction), @this) as TFunction;
+            ArgumentNullException.ThrowIfNull(method);
+            return Delegate.CreateDelegate(typeof(TFunction), method, throwOnBindFailure: false) as TFunction;
         }
 
         /// <summary>
-        /// Создание функции(делегата) из метаданных метода.
+        /// Создание открытого делегата для статического метода из метаданных.
         /// </summary>
-        /// <remarks>
-        /// Параметр this не передается в метод.
-        /// </remarks>
         /// <typeparam name="TFunction">Тип делегата.</typeparam>
-        /// <param name="this">Метаданные метода.</param>
-        /// <returns>Делегат.</returns>
-        public static TFunction? MakeStaticFunction<TFunction>(this MethodInfo @this) where TFunction : class
+        /// <param name="method">Метаданные метода.</param>
+        /// <returns>Делегат или <see langword="null"/>.</returns>
+        public static TFunction? MakeStaticFunction<TFunction>(this MethodInfo method) where TFunction : Delegate
         {
-            return Delegate.CreateDelegate(typeof(TFunction), null, @this) as TFunction;
+            ArgumentNullException.ThrowIfNull(method);
+            return Delegate.CreateDelegate(typeof(TFunction), null, method, throwOnBindFailure: false) as TFunction;
         }
 
         /// <summary>
-        /// Создание функции(делегата) из метаданных метода.
+        /// Компиляция быстрого делегата вызова метода без параметров с передачей экземпляра через <see cref="object"/>
+        /// (корректно поддерживает как ссылочные типы, так и структуры через <see cref="Expression.Unbox"/>).
         /// </summary>
-        /// <typeparam name="TFunction">Тип делегата.</typeparam>
-        /// <param name="this">Метаданные метода.</param>
-        /// <returns>Делегат.</returns>
-        public static TFunction MakeFunctionGenericThis<TFunction>(this MethodInfo @this) where TFunction : class
+        /// <typeparam name="TFunction">Тип делегата (например, <c>Action&lt;object&gt;</c> или <c>Func&lt;object, TResult&gt;</c>).</typeparam>
+        /// <param name="method">Метаданные метода.</param>
+        /// <returns>Скомпилированный делегат.</returns>
+        public static TFunction MakeFunctionGenericThis<TFunction>(this MethodInfo method) where TFunction : Delegate
         {
-            var obj = Expression.Parameter(typeof(object), "obj");
-            var item = Expression.Convert(obj, @this.DeclaringType!);
-            var call = Expression.Call(item, @this);
-            var lambda = Expression.Lambda<TFunction>(call, obj);
+            ArgumentNullException.ThrowIfNull(method);
+
+            var declaringType = method.DeclaringType
+                ?? throw new InvalidOperationException($"Метод '{method.Name}' не имеет DeclaringType.");
+
+            var objParam = Expression.Parameter(typeof(object), "obj");
+            var instanceExpr = declaringType.IsValueType
+                ? Expression.Unbox(objParam, declaringType)
+                : Expression.Convert(objParam, declaringType);
+
+            var call = Expression.Call(instanceExpr, method);
+            var lambda = Expression.Lambda<TFunction>(call, objParam);
             return lambda.Compile();
         }
 
         /// <summary>
-        /// Создание функции(делегата) из метаданных метода.
+        /// Компиляция быстрого делегата вызова метода с одним параметром через <see cref="object"/>
+        /// (корректно поддерживает как ссылочные типы, так и структуры через <see cref="Expression.Unbox"/>).
         /// </summary>
-        /// <typeparam name="TFunction">Тип делегата.</typeparam>
-        /// <param name="this">Метаданные метода.</param>
-        /// <returns>Делегат.</returns>
-        public static TFunction MakeFunctionGenericInput<TFunction>(this MethodInfo @this) where TFunction : class
+        /// <typeparam name="TFunction">Тип делегата (например, <c>Action&lt;object, object&gt;</c> или <c>Func&lt;object, object, TResult&gt;</c>).</typeparam>
+        /// <param name="method">Метаданные метода.</param>
+        /// <returns>Скомпилированный делегат.</returns>
+        public static TFunction MakeFunctionGenericInput<TFunction>(this MethodInfo method) where TFunction : Delegate
         {
-            var obj = Expression.Parameter(typeof(object), "obj");
-            var item = Expression.Convert(obj, @this.DeclaringType!);
-            var obj2 = Expression.Parameter(typeof(object), "input");
-            var item2 = Expression.Convert(obj2, @this.GetParameters()[0].ParameterType);
-            var call = Expression.Call(item, @this, item2);
-            var lambda = Expression.Lambda<TFunction>(call, obj, obj2);
+            ArgumentNullException.ThrowIfNull(method);
+
+            var declaringType = method.DeclaringType
+                ?? throw new InvalidOperationException($"Метод '{method.Name}' не имеет DeclaringType.");
+
+            var parameters = method.GetParameters();
+            if (parameters.Length == 0)
+            {
+                throw new InvalidOperationException($"Метод '{method.Name}' не принимает параметров.");
+            }
+
+            var objParam = Expression.Parameter(typeof(object), "obj");
+            var instanceExpr = declaringType.IsValueType
+                ? Expression.Unbox(objParam, declaringType)
+                : Expression.Convert(objParam, declaringType);
+
+            var inputParam = Expression.Parameter(typeof(object), "input");
+            var argExpr = Expression.Convert(inputParam, parameters[0].ParameterType);
+
+            var call = Expression.Call(instanceExpr, method, argExpr);
+            var lambda = Expression.Lambda<TFunction>(call, objParam, inputParam);
             return lambda.Compile();
         }
-        #endregion
     }
     /**@}*/
 }

@@ -1,105 +1,231 @@
-using System;
+﻿using System;
+using System.Globalization;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreExtension
 	*@{*/
     /// <summary>
-    /// Статический класс реализующий методы расширения для типа <see cref="System.DateTime"/>.
+    /// Статический класс, реализующий методы расширения для типа <see cref="System.DateTime"/>.
     /// </summary>
     public static class XDateTimeExtension
     {
+        #region Relative Days
         /// <summary>
-        /// Получение позавчерашнего дня.
+        /// Получение позавчерашнего дня (с сохранением времени и <see cref="DateTimeKind"/>).
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
         /// <returns>Позавчерашний день.</returns>
-        public static DateTime TwoDaysAgo(this DateTime @this)
+        public static DateTime TwoDaysAgo(this DateTime dateTime)
         {
-            return @this - TimeSpan.FromDays(2);
+            return dateTime.AddDays(-2);
         }
 
         /// <summary>
-        /// Получение вчерашнего дня.
+        /// Получение вчерашнего дня (с сохранением времени и <see cref="DateTimeKind"/>).
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
         /// <returns>Вчерашний день.</returns>
-        public static DateTime Yesterday(this DateTime @this)
+        public static DateTime Yesterday(this DateTime dateTime)
         {
-            return @this - TimeSpan.FromDays(1);
+            return dateTime.AddDays(-1);
         }
 
         /// <summary>
-        /// Получение завтрашнего дня.
+        /// Получение завтрашнего дня (с сохранением времени и <see cref="DateTimeKind"/>).
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
         /// <returns>Завтрашний день.</returns>
-        public static DateTime Tomorrow(this DateTime @this)
+        public static DateTime Tomorrow(this DateTime dateTime)
         {
-            return @this + TimeSpan.FromDays(1);
+            return dateTime.AddDays(1);
         }
 
         /// <summary>
-        /// Получение послезавтрашнего дня.
+        /// Получение послезавтрашнего дня (с сохранением времени и <see cref="DateTimeKind"/>).
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
         /// <returns>Послезавтрашний день.</returns>
-        public static DateTime? DayAfterTomorrow(this DateTime @this)
+        public static DateTime DayAfterTomorrow(this DateTime dateTime)
         {
-            return @this + TimeSpan.FromDays(2);
+            return dateTime.AddDays(2);
+        }
+        #endregion
+
+        #region Period Boundaries
+        /// <summary>
+        /// Получение начала дня (00:00:00.000) с сохранением <see cref="DateTimeKind"/>.
+        /// </summary>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Начало дня.</returns>
+        public static DateTime StartOfDay(this DateTime dateTime)
+        {
+            return new DateTime(dateTime.Year, dateTime.Month, dateTime.Day, 0, 0, 0, dateTime.Kind);
         }
 
         /// <summary>
-        /// Получение интерполированное значение даты.
+        /// Получение конца дня (23:59:59.9999999) с сохранением <see cref="DateTimeKind"/>.
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Конец дня.</returns>
+        public static DateTime EndOfDay(this DateTime dateTime)
+        {
+            return dateTime.StartOfDay().AddDays(1).AddTicks(-1);
+        }
+
+        /// <summary>
+        /// Получение первого дня месяца (00:00:00.000) с сохранением <see cref="DateTimeKind"/>.
+        /// </summary>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Начало месяца.</returns>
+        public static DateTime StartOfMonth(this DateTime dateTime)
+        {
+            return new DateTime(dateTime.Year, dateTime.Month, 1, 0, 0, 0, dateTime.Kind);
+        }
+
+        /// <summary>
+        /// Получение последнего момента месяца (последний день, 23:59:59.9999999) с сохранением <see cref="DateTimeKind"/>.
+        /// </summary>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Конец месяца.</returns>
+        public static DateTime EndOfMonth(this DateTime dateTime)
+        {
+            return dateTime.StartOfMonth().AddMonths(1).AddTicks(-1);
+        }
+
+        /// <summary>
+        /// Получение начала недели с учётом первого дня недели и сохранением <see cref="DateTimeKind"/>.
+        /// </summary>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <param name="firstDayOfWeek">Первый день недели (по умолчанию понедельник).</param>
+        /// <returns>Начало недели (00:00:00.000).</returns>
+        public static DateTime StartOfWeek(this DateTime dateTime, DayOfWeek firstDayOfWeek = DayOfWeek.Monday)
+        {
+            var diff = (7 + (dateTime.DayOfWeek - firstDayOfWeek)) % 7;
+            return dateTime.AddDays(-diff).StartOfDay();
+        }
+        #endregion
+
+        #region Interpolation & Checks
+        /// <summary>
+        /// Получение интерполированного значения даты/времени.
+        /// </summary>
+        /// <param name="startDate">Начальная дата/время.</param>
         /// <param name="endDate">Конечная дата/время.</param>
-        /// <param name="time">Фактор интерполяции от 0 до 1.</param>
-        /// <returns>Дата.</returns>
-        public static DateTime GetInterpolatedDate(this DateTime @this, DateTime endDate, float time)
+        /// <param name="time">Фактор интерполяции (0 — начальная дата, 1 — конечная дата).</param>
+        /// <param name="clamp">Ограничивать ли <paramref name="time"/> диапазоном [0..1].</param>
+        /// <returns>Интерполированная дата/время.</returns>
+        public static DateTime GetInterpolatedDate(this DateTime startDate, DateTime endDate, double time, bool clamp = false)
         {
-            var totalSecond = (endDate - @this).TotalSeconds;
-            var result = @this + TimeSpan.FromSeconds(totalSecond * time);
+            if (clamp)
+            {
+                if (time <= 0.0) return startDate;
+                if (time >= 1.0) return endDate;
+            }
 
-            return result;
+            var totalTicks = endDate.Ticks - startDate.Ticks;
+            var interpolatedTicks = (long)Math.Round(totalTicks * time);
+            return new DateTime(startDate.Ticks + interpolatedTicks, startDate.Kind);
         }
 
         /// <summary>
-        /// Преобразование в текстовый формат даты UTC: yyyy-MM-dd.
+        /// Проверка вхождения даты/времени в указанный диапазон.
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Проверяемая дата/время.</param>
+        /// <param name="startDate">Начало диапазона.</param>
+        /// <param name="endDate">Конец диапазона.</param>
+        /// <param name="inclusive">Включать ли границы диапазона.</param>
+        /// <returns><see langword="true"/>, если дата входит в диапазон; иначе <see langword="false"/>.</returns>
+        public static bool IsBetween(this DateTime dateTime, DateTime startDate, DateTime endDate, bool inclusive = true)
+        {
+            if (startDate > endDate)
+            {
+                var temp = startDate;
+                startDate = endDate;
+                endDate = temp;
+            }
+
+            return inclusive
+                ? dateTime >= startDate && dateTime <= endDate
+                : dateTime > startDate && dateTime < endDate;
+        }
+
+        /// <summary>
+        /// Проверка, является ли день выходным (суббота или воскресенье).
+        /// </summary>
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns><see langword="true"/>, если суббота или воскресенье.</returns>
+        public static bool IsWeekend(this DateTime dateTime)
+        {
+            return dateTime.DayOfWeek == DayOfWeek.Saturday || dateTime.DayOfWeek == DayOfWeek.Sunday;
+        }
+        #endregion
+
+        #region Unix Timestamp
+        /// <summary>
+        /// Преобразование даты/времени в количество секунд с начала эпохи Unix (1970-01-01T00:00:00Z).
+        /// </summary>
+        /// <param name="dateTime">Дата/время (если <see cref="DateTimeKind.Unspecified"/>, трактуется как UTC).</param>
+        /// <returns>Unix timestamp в секундах.</returns>
+        public static long ToUnixTimeSeconds(this DateTime dateTime)
+        {
+            var utc = dateTime.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
+                : dateTime.ToUniversalTime();
+
+            return new DateTimeOffset(utc).ToUnixTimeSeconds();
+        }
+
+        /// <summary>
+        /// Преобразование даты/времени в количество миллисекунд с начала эпохи Unix (1970-01-01T00:00:00Z).
+        /// </summary>
+        /// <param name="dateTime">Дата/время (если <see cref="DateTimeKind.Unspecified"/>, трактуется как UTC).</param>
+        /// <returns>Unix timestamp в миллисекундах.</returns>
+        public static long ToUnixTimeMilliseconds(this DateTime dateTime)
+        {
+            var utc = dateTime.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
+                : dateTime.ToUniversalTime();
+
+            return new DateTimeOffset(utc).ToUnixTimeMilliseconds();
+        }
+        #endregion
+
+        #region Formatting
+        /// <summary>
+        /// Преобразование в текстовый формат даты UTC: "yyyy-MM-dd".
+        /// </summary>
+        /// <param name="dateTime">Дата/время (если <see cref="DateTimeKind.Local"/>, будет переведено в UTC).</param>
         /// <returns>Дата в текстовом формате UTC.</returns>
-        public static string ToStrDateUTC(this DateTime @this)
+        public static string ToStrDateUTC(this DateTime dateTime)
         {
-            return @this.ToString("yyyy-MM-dd");
+            var utcDate = dateTime.Kind == DateTimeKind.Local
+                ? dateTime.ToUniversalTime()
+                : dateTime;
+
+            return utcDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
-        /// Преобразование в текстовый формат даты/времени: "{yy}y_{mm}m_{dd}d_{hh}h_{mm}m_{ss}".
+        /// Преобразование в текстовый формат даты/времени: "{yyyy}y_{MM}m_{dd}d_{HH}h_{mm}m_{ss}".
         /// </summary>
-        /// <param name="this">Дата/время.</param>
+        /// <param name="dateTime">Дата/время.</param>
         /// <returns>Дата/время в текстовом формате.</returns>
-        public static string ToStrDateTime(this DateTime @this)
+        public static string ToStrDateTime(this DateTime dateTime)
         {
-            var result = string.Format("{0}y_{1}m_{2}d_{3}h_{4}m_{5}", @this.Year, @this.Month.ToString("D2"),
-            @this.Day.ToString("D2"), @this.Hour.ToString("D2"), @this.Minute.ToString("D2"), @this.Second.ToString("D2"));
-
-            return result;
+            return dateTime.ToString("yyyy'y_'MM'm_'dd'd_'HH'h_'mm'm_'ss", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
-        /// Преобразование в текстовый формат даты/времени: "yyMmDd@hhMmSs".
+        /// Преобразование в краткий текстовый формат даты/времени: "yy_MM_dd@HH_mm_ss".
         /// </summary>
-        /// <param name="this">Дата/время.</param>
-        /// <returns>Дата/время в текстовом формате.</returns>
-        public static string ToStrDateTimeShort(this DateTime @this)
+        /// <param name="dateTime">Дата/время.</param>
+        /// <returns>Дата/время в кратком текстовом формате.</returns>
+        public static string ToStrDateTimeShort(this DateTime dateTime)
         {
-            var result = string.Format("{0}_{1}_{2}@{3}_{4}_{5}", (@this.Year - 2000).ToString("D2"),
-            @this.Month.ToString("D2"), @this.Day.ToString("D2"), @this.Hour.ToString("D2"),
-            @this.Minute.ToString("D2"), @this.Second.ToString("D2"));
-
-            return result;
+            return dateTime.ToString("yy'_'MM'_'dd'@'HH'_'mm'_'ss", CultureInfo.InvariantCulture);
         }
+        #endregion
     }
     /**@}*/
 }

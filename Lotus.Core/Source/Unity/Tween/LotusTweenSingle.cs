@@ -2,7 +2,6 @@
 using System;
 
 using Lotus.Core.Inspector;
-using Lotus.Core.Serialization;
 
 using UnityEngine;
 
@@ -25,19 +24,15 @@ namespace Lotus.Core
         // Основные параметры
         [SerializeField]
         [LotusDisplayName(nameof(TweenSingle))]
-        [LotusSerializeMember(nameof(TweenSingle))]
         internal CTweenSingle _tweenSingle;
         [SerializeField]
         [LotusDisplayName(nameof(UseTransform))]
-        [LotusSerializeMember(nameof(UseTransform))]
         internal bool _useTransform;
         [SerializeField]
         [LotusDisplayName(nameof(Parameter))]
-        [LotusSerializeMember(nameof(Parameter))]
         internal TTweenTransformParameterType _parameter;
         [SerializeField]
         [LotusDisplayName(nameof(ParameterComponent))]
-        [LotusSerializeMember(nameof(ParameterComponent))]
         internal TDimensionComponent _parameterComponent;
         [NonSerialized]
         internal Transform _thisTransform;

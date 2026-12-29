@@ -549,7 +549,7 @@ namespace Lotus.Core
         /// <param name="args">Аргументы сообщения</param>
         /// <returns>Статус успешности обработки сообщений</returns>
         
-        public int OnMessageHandler(CMessageArgs args)
+        public int OnMessageHandler(MessageArgs args)
         {
             return (10);
         }

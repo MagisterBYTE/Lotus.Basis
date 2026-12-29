@@ -39,7 +39,7 @@ namespace Lotus.Editor
                 if (EditorGUI.EndChangeCheck())
                 {
                     property.serializedObject.ApplyModifiedProperties();
-                    property.Invoke(nameof(BoolObserved.ChangedValue));
+                    property.Invoke(nameof(BoolObserved.NotifyValueChanged));
                 }
             }
             EditorGUI.EndProperty();
@@ -78,7 +78,7 @@ namespace Lotus.Editor
                 if (EditorGUI.EndChangeCheck())
                 {
                     property.serializedObject.ApplyModifiedProperties();
-                    property.Invoke(nameof(IntObserved.ChangedValue));
+                    property.Invoke(nameof(IntObserved.NotifyValueChanged));
                 }
             }
             EditorGUI.EndProperty();
@@ -117,7 +117,7 @@ namespace Lotus.Editor
                 if (EditorGUI.EndChangeCheck())
                 {
                     property.serializedObject.ApplyModifiedProperties();
-                    property.Invoke(nameof(SingleObserved.ChangedValue));
+                    property.Invoke(nameof(SingleObserved.NotifyValueChanged));
                 }
             }
             EditorGUI.EndProperty();
@@ -156,7 +156,7 @@ namespace Lotus.Editor
                 if (EditorGUI.EndChangeCheck())
                 {
                     property.serializedObject.ApplyModifiedProperties();
-                    property.Invoke(nameof(StringObserved.ChangedValue));
+                    property.Invoke(nameof(StringObserved.NotifyValueChanged));
                 }
             }
             EditorGUI.EndProperty();

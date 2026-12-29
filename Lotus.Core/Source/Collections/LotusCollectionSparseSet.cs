@@ -288,7 +288,7 @@ namespace Lotus.Core
             }
         }
 
-#if !UNITY_5_3_OR_NEWER
+#if !UNITY_2017_1_OR_NEWER || UNITY_2021_2_OR_NEWER
         /// <summary>
         /// Добавление диапазона значений, отсутствующих в коллекции.
         /// </summary>
@@ -357,7 +357,7 @@ namespace Lotus.Core
             }
         }
 
-#if !UNITY_5_3_OR_NEWER
+#if !UNITY_2017_1_OR_NEWER || UNITY_2021_2_OR_NEWER
         /// <summary>
         /// Удаление диапазона значений из коллекции.
         /// </summary>
@@ -780,7 +780,7 @@ namespace Lotus.Core
             }
         }
 
-#if !UNITY_5_3_OR_NEWER
+#if !UNITY_2017_1_OR_NEWER || UNITY_2021_2_OR_NEWER
         /// <summary>
         /// Удаление диапазона элементов по разреженным индексам.
         /// </summary>

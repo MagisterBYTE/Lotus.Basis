@@ -1052,7 +1052,7 @@ namespace Lotus.Editor
         /// <typeparam name="TEnum">Тип перечисления</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
         /// <returns>Значение</returns>
-        public static TEnum GetEnumValue<TEnum>(this SerializedProperty property) where TEnum : Enum
+        public static TEnum GetEnumValue<TEnum>(this SerializedProperty property) where TEnum : struct, Enum
         {
             if (property.propertyType == SerializedPropertyType.Enum)
             {

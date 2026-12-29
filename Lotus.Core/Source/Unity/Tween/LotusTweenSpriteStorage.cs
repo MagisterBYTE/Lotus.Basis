@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 
 using Lotus.Core.Inspector;
-using Lotus.Core.Serialization;
 
 using UnityEngine;
 
@@ -20,12 +19,10 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
-        [LotusSerializeMember]
         //[LotusColumn(35)]
         internal string _name;
 
         [SerializeField]
-        [LotusSerializeMember]
         [HideInInspector]
         internal List<Sprite> _sprites;
 
@@ -34,7 +31,6 @@ namespace Lotus.Core
         internal List<Rect> _uvRects;
 
         [SerializeField]
-        [LotusSerializeMember]
         //[LotusColumn(25)]
         internal float _timeAnimation;
 

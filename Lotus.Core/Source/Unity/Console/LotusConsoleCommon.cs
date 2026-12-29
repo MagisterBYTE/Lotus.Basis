@@ -24,7 +24,7 @@ namespace Lotus.Core
     /// <summary>
     /// Класс для хранения информации о сообщении переданного через консоль
     /// </summary>
-    public class CMessageConsole : CMessageArgs
+    public class CMessageConsole : MessageArgs
     {
         #region Static methods
         /// <summary>

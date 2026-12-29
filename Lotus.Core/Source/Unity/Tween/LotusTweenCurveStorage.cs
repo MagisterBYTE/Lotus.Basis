@@ -16,8 +16,7 @@ namespace Lotus.Core
     /// Класс для хранения анимационной кривой
     /// </summary>
     [Serializable]
-    [LotusSerializeAliasType("Curve")]
-    public class CTweenCurveData : ILotusSerializeToXml
+    public class CTweenCurveData
     {
         #region Fields
         // Основные параметры
@@ -78,7 +77,7 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region ILotusSerializeToXml methods
+        #region Xml methods
         /// <summary>
         /// Запись данных анимационной кривой в формате элемента XML
         /// </summary>
@@ -372,7 +371,7 @@ namespace Lotus.Core
         {
             if (fileName.IsExists())
             {
-                XSerializationDispatcher.SaveTo(fileName, _curves);
+                SerializationDispatcher.SaveToFile(fileName, _curves);
             }
         }
 

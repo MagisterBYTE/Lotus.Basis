@@ -308,7 +308,7 @@ namespace Lotus.Core
         /// </summary>
         void UnityEngine.ISerializationCallbackReceiver.OnAfterDeserialize()
         {
-            if (!EqualityComparer<T>.Default.Equals(_value, _lastSerializedValue))
+            if (!EqualityComparer<TValue>.Default.Equals(_value, _lastSerializedValue))
             {
                 _lastSerializedValue = _value;
                 NotifyValueChanged();

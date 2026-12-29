@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Lotus.Core.Serialization.Editor
+namespace Lotus.Core.Serialization
 {
     /** \addtogroup CoreSerialization
      * @{
@@ -175,7 +175,7 @@ namespace Lotus.Core.Serialization.Editor
             {
                 var newCompact = EditorGUILayout.ToggleLeft(
                     new GUIContent(
-                        "Компактный формат векторов и цветов ("x;y;z")",
+                        "Компактный формат векторов и цветов (\"x;y;z\")",
                         "Записывает Vector2/3/4, Quaternion и Color одной строкой через ';', уменьшая размер файла."),
                     _compactVectors);
 

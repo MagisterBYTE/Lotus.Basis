@@ -2,7 +2,6 @@
 using System;
 
 using Lotus.Core.Inspector;
-using Lotus.Core.Serialization;
 
 using UnityEngine;
 
@@ -24,12 +23,10 @@ namespace Lotus.Core
         #region Fields
         [SerializeField]
         [LotusDisplayName(nameof(Tween))]
-        [LotusSerializeMember(nameof(Tween))]
         internal CTweenSprite _tweenSprite;
 
         [SerializeField]
         [LotusDisplayName(nameof(IsUpdate))]
-        [LotusSerializeMember(nameof(IsUpdate))]
         internal bool _isUpdate;
 
         [NonSerialized]

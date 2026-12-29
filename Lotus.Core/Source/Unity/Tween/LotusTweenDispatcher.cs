@@ -126,7 +126,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="args">Аргументы сообщения</param>
         /// <returns>Статус успешности обработки сообщений</returns>
-        public int OnMessageHandler(CMessageArgs args)
+        public int OnMessageHandler(MessageArgs args)
         {
             return XMessageHandlerResultCode.NEGATIVE_RESULT;
         }

@@ -2,8 +2,6 @@
 using System;
 using System.ComponentModel;
 
-using Lotus.Core.Serialization;
-
 using UnityEngine;
 
 namespace Lotus.Core
@@ -163,26 +161,20 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
-        [LotusSerializeMember(nameof(Name))]
         internal string _name;
         [SerializeField]
-        [LotusSerializeMember(nameof(WrapMode))]
         internal TTweenWrapMode _wrapMode;
         [NonSerialized]
         internal TAnimatableType _value;
         [SerializeField]
-        [LotusSerializeMember(nameof(StartValue))]
         internal TAnimatableType _startValue;
         [SerializeField]
-        [LotusSerializeMember(nameof(TargetValue))]
         internal TAnimatableType _targetValue;
         [SerializeField]
-        [LotusSerializeMember(nameof(IgnoreTimeScale))]
         internal bool _ignoreTimeScale;
         [NonSerialized]
         internal TAnimatableType _distance;
         [SerializeField]
-        [LotusSerializeMember(nameof(Duration))]
         internal float _duration = 0.3f;
         [NonSerialized]
         internal float _correctTime;
@@ -199,17 +191,14 @@ namespace Lotus.Core
         [NonSerialized]
         internal int _currentCountLoop;
         [SerializeField]
-        [LotusSerializeMember(nameof(CountLoop))]
         internal int _countLoop;
         [NonSerialized]
         internal bool _isPause;
         [NonSerialized]
         internal bool _isForward;
         [SerializeField]
-        [LotusSerializeMember(nameof(CurveIndexForward))]
         internal int _curveIndexForward;
         [SerializeField]
-        [LotusSerializeMember(nameof(CurveIndexBackward))]
         internal int _curveIndexBackward;
         [NonSerialized]
         internal int _currentIndexForward = -1;

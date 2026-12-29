@@ -326,13 +326,13 @@ namespace Lotus.Editor
             else
             {
                 // Специальные случае
-                if (nodeView.Model is CFileSystemDirectory)
+                if (nodeView.Model is FileSystemDirectory)
                 {
                     labelContent.image = EditorGUIUtility.IconContent(XEditorStyles.ICON_FOLDER).image;
                 }
-                else if (nodeView.Model is CFileSystemFile systemFile)
+                else if (nodeView.Model is FileSystemFile systemFile)
                 {
-                    labelContent.image = XEditorInspector.GetIconForFile(systemFile.Info.Extension);
+                    labelContent.image = XEditorInspector.GetIconForFile(systemFile.Extension);
                 }
             }
 

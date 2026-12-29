@@ -2,7 +2,6 @@
 using System;
 
 using Lotus.Core.Inspector;
-using Lotus.Core.Serialization;
 
 using UnityEngine;
 
@@ -25,11 +24,9 @@ namespace Lotus.Core
         // Основные параметры
         [SerializeField]
         [LotusDisplayName(nameof(Tween))]
-        [LotusSerializeMember(nameof(Tween))]
         internal CTweenColor _tweenColor;
         [SerializeField]
         [LotusDisplayName(nameof(UseMaterial))]
-        [LotusSerializeMember(nameof(UseMaterial))]
         internal bool _useMaterial;
         [NonSerialized]
         internal Material _targetMaterial;

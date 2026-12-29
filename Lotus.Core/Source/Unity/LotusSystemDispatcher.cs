@@ -455,7 +455,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="args">Аргументы сообщения</param>
         /// <returns>Код обработки собщения</returns>
-        public int OnMessageHandler(CMessageArgs args)
+        public int OnMessageHandler(MessageArgs args)
         {
             var status = false;
             if (args is CMessageConsole argsConsole)

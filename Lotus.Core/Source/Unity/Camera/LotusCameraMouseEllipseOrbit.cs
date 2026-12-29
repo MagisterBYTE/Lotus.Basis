@@ -358,7 +358,6 @@ namespace Lotus.Core
             transform.localPosition = (transform.localRotation) * new Vector3(0, 0, -_distance);
         }
 
-
         /// <summary>
         /// Управление камерой для мобильного ввода
         /// </summary>
@@ -374,7 +373,6 @@ namespace Lotus.Core
         {
 
         }
-
 
         /// <summary>
         /// Вращения камеры
@@ -401,7 +399,6 @@ namespace Lotus.Core
             }
         }
 
-
         /// <summary>
         /// Перемещение камеры
         /// </summary>
@@ -416,7 +413,6 @@ namespace Lotus.Core
             _target.position = Vector3.Lerp(_target.position, _newTargetPosition, Time.deltaTime * _panningSpeed);
         }
 
-
         /// <summary>
         /// Привязка камеры к новой позиции
         /// </summary>
@@ -429,7 +425,6 @@ namespace Lotus.Core
                 _newTargetPosition = hit.point;
             }
         }
-
 
         /// <summary>
         /// Скроллинг

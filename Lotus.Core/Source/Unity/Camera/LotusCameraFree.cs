@@ -120,7 +120,6 @@ namespace Lotus.Core
 
         }
 
-
         /// <summary>
         /// Псевдоконструктор скрипта
         /// </summary>

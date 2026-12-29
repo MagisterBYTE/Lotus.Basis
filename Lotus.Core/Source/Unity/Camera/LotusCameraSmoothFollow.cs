@@ -200,7 +200,6 @@ namespace Lotus.Core
             _speedYOrbit = 50;
         }
 
-
         /// <summary>
         /// Псевдоконструктор скрипта
         /// </summary>
@@ -208,7 +207,6 @@ namespace Lotus.Core
         {
             _thisTransform = this.transform;
         }
-
 
         /// <summary>
         /// Обновление скрипта каждый кадр
@@ -230,7 +228,6 @@ namespace Lotus.Core
                 }
             }
         }
-
 
         /// <summary>
         /// Обновление скрипта каждый кадр (после Update)
@@ -301,14 +298,12 @@ namespace Lotus.Core
             }
         }
 
-
         /// <summary>
         /// Управление камерой для мобильного ввода
         /// </summary>
         public void ManagerToMobile()
         {
         }
-
 
         /// <summary>
         /// Вычисление дистанции
@@ -322,7 +317,6 @@ namespace Lotus.Core
             // Вычисление высоты
             _height = _thisTransform.position.y - _target.position.y;
         }
-
 
         /// <summary>
         /// Плавный возврат камеры в направление объекта
@@ -356,7 +350,6 @@ namespace Lotus.Core
             //Always look at the target
             transform.LookAt(Target);
         }
-
 
         /// <summary>
         /// Перемещение камеры из текущей позиции в вычисленную

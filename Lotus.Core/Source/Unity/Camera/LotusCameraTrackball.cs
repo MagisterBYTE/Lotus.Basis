@@ -198,7 +198,6 @@ namespace Lotus.Core
             return Quaternion.AngleAxis(phi, a);
         }
 
-
         /// <summary>
         /// Projects an x,y pair onto a sphere of radius distance
         /// OR onto a hyperbolic sheet if we are away from the center of the sphere

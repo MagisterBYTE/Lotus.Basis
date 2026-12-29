@@ -165,7 +165,6 @@ namespace Lotus.Core
         /// <summary>
         /// Управление камерой для мобильного ввода
         /// </summary>
-
         public void ManagerToMobile()
         {
         }
@@ -174,7 +173,6 @@ namespace Lotus.Core
         /// <summary>
         /// Перемещение камеры из текущей позиции в вычисленную
         /// </summary>
-
         public void MoveToComputePosition()
         {
             // Получаем текущие положение камеры

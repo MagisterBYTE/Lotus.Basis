@@ -144,6 +144,41 @@ namespace Lotus.Core
                 Handler = handler;
             }
         }
+
+        /// <summary>
+        /// Пул аргументов сообщений, который при выдаче привязывает объект к себе.
+        /// </summary>
+        /// <typeparam name="TMessage">Тип аргументов сообщения.</typeparam>
+        private sealed class MessageArgsPool<TMessage> : PoolManager<TMessage>
+            where TMessage : MessageArgs
+        {
+            /// <summary>
+            /// Конструктор инициализирует пул указанными параметрами.
+            /// </summary>
+            /// <param name="initialCapacity">Начальная вместимость пула.</param>
+            /// <param name="constructor">Фабрика создания аргументов сообщения.</param>
+            public MessageArgsPool(int initialCapacity, Func<TMessage> constructor)
+                : base(initialCapacity, constructor)
+            {
+            }
+
+            /// <inheritdoc/>
+            protected override void OnBeforeTake(TMessage poolObject)
+            {
+                base.OnBeforeTake(poolObject);
+                poolObject._ownerPool = this;
+                poolObject._isPoolObject = true;
+                poolObject._isEnqueued = false;
+            }
+
+            /// <inheritdoc/>
+            protected override void OnBeforeRelease(TMessage poolObject)
+            {
+                base.OnBeforeRelease(poolObject);
+                poolObject._isPoolObject = false;
+                poolObject._isEnqueued = false;
+            }
+        }
         #endregion
 
         #region Static methods
@@ -153,7 +188,7 @@ namespace Lotus.Core
         /// <returns>Объект.</returns>
         public static MessageArgs ConstructorMessageArgs()
         {
-            return new MessageArgs(true);
+            return new MessageArgs();
         }
 
         /// <summary>
@@ -163,7 +198,7 @@ namespace Lotus.Core
         /// <returns>Типизированный объект аргумента сообщения.</returns>
         public static MessageArgs<TData> ConstructorMessageArgs<TData>()
         {
-            return new MessageArgs<TData>(true);
+            return new MessageArgs<TData>();
         }
         #endregion
 
@@ -194,6 +229,10 @@ namespace Lotus.Core
         /// <summary>
         /// Пул объектов базового типа аргументов сообщения.
         /// </summary>
+        /// <remarks>
+        /// Объект, взятый из этого пула напрямую, можно отправить через <see cref="SendMessage(MessageArgs)"/>.
+        /// После обработки издатель сам вернёт его в пул.
+        /// </remarks>
         public PoolManager<MessageArgs> MessageArgsPools
         {
             get { return _messageArgsPools; }
@@ -232,11 +271,7 @@ namespace Lotus.Core
         public Publisher(string? name)
         {
             _name = name ?? string.Empty;
-            _messageArgsPools = new PoolManager<MessageArgs>(100, () =>
-            {
-                var args = new MessageArgs(true);
-                return args;
-            });
+            _messageArgsPools = new MessageArgsPool<MessageArgs>(100, ConstructorMessageArgs);
             _typedPools = new Dictionary<Type, ILotusPoolManager>();
             _globalHandlers = new ListArray<ILotusMessageHandler>(16);
             _namedHandlers = new Dictionary<string, ListArray<ILotusMessageHandler>>(StringComparer.Ordinal);
@@ -432,12 +467,17 @@ namespace Lotus.Core
                         continue;
                     }
 
-                    DispatchSingleMessage(message);
-
-                    // Возвращаем объект в пул-владелец даже если не было ни одного подписчика.
-                    lock (_syncRoot)
+                    try
                     {
-                        message.ReleaseToOwnerPool();
+                        DispatchSingleMessage(message);
+                    }
+                    finally
+                    {
+                        // Возвращаем объект в пул-владелец даже без подписчиков или при исключении в обработчике.
+                        lock (_syncRoot)
+                        {
+                            message.ReleaseToOwnerPool();
+                        }
                     }
                 }
             }
@@ -483,13 +523,31 @@ namespace Lotus.Core
         /// <summary>
         /// Послать готовый объект аргументов сообщения.
         /// </summary>
+        /// <remarks>
+        /// Объект из пула можно поставить в очередь только один раз за время его выдачи.
+        /// Чтобы переслать обрабатываемое сообщение, отправьте новое сообщение с теми же данными.
+        /// </remarks>
         /// <param name="message">Аргументы сообщения.</param>
+        /// <exception cref="InvalidOperationException">
+        /// Выбрасывается, если объект из пула уже находится в очереди или уже возвращён в пул.
+        /// </exception>
         public void SendMessage(MessageArgs? message)
         {
             if (message == null) return;
 
             lock (_syncRoot)
             {
+                if (message._ownerPool != null)
+                {
+                    if (!message._isPoolObject || message._isEnqueued)
+                    {
+                        throw new InvalidOperationException(
+                            $"Pooled message <{message.Name}> is already enqueued or released. Code: Publisher.SendMessage.InvalidPooledMessage.");
+                    }
+
+                    message._isEnqueued = true;
+                }
+
                 _queueMessages.Enqueue(message);
             }
         }
@@ -577,7 +635,7 @@ namespace Lotus.Core
         private MessageArgs TakeBaseMessageArgs()
         {
             var message = _messageArgsPools.Take();
-            message.OwnerPool = _messageArgsPools;
+            message._isEnqueued = true;
             return message;
         }
 
@@ -592,12 +650,12 @@ namespace Lotus.Core
             if (!_typedPools.TryGetValue(type, out var poolManager) ||
                 poolManager is not PoolManager<MessageArgs<TData>> typedPool)
             {
-                typedPool = new PoolManager<MessageArgs<TData>>(32, ConstructorMessageArgs<TData>);
+                typedPool = new MessageArgsPool<MessageArgs<TData>>(32, ConstructorMessageArgs<TData>);
                 _typedPools[type] = typedPool;
             }
 
             var item = typedPool.Take();
-            item.OwnerPool = typedPool;
+            item._isEnqueued = true;
             return item;
         }
 

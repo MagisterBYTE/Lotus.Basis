@@ -43,6 +43,10 @@ namespace Lotus.Core
         /// <summary>
         /// Основной метод для обработки сообщения.
         /// </summary>
+        /// <remarks>
+        /// Аргументы действительны только на время вызова: после обработки они могут быть возвращены в пул.
+        /// Если данные нужны позже, сохраните их значения, а не ссылку на <paramref name="args"/>.
+        /// </remarks>
         /// <param name="args">Аргументы сообщения.</param>
         /// <returns>Результат обработки сообщения (см. <see cref="XMessageHandlerResultCode"/>).</returns>
         int OnMessageHandler(MessageArgs args);
@@ -57,6 +61,10 @@ namespace Lotus.Core
         /// <summary>
         /// Основной метод для обработки типизированного сообщения.
         /// </summary>
+        /// <remarks>
+        /// Аргументы действительны только на время вызова: после обработки они могут быть возвращены в пул.
+        /// Если данные нужны позже, сохраните их значения, а не ссылку на <paramref name="args"/>.
+        /// </remarks>
         /// <param name="args">Типизированные аргументы сообщения.</param>
         /// <returns>Результат обработки сообщения (см. <see cref="XMessageHandlerResultCode"/>).</returns>
         int OnMessageHandler(MessageArgs<TData> args);

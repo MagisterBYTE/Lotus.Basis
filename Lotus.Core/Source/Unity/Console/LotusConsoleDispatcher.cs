@@ -5,12 +5,6 @@ using System.Text;
 
 using UnityEngine;
 
-#if UNITY_7000_0_OR_NEWER
-using NoAutoStaticsCleanupAttribute = Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanupAttribute;
-#else
-using NoAutoStaticsCleanupAttribute = Lotus.Core.LotusNoAutoStaticsCleanupAttribute;
-#endif
-
 namespace Lotus.Core
 {
     /** \addtogroup CoreUnityConsole
@@ -343,18 +337,18 @@ namespace Lotus.Core
                 return;
             }
 
-            var trimmed = _inputString.Trim();
-            var spaceIndex = trimmed.IndexOf(' ');
-            var name = spaceIndex < 0 ? trimmed : trimmed.Substring(0, spaceIndex);
-            var arg = spaceIndex < 0 ? string.Empty : trimmed.Substring(spaceIndex + 1).Trim();
-
             if (_modeCommand == TConsoleInputMode.Command)
             {
+                var trimmed = _inputString.Trim();
+                var spaceIndex = trimmed.IndexOf(' ');
+                var name = spaceIndex < 0 ? trimmed : trimmed.Substring(0, spaceIndex);
+                var arg = spaceIndex < 0 ? string.Empty : trimmed.Substring(spaceIndex + 1).Trim();
+
                 ExecuteCommand(name, arg);
             }
             else if (_modeCommand == TConsoleInputMode.Message)
             {
-                SendConsoleMessage(name, arg);
+                SendConsoleMessage(CMessageConsole.CreateFromInputString(_inputString));
             }
 
             _autoScroll = true;
@@ -407,17 +401,13 @@ namespace Lotus.Core
         /// <summary>
         /// Отправка сообщения через XMessageDispatcher
         /// </summary>
-        /// <param name="name">Имя сообщения</param>
-        /// <param name="arg">Аргумент сообщения</param>
-        private static void SendConsoleMessage(string name, string arg)
+        /// <param name="message">Одиночное сообщение консоли.</param>
+        private static void SendConsoleMessage(CMessageConsole message)
         {
-            var message = new CMessageConsole(name, arg)
-            {
-                Sender = typeof(XConsoleDispatcher)
-            };
+            message.Sender = typeof(XConsoleDispatcher);
 
             XMessageDispatcher.SendMessage(message);
-            XLogger.Log(new LogMessage("Console", "Message sent: Name <" + name + "> Arg <" + arg + ">", TLogType.Info));
+            XLogger.Log(new LogMessage("Console", "Message sent: Name <" + message.Name + "> Arg <" + message.Argument + ">", TLogType.Info));
         }
 
         /// <summary>

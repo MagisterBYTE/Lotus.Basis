@@ -46,6 +46,9 @@ namespace Lotus.Core
     /// <summary>
     /// Класс для хранения информации о сообщении, переданном через консоль
     /// </summary>
+    /// <remarks>
+    /// Экземпляры создаются как одиночные объекты и не размещаются в пуле.
+    /// </remarks>
     public class CMessageConsole : MessageArgs
     {
         #region Static methods
@@ -74,22 +77,14 @@ namespace Lotus.Core
         }
         #endregion
 
-        #region Fields
-        protected internal string _argument = string.Empty;
-        #endregion
-
         #region Properties
         /// <summary>
-        /// Аргумент сообщения
+        /// Аргумент сообщения. Хранится в <see cref="MessageArgs.Data"/>.
         /// </summary>
         public string Argument
         {
-            get { return _argument; }
-            set
-            {
-                _argument = value ?? string.Empty;
-                _data = _argument;
-            }
+            get { return _data as string ?? string.Empty; }
+            set { _data = value ?? string.Empty; }
         }
         #endregion
 
@@ -98,6 +93,7 @@ namespace Lotus.Core
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями
         /// </summary>
         public CMessageConsole()
+            : this(string.Empty, string.Empty)
         {
         }
 
@@ -106,7 +102,7 @@ namespace Lotus.Core
         /// </summary>
         /// <param name="name">Имя сообщения</param>
         public CMessageConsole(string name)
-            : base(name)
+            : this(name, string.Empty)
         {
         }
 
@@ -118,19 +114,7 @@ namespace Lotus.Core
         public CMessageConsole(string name, string argument)
             : base(name)
         {
-            _argument = argument ?? string.Empty;
-            _data = _argument;
-        }
-        #endregion
-
-        #region ILotusPoolObject methods
-        /// <summary>
-        /// Псевдо-деструктор при возврате объекта в пул
-        /// </summary>
-        public override void OnPoolRelease()
-        {
-            base.OnPoolRelease();
-            _argument = string.Empty;
+            _data = argument ?? string.Empty;
         }
         #endregion
     }

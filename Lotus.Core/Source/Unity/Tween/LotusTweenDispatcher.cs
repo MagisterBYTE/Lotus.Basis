@@ -101,6 +101,18 @@ namespace Lotus.Core
         /// </summary>
         public void OnEnable()
         {
+            if (ReferenceEquals(_instance, this))
+            {
+                XMessageDispatcher.RegisterMessageHandler(this);
+            }
+        }
+
+        /// <summary>
+        /// Отключение хранилища.
+        /// </summary>
+        public void OnDisable()
+        {
+            XMessageDispatcher.UnRegisterMessageHandler(this);
         }
         #endregion
 
@@ -128,7 +140,7 @@ namespace Lotus.Core
         /// <returns>Статус успешности обработки сообщений</returns>
         public int OnMessageHandler(MessageArgs args)
         {
-            return XMessageHandlerResultCode.NEGATIVE_RESULT;
+            return XMessageHandlerResultCode.NOT_PROCESSED;
         }
         #endregion
     }

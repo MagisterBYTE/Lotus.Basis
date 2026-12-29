@@ -36,12 +36,12 @@ namespace Lotus.Core
         /// <summary>
         /// Код успешной обработки сообщения
         /// </summary>
-        public const int MESSAGE_HANDLED_CODE = 10;
+        public const int MESSAGE_HANDLED_CODE = XMessageHandlerResultCode.PROCESSED;
 
         /// <summary>
         /// Код необработанного сообщения
         /// </summary>
-        public const int MESSAGE_UNHANDLED_CODE = 0;
+        public const int MESSAGE_UNHANDLED_CODE = XMessageHandlerResultCode.NOT_PROCESSED;
         #endregion
 
         #region Fields
@@ -368,6 +368,12 @@ namespace Lotus.Core
         public void OnEnable()
         {
             UpdateGUILayoutState();
+
+            if (ReferenceEquals(_instance, this))
+            {
+                // Глобальная подписка нужна, чтобы имена сообщений из консоли не зависели от регистра.
+                XMessageDispatcher.RegisterMessageHandler(this);
+            }
         }
 
         /// <summary>
@@ -414,6 +420,12 @@ namespace Lotus.Core
 
             // Обработка событий ввода
             XInputDispatcher.OnUpdate();
+
+            // Обработка очереди сообщений.
+            if (ReferenceEquals(_instance, this))
+            {
+                XMessageDispatcher.OnUpdate();
+            }
         }
 
         /// <summary>
@@ -476,6 +488,7 @@ namespace Lotus.Core
         /// </summary>
         public void OnDisable()
         {
+            XMessageDispatcher.UnRegisterMessageHandler(this);
         }
 
         /// <summary>
@@ -533,34 +546,20 @@ namespace Lotus.Core
                 return MESSAGE_UNHANDLED_CODE;
             }
 
-            var status = false;
-            if (args is CMessageConsole argsConsole)
+            // CMessageConsole хранит аргумент консоли в Data, поэтому оба вида сообщений обрабатываются одинаково.
+            if (MESSAGE_FPS.EqualIgnoreCase(args.Name))
             {
-                if (MESSAGE_FPS.EqualIgnoreCase(argsConsole.Name))
-                {
-                    IsFpsShow = XBooleanConverter.Parse(argsConsole.Argument);
-                    status = true;
-                }
-                else if (MESSAGE_INFO.EqualIgnoreCase(argsConsole.Name))
-                {
-                    IsInfoShow = XBooleanConverter.Parse(argsConsole.Argument);
-                    status = true;
-                }
-            }
-            else
-            {
-                if (MESSAGE_FPS.EqualIgnoreCase(args.Name))
-                {
-                    // IsFpsShow = args.BooleanValue;
-                    status = true;
-                }
-                else if (MESSAGE_INFO.EqualIgnoreCase(args.Name))
-                {
-                    status = true;
-                }
+                IsFpsShow = XBooleanConverter.ToBoolean(args.Data);
+                return MESSAGE_HANDLED_CODE;
             }
 
-            return status ? MESSAGE_HANDLED_CODE : MESSAGE_UNHANDLED_CODE;
+            if (MESSAGE_INFO.EqualIgnoreCase(args.Name))
+            {
+                IsInfoShow = XBooleanConverter.ToBoolean(args.Data);
+                return MESSAGE_HANDLED_CODE;
+            }
+
+            return MESSAGE_UNHANDLED_CODE;
         }
         #endregion
 

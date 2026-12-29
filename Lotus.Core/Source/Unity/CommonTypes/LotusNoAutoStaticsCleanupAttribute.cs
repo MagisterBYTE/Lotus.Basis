@@ -3,6 +3,12 @@ using System;
 
 namespace Lotus.Core
 {
+    #if UNITY_7000_0_OR_NEWER
+    using NoAutoStaticsCleanupAttribute = Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanupAttribute;
+    #else
+    using NoAutoStaticsCleanupAttribute = Lotus.Core.LotusNoAutoStaticsCleanupAttribute;
+    #endif
+
     /** \addtogroup CoreUnityTypes
     *@{*/
     /// <summary>

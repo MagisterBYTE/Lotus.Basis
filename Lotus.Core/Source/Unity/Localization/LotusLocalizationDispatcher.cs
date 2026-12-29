@@ -477,7 +477,7 @@ namespace Lotus.Core
         
         public void OnEnable()
         {
-
+            XMessageDispatcher.RegisterMessageHandler(this);
         }
 
         
@@ -507,6 +507,7 @@ namespace Lotus.Core
         
         public void OnDisable()
         {
+            XMessageDispatcher.UnRegisterMessageHandler(this);
         }
 
         
@@ -551,7 +552,7 @@ namespace Lotus.Core
         
         public int OnMessageHandler(MessageArgs args)
         {
-            return (10);
+            return XMessageHandlerResultCode.NOT_PROCESSED;
         }
         #endregion
 

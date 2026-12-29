@@ -36,7 +36,11 @@ namespace Lotus.Core
         protected internal object? _data;
         protected internal object? _sender;
         protected internal bool _isPoolObject;
-        protected internal object? _ownerPool;
+        /// <summary>
+        /// Пул-владелец, из которого был взят объект (для предотвращения возврата в чужой пул).
+        /// </summary>
+        protected internal ILotusPoolManager? _ownerPool;
+        internal bool _isEnqueued;
         #endregion
 
         #region Properties
@@ -88,20 +92,11 @@ namespace Lotus.Core
 #endif
 
         /// <summary>
-        /// Статус объекта из пула.
+        /// Статус, указывающий, что объект выдан из пула и ещё не возвращён в него.
         /// </summary>
         public bool IsPoolObject
         {
             get { return _isPoolObject; }
-        }
-
-        /// <summary>
-        /// Ссылка на пул-владелец, из которого был взят объект (для предотвращения возврата в чужой пул).
-        /// </summary>
-        internal object? OwnerPool
-        {
-            get { return _ownerPool; }
-            set { _ownerPool = value; }
         }
         #endregion
 
@@ -219,6 +214,8 @@ namespace Lotus.Core
         /// </remarks>
         public virtual void OnPoolTake()
         {
+            _isPoolObject = true;
+            _isEnqueued = false;
         }
 
         /// <summary>
@@ -233,6 +230,8 @@ namespace Lotus.Core
             _sender = null;
             _name = string.Empty;
             _id = 0;
+            _isPoolObject = false;
+            _isEnqueued = false;
         }
         #endregion
 
@@ -240,11 +239,18 @@ namespace Lotus.Core
         /// <summary>
         /// Возврат объекта в пул-владелец, если он принадлежит пулу.
         /// </summary>
-        internal virtual void ReleaseToOwnerPool()
+        internal void ReleaseToOwnerPool()
         {
-            if (_isPoolObject && _ownerPool is PoolManager<MessageArgs> pool)
+            var ownerPool = _ownerPool;
+            if (ownerPool == null || !_isPoolObject)
             {
-                pool.Release(this);
+                return;
+            }
+
+            // Если пул был очищен во время обработки, сбрасываем состояние объекта вручную.
+            if (!ownerPool.ReleaseObjectToPool(this))
+            {
+                OnPoolRelease();
             }
         }
         #endregion
@@ -353,19 +359,6 @@ namespace Lotus.Core
         {
             base.OnPoolRelease();
             _typedData = default;
-        }
-        #endregion
-
-        #region Internal pool helpers
-        /// <summary>
-        /// Возврат типизированного объекта в пул-владелец.
-        /// </summary>
-        internal override void ReleaseToOwnerPool()
-        {
-            if (_isPoolObject && _ownerPool is PoolManager<MessageArgs<TData>> pool)
-            {
-                pool.Release(this);
-            }
         }
         #endregion
     }

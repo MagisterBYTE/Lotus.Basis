@@ -13,9 +13,9 @@ using System.Numerics;
 namespace Lotus.Core
 {
     /**
-     * \defgroup CoreCommonTypes Подсистема общих типов
+     * \defgroup CoreColorSystem Подсистема цветов
      * \ingroup Core
-     * \brief Подсистема общих типов реализует общие кроссплатформенные типы данных.
+     * \brief Подсистема цветов реализует концепцию цвета и его представление.
      * @{
      */
     /// <summary>
@@ -27,9 +27,7 @@ namespace Lotus.Core
     /// </remarks>
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = 4)]
-#if !UNITY_2017_1_OR_NEWER
     [JsonConverter(typeof(ColorJsonConverter))]
-#endif
     public struct TColor : IComparable<TColor>, IEquatable<TColor>, IFormattable
 #if !UNITY_2017_1_OR_NEWER
             , ISpanFormattable,
@@ -1440,6 +1438,82 @@ namespace Lotus.Core
             {
                 hue -= 360.0f;
             }
+        }
+        #endregion
+
+        #region Oklab methods
+        /// <summary>
+        /// Формирование цвета из компонент модели Oklab.
+        /// </summary>
+        /// <param name="color">Цвет в модели Oklab.</param>
+        /// <param name="alpha">Альфа-компонента результата.</param>
+        /// <returns>Цвет.</returns>
+        public static TColor FromOklab(in TOklabColor color, byte alpha = 255)
+        {
+            return TOklabColor.ToColor(in color, alpha);
+        }
+
+        /// <summary>
+        /// Формирование цвета из компонент модели Oklab.
+        /// </summary>
+        /// <param name="lightness">Светлота.</param>
+        /// <param name="a">Компонента оси зелёный–красный.</param>
+        /// <param name="b">Компонента оси синий–жёлтый.</param>
+        /// <param name="alpha">Альфа-компонента результата.</param>
+        /// <returns>Цвет.</returns>
+        public static TColor FromOklab(float lightness, float a, float b, byte alpha = 255)
+        {
+            return TOklabColor.ToColor(new TOklabColor(lightness, a, b), alpha);
+        }
+
+        /// <summary>
+        /// Преобразование цвета в модель Oklab.
+        /// </summary>
+        /// <returns>Цвет в модели Oklab.</returns>
+        public readonly TOklabColor ToOklab()
+        {
+            return TOklabColor.FromColor(in this);
+        }
+
+        /// <summary>
+        /// Получение светлоты цвета в модели Oklab.
+        /// </summary>
+        /// <returns>Светлота цвета.</returns>
+        public readonly float GetOklab_Lightness()
+        {
+            return ToOklab().L;
+        }
+
+        /// <summary>
+        /// Получение компоненты A цвета в модели Oklab.
+        /// </summary>
+        /// <returns>Компонента оси зелёный–красный.</returns>
+        public readonly float GetOklab_A()
+        {
+            return ToOklab().A;
+        }
+
+        /// <summary>
+        /// Получение компоненты B цвета в модели Oklab.
+        /// </summary>
+        /// <returns>Компонента оси синий–жёлтый.</returns>
+        public readonly float GetOklab_B()
+        {
+            return ToOklab().B;
+        }
+
+        /// <summary>
+        /// Вычисление компонент модели Oklab: светлота, ось A, ось B.
+        /// </summary>
+        /// <param name="lightness">Светлота.</param>
+        /// <param name="a">Компонента оси зелёный–красный.</param>
+        /// <param name="b">Компонента оси синий–жёлтый.</param>
+        public readonly void ComputeOklab(out float lightness, out float a, out float b)
+        {
+            var oklab = ToOklab();
+            lightness = oklab.L;
+            a = oklab.A;
+            b = oklab.B;
         }
         #endregion
     }

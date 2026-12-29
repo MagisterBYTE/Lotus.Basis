@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace Lotus.Core
 {
-    /** \addtogroup CoreCommonTypes
+    /** \addtogroup CoreColorSystem
     *@{*/
     /// <summary>
     /// Статический класс определяющий константы цвета. 

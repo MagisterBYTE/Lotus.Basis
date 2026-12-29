@@ -5,8 +5,12 @@ using System.Text.Json.Serialization;
 
 namespace Lotus.Core
 {
-    /** \addtogroup CoreCommonTypes
-    *@{*/
+    /**
+     * \defgroup CoreCommonTypes Подсистема общих типов
+     * \ingroup Core
+     * \brief Подсистема общих типов реализует общие кроссплатформенные типы данных.
+     * @{
+     */
     /// <summary>
     /// Универсальный реактивный класс-обертка для числового значения со смещением и флагом отключения расчетов.
     /// </summary>

@@ -282,5 +282,97 @@ namespace Lotus.Core.SurfaceData
             Assert.Equal(0, colorSurface[0].G);
         }
         #endregion
+
+        #region SurfaceOklabColor Tests
+        [Fact]
+        public void SurfaceOklabColor_Buffers_And_SurfaceColorConversion()
+        {
+            var c1 = new TColor(10, 20, 30, 255);
+            var c2 = new TColor(40, 50, 60, 128);
+            var source = new SurfaceColor(new[] { c1, c2 }, 2, 1);
+            var surface = new SurfaceOklabColor(source);
+
+            Assert.Equal(2, surface.Count);
+            Assert.Equal(TOklabColor.FromColor(c1), surface[0]);
+            Assert.Equal(TOklabColor.FromColor(c2), surface[1]);
+
+            var floatSpan = surface.AsFloatSpan();
+            Assert.Equal(6, floatSpan.Length);
+            Assert.Equal(surface[0].L, floatSpan[0]);
+            Assert.Equal(surface[0].A, floatSpan[1]);
+            Assert.Equal(surface[0].B, floatSpan[2]);
+
+            var floats = new float[6];
+            surface.CopyToFloats(floats);
+            var restoredFromFloats = new SurfaceOklabColor(2, 1);
+            restoredFromFloats.SetFromFloats(floats, 2, 1);
+            Assert.Equal(surface[0], restoredFromFloats[0]);
+            Assert.Equal(surface[1], restoredFromFloats[1]);
+
+            var bytes = new byte[24];
+            surface.CopyToBytes(bytes);
+            var restoredFromBytes = new SurfaceOklabColor(2, 1);
+            restoredFromBytes.SetFromBytes(bytes, 2, 1);
+            Assert.Equal(surface[0], restoredFromBytes[0]);
+            Assert.Equal(surface[1], restoredFromBytes[1]);
+
+            var restoredColor = surface.ToSurfaceColor();
+            Assert.Equal(255, restoredColor[0].A);
+            Assert.Equal(255, restoredColor[1].A);
+            Assert.InRange(Math.Abs(restoredColor[0].R - c1.R), 0, 1);
+            Assert.InRange(Math.Abs(restoredColor[0].G - c1.G), 0, 1);
+            Assert.InRange(Math.Abs(restoredColor[0].B - c1.B), 0, 1);
+        }
+
+        [Fact]
+        public void SurfaceOklabColor_ReplaceColor_And_Span()
+        {
+            var red = TOklabColor.FromColor(new TColor(200, 40, 40, 255));
+            var blue = TOklabColor.FromColor(new TColor(40, 40, 200, 255));
+            var surface = new SurfaceOklabColor(new[] { red, blue }, 2, 1);
+
+            var span = surface.AsSpan();
+            Assert.Equal(2, span.Length);
+            Assert.Equal(red, span[0]);
+
+            var replaced = surface.ReplaceColor(red, blue);
+            Assert.Equal(1, replaced);
+            Assert.Equal(blue, surface[0]);
+        }
+        #endregion
+    }
+
+    public class ColorGradingTests
+    {
+        [Fact]
+        public void Apply_PreservesAlpha_AndWritesDestination()
+        {
+            var target = new SurfaceColor(new[]
+            {
+                new TColor(180, 40, 40, 200),
+                new TColor(40, 40, 180, 128)
+            }, 2, 1);
+            var reference = new SurfaceColor(new[]
+            {
+                new TColor(40, 180, 40, 255),
+                new TColor(180, 180, 40, 255)
+            }, 2, 1);
+            var destination = new SurfaceColor(2, 1);
+
+            XColorGrading.Apply(target, reference, destination);
+
+            Assert.Equal(200, destination[0].A);
+            Assert.Equal(128, destination[1].A);
+        }
+
+        [Fact]
+        public void Apply_DestinationSmallerThanTarget_Throws()
+        {
+            var target = new TColor[] { new TColor(10, 20, 30), new TColor(40, 50, 60) };
+            var reference = new TColor[] { new TColor(70, 80, 90) };
+            var destination = new TColor[1];
+
+            Assert.Throws<ArgumentException>(() => XColorGrading.Apply(target, reference, destination));
+        }
     }
 }

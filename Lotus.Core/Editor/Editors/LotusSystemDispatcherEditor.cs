@@ -22,7 +22,11 @@ namespace Lotus.Editor
         public static void CreateSystemDispatcher()
         {
             var dispatcher = LotusSystemDispatcher.Instance;
-            dispatcher.gameObject.layer = XLayer.DefaultId;
+            if (dispatcher != null)
+            {
+                dispatcher.gameObject.layer = XLayer.DefaultId;
+                Selection.activeGameObject = dispatcher.gameObject;
+            }
         }
         #endregion
 
@@ -44,7 +48,15 @@ namespace Lotus.Editor
         /// </summary>
         public override void OnInspectorGUI()
         {
+            if (_dispatcher == null)
+            {
+                return;
+            }
+
+            serializedObject.Update();
+
             EditorGUI.BeginChangeCheck();
+            Undo.RecordObject(_dispatcher, "Modify LotusSystemDispatcher");
             {
                 GUILayout.Space(4.0f);
                 XEditorInspector.DrawGroup("Singleton settings");
@@ -77,10 +89,11 @@ namespace Lotus.Editor
                     {
                         GUILayout.Space(2.0f);
                         _dispatcher.CurrentSkin = XEditorInspector.PropertyResource(
-                            "CurrentSkin", _dispatcher.CurrentSkin);
+                            nameof(_dispatcher.CurrentSkin), _dispatcher.CurrentSkin);
                     }
                 }
 
+                GUILayout.Space(4.0f);
                 XEditorInspector.DrawGroup("Parameters console");
                 {
                     GUILayout.Space(2.0f);
@@ -92,6 +105,7 @@ namespace Lotus.Editor
                         nameof(_dispatcher.ConsoleHeight), _dispatcher.ConsoleHeight);
                 }
 
+                GUILayout.Space(4.0f);
                 XEditorInspector.DrawGroup("Parameters fps");
                 {
                     GUILayout.Space(2.0f);
@@ -106,10 +120,42 @@ namespace Lotus.Editor
                     _dispatcher.FpsPosition = XEditorInspector.PropertyRect(
                         nameof(_dispatcher.FpsPosition), _dispatcher.FpsPosition);
                 }
+
+                GUILayout.Space(4.0f);
+                XEditorInspector.DrawGroup("Parameters info");
+                {
+                    GUILayout.Space(2.0f);
+                    _dispatcher.IsInfoShow = XEditorInspector.PropertyBoolean(
+                        nameof(_dispatcher.IsInfoShow), _dispatcher.IsInfoShow);
+
+                    GUILayout.Space(2.0f);
+                    _dispatcher.InfoPosition = XEditorInspector.PropertyRect(
+                        nameof(_dispatcher.InfoPosition), _dispatcher.InfoPosition);
+                }
             }
             if (EditorGUI.EndChangeCheck())
             {
+                EditorUtility.SetDirty(_dispatcher);
                 serializedObject.Save();
+            }
+
+            if (Application.isPlaying)
+            {
+                GUILayout.Space(4.0f);
+                XEditorInspector.DrawGroup("Runtime monitor");
+                {
+                    GUILayout.Space(2.0f);
+                    EditorGUILayout.LabelField("Current FPS", _dispatcher.FPS.ToString("F2"));
+                    EditorGUILayout.LabelField("Min FPS", _dispatcher.FPSMin.ToString("F2"));
+
+                    GUILayout.Space(2.0f);
+                    if (GUILayout.Button("Reset Min FPS"))
+                    {
+                        _dispatcher.ResetFPSMin();
+                    }
+                }
+
+                Repaint();
             }
 
             GUILayout.Space(2.0f);

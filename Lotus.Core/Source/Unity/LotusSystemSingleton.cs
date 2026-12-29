@@ -18,7 +18,7 @@ namespace Lotus.Core
         None,
 
         /// <summary>
-        /// Удалить полностью игровой объект на котором находиться компонент экземпляра
+        /// Удалить полностью игровой объект, на котором находится компонент экземпляра
         /// </summary>
         GameObject,
 
@@ -27,7 +27,6 @@ namespace Lotus.Core
         /// </summary>
         Component
     }
-
 
     /// <summary>
     /// Определение интерфейса паттерна Singleton
@@ -39,42 +38,38 @@ namespace Lotus.Core
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Статус имеет значение только если используется несколько объектов.
-        /// Например, в основной и двух дополнительный сценах присутствуют объекты.
-        /// Когда ведется работа в режиме редактора и тестируется, например, любая сцена то объект присутствует в единственном числе - это обеспечивается конструкций языка и платформой.
-        /// </para>
-        /// <para>
-        /// Однако если мы используем концепцию при которой одна сцена всегда загружена, а остальные загружаются и выгружаются
-        /// по мере необходимости, то неизбежно в приложении возникнуть два объекта.
-        /// Указанной свойство как раз и позволяет учесть такой вариант и показать какой объект основной, а какой можно удалить (доступна операция зависит от свойства)
+        /// Статус имеет значение только если используется несколько объектов (например, при аддитивной загрузке сцен).
+        /// Позволяет определить, какой объект является основным, а какие дубликаты подлежат удалению.
         /// </para>
         /// </remarks>
         bool IsMainInstance { get; set; }
 
         /// <summary>
-        /// Статус удаления игрового объекта
+        /// Режим удаления при обнаружении дубликата
         /// </summary>
-        /// <remarks>
-        /// При дублировании будет удалятся либо непосредственного игровой объект либо только компонент
-        /// </remarks>
         TSingletonDestroyMode DestroyMode { get; set; }
+
+        /// <summary>
+        /// Не удалять объект при загрузке новой сцены
+        /// </summary>
+        bool IsDontDestroy { get; set; }
     }
 
-
     /// <summary>
-    /// Реализация паттерна Singleton
+    /// Базовая реализация паттерна Singleton для компонентов Unity
     /// </summary>
     /// <remarks>
-    /// Указанная реализация обеспечивает единство объекта на уровне приложения.
-    /// В Unity 2020+/6 для поиска экземпляров на сцене используется <see cref="Object.FindObjectsByType{T}"/>
-    /// с <see cref="FindObjectsInactive"/>; <see cref="Object.FindObjectsOfType{T}"/> устарел.
+    /// Обеспечивает единство экземпляра на уровне приложения, корректно обрабатывает
+    /// отключение Domain Reload (Fast Enter Play Mode) и управление жизненным циклом между сценами.
     /// </remarks>
+    /// <typeparam name="TMonoBehaviour">Тип компонента-наследника</typeparam>
     [Serializable]
-    public class LotusSystemSingleton<TMonoBehaviour> : MonoBehaviour where TMonoBehaviour : MonoBehaviour, ILotusSingleton
+    public class LotusSystemSingleton<TMonoBehaviour> : MonoBehaviour, ILotusSingleton
+        where TMonoBehaviour : LotusSystemSingleton<TMonoBehaviour>
     {
         #region Static fields
-        // Глобальный экземпляр
         internal static TMonoBehaviour _instance;
+        internal static bool _isQuitting;
         #endregion
 
         #region Static properties
@@ -85,6 +80,11 @@ namespace Lotus.Core
         {
             get
             {
+                if (_isQuitting)
+                {
+                    return null;
+                }
+
                 if (_instance == null)
                 {
                     CreateInstance();
@@ -105,151 +105,172 @@ namespace Lotus.Core
 
         #region Static methods
         /// <summary>
-        /// Установка глобального экземпляра
+        /// Сброс статических полей при отключенном Domain Reload (Fast Enter Play Mode)
         /// </summary>
-        /// <param name="instances">Массив экземпляров</param>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _instance = null;
+            _isQuitting = false;
+        }
+
+        /// <summary>
+        /// Выбор основного экземпляра и удаление дубликатов
+        /// </summary>
+        /// <param name="instances">Массив найденных на сцене экземпляров</param>
         protected static void SetInstance(TMonoBehaviour[] instances)
         {
+            if (instances == null || instances.Length == 0)
+            {
+                return;
+            }
+
+            // 1. Определяем победителя: либо уже назначенный _instance, либо первый с IsMainInstance, либо просто первый элемент
+            TMonoBehaviour primary = _instance;
+
+            if (primary == null)
+            {
+                for (var i = 0; i < instances.Length; i++)
+                {
+                    if (instances[i] != null && instances[i].IsMainInstance)
+                    {
+                        primary = instances[i];
+                        break;
+                    }
+                }
+            }
+
+            if (primary == null)
+            {
+                for (var i = 0; i < instances.Length; i++)
+                {
+                    if (instances[i] != null)
+                    {
+                        primary = instances[i];
+                        break;
+                    }
+                }
+            }
+
+            _instance = primary;
+
+            // 2. Обрабатываем все остальные экземпляры как дубликаты
+            var monoName = typeof(TMonoBehaviour).Name;
             for (var i = 0; i < instances.Length; i++)
             {
-                // Если это не префаб
-                if (!instances[i].gameObject.IsPrefab())
+                var current = instances[i];
+                if (current == null || ReferenceEquals(current, primary))
                 {
-                    // Если это не основной глобальный экземпляр до мы его удаляем
-                    if (instances[i].IsMainInstance)
-                    {
-                        _instance = instances[i];
-                    }
-                    else
-                    {
-                        var monoName = typeof(TMonoBehaviour).Name;
-                        switch (instances[i].DestroyMode)
+                    continue;
+                }
+
+                switch (current.DestroyMode)
+                {
+                    case TSingletonDestroyMode.None:
                         {
-                            case TSingletonDestroyMode.None:
-                                {
-                                    Debug.LogWarningFormat("Instance: {0} > 1, object: {1}", monoName,
-                                        instances[i].gameObject.name);
-                                }
-                                break;
-                            case TSingletonDestroyMode.GameObject:
-                                {
-                                    Debug.LogWarningFormat("Instance: {0} > 1, delete the object: {1}", monoName,
-                                        instances[i].gameObject.name);
-
-                                    Destroy(instances[i].gameObject);
-                                }
-                                break;
-                            case TSingletonDestroyMode.Component:
-                                {
-                                    Debug.LogWarningFormat("Instance: {0} > 1, delete the component: {1}", monoName,
-                                        instances[i].gameObject.name);
-
-                                    Destroy(instances[i]);
-                                }
-                                break;
-                            default:
-                                break;
+                            Debug.LogWarningFormat("Instance: {0} > 1, object: {1}", monoName,
+                                current.gameObject.name);
                         }
-                    }
+                        break;
+                    case TSingletonDestroyMode.GameObject:
+                        {
+                            Debug.LogWarningFormat("Instance: {0} > 1, delete the object: {1}", monoName,
+                                current.gameObject.name);
+
+                            Destroy(current.gameObject);
+                        }
+                        break;
+                    case TSingletonDestroyMode.Component:
+                        {
+                            Debug.LogWarningFormat("Instance: {0} > 1, delete the component: {1}", monoName,
+                                current.gameObject.name);
+
+                            Destroy(current);
+                        }
+                        break;
+                    default:
+                        break;
                 }
             }
         }
 
         /// <summary>
-        /// Создание глобального экземпляра
+        /// Поиск или создание глобального экземпляра
         /// </summary>
         protected static void CreateInstance()
         {
-            // Если глобальный экземпляр пустой
-            if (_instance == null)
+            if (_instance != null)
             {
-                // Получаем все компоненты данного типа (активные объекты сцены)
-                var instances = FindSceneInstances(false);
-                if (instances.Length == 1)
-                {
-                    // Все хорошо
-                    _instance = instances[0];
-                    return;
-                }
-
-                // Почему-то компонентов много, мы не берем случай когда это сделано пользователем.
-                // Такой случай может быть при загрузки другой сцены
-                if (instances.Length > 1)
-                {
-                    SetInstance(instances);
-                }
+                return;
             }
 
-            // Глобальный экземпляр мы до сих пор не нашли
-            // Рассмотрим вариант когда игровой объект выключен
-            if (_instance == null)
+            // Ищем среди активных объектов
+            var instances = FindSceneInstances(false);
+            if (instances.Length > 0)
             {
-                var instances = FindSceneInstances(true);
-                if (instances.Length == 1)
-                {
-                    // Все хорошо
-                    _instance = instances[0];
-                    return;
-                }
-
-                // Почему-то компонентов много, мы не берем случай когда это сделано пользователем.
-                // Такой случай может быть при загрузки другой сцены
-                if (instances.Length > 1)
-                {
-                    SetInstance(instances);
-                }
+                SetInstance(instances);
+                ApplyDontDestroyIfNeeded(_instance);
+                return;
             }
 
-            // Ну значит его точно нет
-            if (_instance == null)
+            // Ищем среди неактивных объектов
+            instances = FindSceneInstances(true);
+            if (instances.Length > 0)
             {
-                var typeSingleton = typeof(TMonoBehaviour);
-                var go = new GameObject(typeSingleton.Name.Replace("Lotus", ""), typeSingleton);
-                _instance = go.GetComponent<TMonoBehaviour>();
+                SetInstance(instances);
+                ApplyDontDestroyIfNeeded(_instance);
+                return;
             }
+
+            // Создаем новый корневой объект на сцене
+            var typeSingleton = typeof(TMonoBehaviour);
+            var go = new GameObject(typeSingleton.Name.Replace("Lotus", ""), typeSingleton);
+            _instance = go.GetComponent<TMonoBehaviour>();
+            ApplyDontDestroyIfNeeded(_instance);
         }
 
         /// <summary>
-        /// Проверка и удаление дубликатов глобального экземпляра
+        /// Проверка и удаление дубликатов. Возвращает true, если текущий экземпляр признан дубликатом
         /// </summary>
-        /// <remarks>
-        /// Во время разработки глобальные экземпляры являются таковыми только в пределах активной сцены.
-        /// Однако если использовать методику при которой есть главной сцена и второстепенные сцены загружаемые/выгружаемые по мере
-        /// необходимости может возникнуть ситуация, когда в приложение работают сразу несколько экземпляров.
-        /// Это неправильно. Для этого данный метод удаляет все дубликаты и оставляет только один - основной экземпляр
-        /// свойство которого <see cref="ILotusSingleton.IsMainInstance"/> равно True
-        /// </remarks>
-        /// <returns>Статус удаления дубликата</returns>
-        protected static bool CheckDuplicate()
+        /// <returns>True, если текущий экземпляр является дубликатом и будет удален</returns>
+        protected bool CheckDuplicate()
         {
-            // Получаем все компоненты данного типа
-            var instances = FindSceneInstances(false);
-            if (instances.Length == 1)
+            if (_instance != null && !ReferenceEquals(_instance, this))
             {
-                // Все хорошо
-                _instance = instances[0];
-                return false;
+                SetInstance(new TMonoBehaviour[] { _instance, (TMonoBehaviour)this });
+                return true;
             }
 
-            // Почему-то компонентов много, мы не берем случай когда это сделано пользователем.
-            // Такой случай может быть при загрузки другой сцены
+            var instances = FindSceneInstances(false);
             if (instances.Length > 1)
             {
                 SetInstance(instances);
-                return true;
+                return !ReferenceEquals(_instance, this);
+            }
+
+            if (_instance == null)
+            {
+                _instance = (TMonoBehaviour)this;
             }
 
             return false;
         }
 
         /// <summary>
-        /// Проверка и удаление дубликатов глобального экземпляра
+        /// Применение DontDestroyOnLoad к корневому объекту при необходимости
         /// </summary>
-        /// <returns>Статус удаления дубликата</returns>
-        [Obsolete("Опечатка в имени. Используйте CheckDuplicate")]
-        protected static bool CheckDublicate()
+        /// <param name="target">Целевой экземпляр</param>
+        protected static void ApplyDontDestroyIfNeeded(TMonoBehaviour target)
         {
-            return CheckDuplicate();
+            if (target != null && target.IsDontDestroy && Application.isPlaying)
+            {
+                if (target.transform.parent != null)
+                {
+                    target.transform.SetParent(null);
+                }
+
+                DontDestroyOnLoad(target.gameObject);
+            }
         }
 
         /// <summary>
@@ -259,21 +280,81 @@ namespace Lotus.Core
         /// <returns>Массив найденных экземпляров</returns>
         private static TMonoBehaviour[] FindSceneInstances(bool includeInactive)
         {
-#if UNITY_6000_0_OR_NEWER
-            return UnityEngine.Object.FindObjectsByType<TMonoBehaviour>(
-                includeInactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude);
-#elif UNITY_2020_1_OR_NEWER
             return UnityEngine.Object.FindObjectsByType<TMonoBehaviour>(
                 includeInactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude,
                 FindObjectsSortMode.None);
-#else
-            if (includeInactive)
+        }
+        #endregion
+
+        #region Fields
+        [SerializeField]
+        internal bool _isMainInstance;
+        [SerializeField]
+        internal TSingletonDestroyMode _destroyMode = TSingletonDestroyMode.GameObject;
+        [SerializeField]
+        internal bool _isDontDestroy = true;
+        #endregion
+
+        #region ILotusSingleton properties
+        /// <summary>
+        /// Статус основного экземпляра
+        /// </summary>
+        public bool IsMainInstance
+        {
+            get { return _isMainInstance; }
+            set { _isMainInstance = value; }
+        }
+
+        /// <summary>
+        /// Режим удаления при обнаружении дубликата
+        /// </summary>
+        public TSingletonDestroyMode DestroyMode
+        {
+            get { return _destroyMode; }
+            set { _destroyMode = value; }
+        }
+
+        /// <summary>
+        /// Не удалять объект при загрузке новой сцены
+        /// </summary>
+        public bool IsDontDestroy
+        {
+            get { return _isDontDestroy; }
+            set { _isDontDestroy = value; }
+        }
+        #endregion
+
+        #region Unity events
+        /// <summary>
+        /// Инициализация синглтона при пробуждении объекта
+        /// </summary>
+        protected virtual void Awake()
+        {
+            if (CheckDuplicate())
             {
-                return Resources.FindObjectsOfTypeAll<TMonoBehaviour>();
+                return;
             }
 
-            return UnityEngine.Object.FindObjectsOfType<TMonoBehaviour>();
-#endif
+            ApplyDontDestroyIfNeeded((TMonoBehaviour)this);
+        }
+
+        /// <summary>
+        /// Очистка ссылки при уничтожении экземпляра
+        /// </summary>
+        protected virtual void OnDestroy()
+        {
+            if (ReferenceEquals(_instance, this))
+            {
+                _instance = null;
+            }
+        }
+
+        /// <summary>
+        /// Фиксация завершения работы приложения для предотвращения создания объектов при выходе
+        /// </summary>
+        protected virtual void OnApplicationQuit()
+        {
+            _isQuitting = true;
         }
         #endregion
     }

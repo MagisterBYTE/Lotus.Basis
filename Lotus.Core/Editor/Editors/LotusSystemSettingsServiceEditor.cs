@@ -1,5 +1,4 @@
 ﻿#if UNITY_EDITOR
-using System;
 using System.IO;
 
 using Lotus.Core;
@@ -31,30 +30,6 @@ namespace Lotus.Editor
         #endregion
 
         #region Fields
-        /// <summary>
-        /// Контент кнопки удаления скина
-        /// </summary>
-        [Obsolete("UI управления скинами удалён из инспектора System Settings Service")]
-        protected static readonly GUIContent ContentDeleteSkin = new GUIContent("X", "Delete reference to skin");
-
-        /// <summary>
-        /// Контент кнопки установки скина
-        /// </summary>
-        [Obsolete("UI управления скинами удалён из инспектора System Settings Service")]
-        protected static readonly GUIContent ContentSetSkin = new GUIContent("S", "Set skin to current");
-
-        /// <summary>
-        /// Контент кнопки добавления скина
-        /// </summary>
-        [Obsolete("UI управления скинами удалён из инспектора System Settings Service")]
-        protected static readonly GUIContent ContentAddSkin = new GUIContent("Add", "Add reference to skin");
-
-        /// <summary>
-        /// Контент кнопки поиска ресурсов
-        /// </summary>
-        [Obsolete("UI поиска ресурсов удалён из инспектора System Settings Service")]
-        protected static readonly GUIContent ContentFind = new GUIContent("Find resources", "Find and load resources");
-
         private LotusSystemSettingsService _systemSettingsService;
         private string _designScreenSizeText;
         #endregion
@@ -67,21 +42,35 @@ namespace Lotus.Editor
             XCoreSettingsEditor.MenuOrderLast + 20)]
         public static void Create()
         {
+            var path = SYSTEM_SETTINGS_SERVICE_PATH + LotusSystemSettingsService.SYSTEM_SETTINGS_SERVICE_NAME + ".asset";
+
+            // Проверяем, не создан ли ассет ранее, чтобы избежать случайной перезаписи настроек
+            var existing = AssetDatabase.LoadAssetAtPath<LotusSystemSettingsService>(path);
+            if (existing != null)
+            {
+                Selection.activeObject = existing;
+                EditorGUIUtility.PingObject(existing);
+                EditorUtility.DisplayDialog("System settings service already exists", "Path" + path, "OK");
+                return;
+            }
+
             // Создаем сервис
             var instance = ScriptableObject.CreateInstance<LotusSystemSettingsService>();
             instance.Create();
 
-            // Создаем ресурс для хранения сервиса
-            var path = SYSTEM_SETTINGS_SERVICE_PATH + LotusSystemSettingsService.SYSTEM_SETTINGS_SERVICE_NAME + ".asset";
+            // Создаем директорию и ресурс для хранения сервиса
             if (!Directory.Exists(SYSTEM_SETTINGS_SERVICE_PATH))
             {
                 Directory.CreateDirectory(SYSTEM_SETTINGS_SERVICE_PATH);
             }
-            AssetDatabase.CreateAsset(instance, path);
 
-            // Обновляем в редакторе
+            AssetDatabase.CreateAsset(instance, path);
+            AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.Default);
-            EditorUtility.DisplayDialog("System settings service successfully created", "Path\n" + path, "OK");
+
+            Selection.activeObject = instance;
+            EditorGUIUtility.PingObject(instance);
+            EditorUtility.DisplayDialog("System settings service successfully created", "Path" + path, "OK");
         }
         #endregion
 
@@ -92,6 +81,7 @@ namespace Lotus.Editor
         public void OnEnable()
         {
             _systemSettingsService = target as LotusSystemSettingsService;
+            UpdateDesignScreenSizeText();
         }
 
         /// <summary>
@@ -99,6 +89,13 @@ namespace Lotus.Editor
         /// </summary>
         public override void OnInspectorGUI()
         {
+            if (_systemSettingsService == null)
+            {
+                return;
+            }
+
+            serializedObject.Update();
+
             GUILayout.Space(4.0f);
             EditorGUILayout.HelpBox(DESCRIPTION_SERVICE, MessageType.Info);
 
@@ -118,51 +115,72 @@ namespace Lotus.Editor
             XEditorInspector.DrawCaption("Параметры разработки");
 
             EditorGUI.BeginChangeCheck();
-
-            GUILayout.Space(2.0f);
-            _systemSettingsService.DesignWidth = XEditorInspector.PropertyInt(
-                "Design Width", _systemSettingsService.DesignWidth);
-
-            GUILayout.Space(2.0f);
-            _systemSettingsService.DesignHeight = XEditorInspector.PropertyInt(
-                "Design Height", _systemSettingsService.DesignHeight);
-
-            GUILayout.BeginHorizontal();
+            Undo.RecordObject(_systemSettingsService, "Modify LotusSystemSettingsService");
             {
-                if (GUILayout.Button("H:1600х1000"))
-                {
-                    _systemSettingsService.DesignWidth = 1600;
-                    _systemSettingsService.DesignHeight = 1000;
-                    _designScreenSizeText = "H:1600х1000";
-                }
+                GUILayout.Space(2.0f);
+                _systemSettingsService.DesignWidth = Mathf.Max(1, XEditorInspector.PropertyInt(
+                    "Design Width", _systemSettingsService.DesignWidth));
 
-                if (GUILayout.Button("H:1600х900"))
-                {
-                    _systemSettingsService.DesignWidth = 1600;
-                    _systemSettingsService.DesignHeight = 900;
-                    _designScreenSizeText = "H:1600х900";
-                }
+                GUILayout.Space(2.0f);
+                _systemSettingsService.DesignHeight = Mathf.Max(1, XEditorInspector.PropertyInt(
+                    "Design Height", _systemSettingsService.DesignHeight));
 
-                if (GUILayout.Button("V:1000х1600"))
+                GUILayout.Space(4.0f);
+                GUILayout.BeginHorizontal();
                 {
-                    _systemSettingsService.DesignWidth = 1000;
-                    _systemSettingsService.DesignHeight = 1600;
-                    _designScreenSizeText = "V:1000х1600";
-                }
+                    if (GUILayout.Button("H:1600x1000"))
+                    {
+                        ApplyPreset(1600, 1000, "H:1600x1000");
+                    }
 
-                if (GUILayout.Button("V:900х1600"))
-                {
-                    _systemSettingsService.DesignWidth = 900;
-                    _systemSettingsService.DesignHeight = 1600;
-                    _designScreenSizeText = "V:900х1600";
+                    if (GUILayout.Button("H:1600x900"))
+                    {
+                        ApplyPreset(1600, 900, "H:1600x900");
+                    }
+
+                    if (GUILayout.Button("V:1000x1600"))
+                    {
+                        ApplyPreset(1000, 1600, "V:1000x1600");
+                    }
+
+                    if (GUILayout.Button("V:900x1600"))
+                    {
+                        ApplyPreset(900, 1600, "V:900x1600");
+                    }
                 }
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                {
+                    if (GUILayout.Button("H:1920x1080"))
+                    {
+                        ApplyPreset(1920, 1080, "H:1920x1080");
+                    }
+
+                    if (GUILayout.Button("V:1080x1920"))
+                    {
+                        ApplyPreset(1080, 1920, "V:1080x1920");
+                    }
+                }
+                GUILayout.EndHorizontal();
             }
-            GUILayout.EndHorizontal();
+            if (EditorGUI.EndChangeCheck())
+            {
+                UpdateDesignScreenSizeText();
+                EditorUtility.SetDirty(_systemSettingsService);
+                serializedObject.Save();
+            }
 
+            GUILayout.Space(4.0f);
             GUILayout.BeginHorizontal();
             {
                 if (GUILayout.Button("Apply to game screen"))
                 {
+                    if (string.IsNullOrEmpty(_designScreenSizeText))
+                    {
+                        UpdateDesignScreenSizeText();
+                    }
+
                     XEditorGameView.ApplyCustomSize(TGameViewSizeType.AspectRatio,
                         EditorUserBuildSettings.activeBuildTarget,
                         _systemSettingsService.DesignWidth, _systemSettingsService.DesignHeight,
@@ -170,11 +188,37 @@ namespace Lotus.Editor
                 }
             }
             GUILayout.EndHorizontal();
+        }
+        #endregion
 
-            if (EditorGUI.EndChangeCheck())
+        #region Private methods
+        /// <summary>
+        /// Применение пресета разрешения разработки
+        /// </summary>
+        /// <param name="width">Ширина экрана</param>
+        /// <param name="height">Высота экрана</param>
+        /// <param name="label">Название пресета</param>
+        private void ApplyPreset(int width, int height, string label)
+        {
+            _systemSettingsService.DesignWidth = width;
+            _systemSettingsService.DesignHeight = height;
+            _designScreenSizeText = label;
+        }
+
+        /// <summary>
+        /// Формирование текстовой метки разрешения на основе текущих DesignWidth и DesignHeight
+        /// </summary>
+        private void UpdateDesignScreenSizeText()
+        {
+            if (_systemSettingsService == null)
             {
-                serializedObject.Save();
+                return;
             }
+
+            var width = _systemSettingsService.DesignWidth;
+            var height = _systemSettingsService.DesignHeight;
+            var prefix = width >= height ? "H:" : "V:";
+            _designScreenSizeText = string.Format("{0}{1}x{2}", prefix, width, height);
         }
         #endregion
     }

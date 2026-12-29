@@ -34,6 +34,12 @@
   </ItemGroup>
   
   <ItemGroup>
+    <Compile Remove="Samples~\**" />
+    <None Remove="Samples~\**" />
+    <EmbeddedResource Remove="Samples~\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Runtime\Resources\UI\" />
   </ItemGroup>
   

@@ -9,26 +9,26 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**/*.cs" Exclude=".ai/**;Editor/**;Runtime/**;**/.*" />
+    <Compile Include="**/*.cs" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;**/.*" />
   </ItemGroup>
   <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
-    <None Include="**/*.uxml" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.uss" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.shader" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.compute" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.cginc" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.hlsl" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.glslinc" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.template" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.raytrace" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.urtshader" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.asmdef" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.txt" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.xml" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.fnt" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.cd" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.rsp" Exclude=".ai/**;Editor/**;Runtime/**" />
-    <None Include="**/*.asmref" Exclude=".ai/**;Editor/**;Runtime/**" />
+    <None Include="**/*.uxml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.uss" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.shader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.compute" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.cginc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.hlsl" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.glslinc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.template" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.raytrace" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.urtshader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.asmdef" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.txt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.xml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.fnt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.cd" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.rsp" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.asmref" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
   </ItemGroup>
   <ItemGroup>
     <UpmProjectReference Include="Unity.InputSystem.gen.csproj" />

@@ -6,5 +6,12 @@
     "unity": "2026.1",
     "dependencies": {
         "com.unity.inputsystem": "1.14.0"
-    }
+    },
+    "samples": [
+        {
+            "displayName": "Unity Tests",
+            "description": "Тестовые сцены для проверки Unity-компонентов Lotus.Core",
+            "path": "Samples~/UnityTests"
+        }
+    ]
 }

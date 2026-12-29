@@ -1,0 +1,16 @@
+{
+    "name": "Lotus.Core.UnityTests",
+    "rootNamespace": "Lotus.Core.UnityTests",
+    "references": [
+        "Lotus.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

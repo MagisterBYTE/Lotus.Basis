@@ -1,5 +1,6 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
+using System.Text;
 
 using UnityEngine;
 
@@ -8,10 +9,10 @@ namespace Lotus.Core
     /** \addtogroup CoreUnity
     *@{*/
     /// <summary>
-    /// Основной системной диспетчер
+    /// Основной системный диспетчер
     /// </summary>
     /// <remarks>
-    /// Основной системной диспетчер обеспечивает централизованное управление (инициализацию и обновления) и
+    /// Основной системный диспетчер обеспечивает централизованное управление (инициализацию и обновления) и
     /// механизм исполнения остальных подсистем.
     /// Он является связующим звеном между центральными диспетчерами различных подсистем и платформой Unity
     /// </remarks>
@@ -19,7 +20,7 @@ namespace Lotus.Core
     [AddComponentMenu("Lotus/Core/System Dispatcher")]
     [LotusExecutionOrder(5)]
     public class LotusSystemDispatcher : LotusSystemSingleton<LotusSystemDispatcher>, ISerializationCallbackReceiver,
-        ILotusSingleton, ILotusMessageHandler
+        ILotusMessageHandler
     {
         #region Constants
         /// <summary>
@@ -31,16 +32,20 @@ namespace Lotus.Core
         /// Имя сообщения для показа/скрытия дополнительной информации
         /// </summary>
         public const string MESSAGE_INFO = "Info";
+
+        /// <summary>
+        /// Код успешной обработки сообщения
+        /// </summary>
+        public const int MESSAGE_HANDLED_CODE = 10;
+
+        /// <summary>
+        /// Код необработанного сообщения
+        /// </summary>
+        public const int MESSAGE_UNHANDLED_CODE = 0;
         #endregion
 
         #region Fields
         // Основные параметры
-        [SerializeField]
-        internal bool _isMainInstance;
-        [SerializeField]
-        internal TSingletonDestroyMode _destroyMode;
-        [SerializeField]
-        internal bool _isDontDestroy;
         [SerializeField]
         internal string _groupMessage = "System";
 
@@ -60,19 +65,21 @@ namespace Lotus.Core
         [SerializeField]
         internal bool _isFpsShow = true;
         [SerializeField]
-        internal Rect _fpsPosition = new Rect(5, 5, 100, 25);
+        internal Rect _fpsPosition = new Rect(5f, 5f, 120f, 28f);
         [SerializeField]
         internal float _fpsUpdateInterval = 0.5f;
         [NonSerialized]
         internal GUIStyle _fpsGUIStyle;
         [NonSerialized]
-        internal float _fpsMin = 200f;
+        internal float _fpsCurrent;
+        [NonSerialized]
+        internal float _fpsMin = float.MaxValue;
         [NonSerialized]
         internal float _fpsAccum;
         [NonSerialized]
         internal int _fpsFrames;
         [NonSerialized]
-        internal float _fpsTimeStart;
+        internal float _fpsTimeLeft;
         [NonSerialized]
         internal string _fpsText = string.Empty;
         [NonSerialized]
@@ -82,50 +89,29 @@ namespace Lotus.Core
         [SerializeField]
         internal bool _isInfoShow;
         [SerializeField]
-        internal Rect _infoPosition;
+        internal Rect _infoPosition = new Rect(5f, 5f, 400f, 80f);
         [NonSerialized]
-        internal string _infoText;
+        internal string _infoText = string.Empty;
+        [NonSerialized]
+        internal int _cachedScreenWidth = -1;
+        [NonSerialized]
+        internal int _cachedScreenHeight = -1;
+        [NonSerialized]
+        internal float _cachedScaledX = -1f;
+        [NonSerialized]
+        internal float _cachedScaledY = -1f;
+        [NonSerialized]
+        internal StringBuilder _infoBuilder;
+
+        // Внутренний флаг инициализации подсистем
+        [NonSerialized]
+        internal bool _isSubsystemsInitialized;
 
         // Данные в режиме редактора
 #if UNITY_EDITOR
         [SerializeField]
         internal int _selectedTab;
 #endif
-        #endregion
-
-        #region ILotusSingleton properties
-        //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
-        //
-        /// <summary>
-        /// Статус основного экземпляра
-        /// </summary>
-        public bool IsMainInstance
-        {
-            get { return _isMainInstance; }
-            set { _isMainInstance = value; }
-        }
-
-        /// <summary>
-        /// Статус удаления игрового объекта
-        /// </summary>
-        /// <remarks>
-        /// При дублировании будет удалятся либо непосредственного игровой объект либо только компонент
-        /// </remarks>
-        public TSingletonDestroyMode DestroyMode
-        {
-            get { return _destroyMode; }
-            set { _destroyMode = value; }
-        }
-
-        /// <summary>
-        /// Не удалять объект когда загружается новая сцена
-        /// </summary>
-        public bool IsDontDestroy
-        {
-            get { return _isDontDestroy; }
-            set { _isDontDestroy = value; }
-        }
         #endregion
 
         #region Properties
@@ -138,7 +124,11 @@ namespace Lotus.Core
         public bool UseIMGUI
         {
             get { return _useIMGUI; }
-            set { _useIMGUI = value; }
+            set
+            {
+                _useIMGUI = value;
+                UpdateGUILayoutState();
+            }
         }
 
         /// <summary>
@@ -166,7 +156,11 @@ namespace Lotus.Core
         public bool ConsoleVisible
         {
             get { return _consoleVisible; }
-            set { _consoleVisible = value; }
+            set
+            {
+                _consoleVisible = value;
+                UpdateGUILayoutState();
+            }
         }
 
         /// <summary>
@@ -182,11 +176,19 @@ namespace Lotus.Core
         // ДАННЫЕ ПО FPS
         //
         /// <summary>
-        /// Количества кадров в секунду
+        /// Текущее количество кадров в секунду
         /// </summary>
         public float FPS
         {
-            get { return _fpsMin; }
+            get { return _fpsCurrent; }
+        }
+
+        /// <summary>
+        /// Минимальное зафиксированное количество кадров в секунду
+        /// </summary>
+        public float FPSMin
+        {
+            get { return _fpsMin < float.MaxValue ? _fpsMin : 0f; }
         }
 
         /// <summary>
@@ -195,16 +197,25 @@ namespace Lotus.Core
         public bool IsFpsShow
         {
             get { return _isFpsShow; }
-            set { _isFpsShow = value; }
+            set
+            {
+                _isFpsShow = value;
+                if (_isFpsShow && _fpsGUIStyle == null)
+                {
+                    InitFPS();
+                }
+
+                UpdateGUILayoutState();
+            }
         }
 
         /// <summary>
-        /// Обновление интервала FPS
+        /// Интервал обновления счетчика FPS в секундах
         /// </summary>
         public float FpsUpdateInterval
         {
             get { return _fpsUpdateInterval; }
-            set { _fpsUpdateInterval = value; }
+            set { _fpsUpdateInterval = Mathf.Max(0.05f, value); }
         }
 
         /// <summary>
@@ -234,7 +245,21 @@ namespace Lotus.Core
         public bool IsInfoShow
         {
             get { return _isInfoShow; }
-            set { _isInfoShow = value; }
+            set
+            {
+                _isInfoShow = value;
+                if (_isInfoShow)
+                {
+                    if (_fpsGUIStyle == null)
+                    {
+                        InitFPS();
+                    }
+
+                    UpdateInfoText(true);
+                }
+
+                UpdateGUILayoutState();
+            }
         }
 
         /// <summary>
@@ -249,7 +274,7 @@ namespace Lotus.Core
 
         #region ILotusMessageHandler properties
         /// <summary>
-        /// Группа которой принадлежит данный обработчик событий
+        /// Группа, которой принадлежит данный обработчик событий
         /// </summary>
         public string MessageHandlerGroup
         {
@@ -259,7 +284,7 @@ namespace Lotus.Core
 
         #region Unity events
         /// <summary>
-        /// Инициализация скрипта при присоединении его к объекту(в режиме редактора)
+        /// Инициализация скрипта при присоединении его к объекту (в режиме редактора)
         /// </summary>
         public void Reset()
         {
@@ -286,10 +311,25 @@ namespace Lotus.Core
         /// <summary>
         /// Псевдоконструктор скрипта
         /// </summary>
-        public void Awake()
+        protected override void Awake()
         {
+            base.Awake();
+
+            // Если базовый Awake признал текущий объект дубликатом и запланировал удаление, прерываем инициализацию
+            if (!ReferenceEquals(_instance, this))
+            {
+                return;
+            }
+
+            // Отключаем дорогостоящий проход Layout в OnGUI, если IMGUI-элементы не используются
+            UpdateGUILayoutState();
+
             // FPS
-            InitFPS();
+            _fpsTimeLeft = _fpsUpdateInterval;
+            if (_isFpsShow || _isInfoShow)
+            {
+                InitFPS();
+            }
 
             // Подсистема IMGUI
             if (_useIMGUI)
@@ -297,8 +337,8 @@ namespace Lotus.Core
                 InitIMGUI();
             }
 
-            // Инициализация данных
-            if (!CheckDuplicate())
+            // Инициализация подсистем ядра
+            if (!_isSubsystemsInitialized)
             {
                 //
                 // БАЗОВОЕ ЯДРО
@@ -317,11 +357,8 @@ namespace Lotus.Core
 
                 // Инициализация центрального диспетчера ресурсов
                 XResourcesDispatcher.OnInit();
-            }
 
-            if (_isDontDestroy)
-            {
-                DontDestroyOnLoad(gameObject);
+                _isSubsystemsInitialized = true;
             }
         }
 
@@ -330,6 +367,7 @@ namespace Lotus.Core
         /// </summary>
         public void OnEnable()
         {
+            UpdateGUILayoutState();
         }
 
         /// <summary>
@@ -337,17 +375,25 @@ namespace Lotus.Core
         /// </summary>
         public void Start()
         {
-            if (!CheckDuplicate())
+            if (!ReferenceEquals(_instance, this))
             {
-                //
-                // БАЗОВЫЙ МОДУЛЬ UNITY
-                //
-                XInputDispatcher.OnStart();
+                return;
             }
 
-            _infoPosition = new Rect(5, 5, 400, 80);
-            _infoPosition.x = LotusSystemSettingsService.Instance.ScreenWidth - _infoPosition.width - _infoPosition.x;
-            UpdateInfoText();
+            //
+            // БАЗОВЫЙ МОДУЛЬ UNITY
+            //
+            XInputDispatcher.OnStart();
+
+            var settings = LotusSystemSettingsService.Instance;
+            var screenWidth = settings != null ? settings.ScreenWidth : (float)Screen.width;
+            _infoPosition = new Rect(5f, 5f, 400f, 80f);
+            _infoPosition.x = Mathf.Max(5f, screenWidth - _infoPosition.width - _infoPosition.x);
+
+            if (_isInfoShow)
+            {
+                UpdateInfoText(true);
+            }
         }
 
         /// <summary>
@@ -355,17 +401,23 @@ namespace Lotus.Core
         /// </summary>
         public void Update()
         {
-            UpdateInfoText();
+            if (_isInfoShow)
+            {
+                UpdateInfoText(false);
+            }
 
             // Обновляем FPS
-            UpdateFPS();
+            if (_isFpsShow || _onUpdateFps != null)
+            {
+                UpdateFPS();
+            }
 
             // Обработка событий ввода
             XInputDispatcher.OnUpdate();
         }
 
         /// <summary>
-        /// Обновление скрипта каждый кадр после (после Update)
+        /// Обновление скрипта каждый кадр после Update
         /// </summary>
         public void LateUpdate()
         {
@@ -377,6 +429,11 @@ namespace Lotus.Core
         /// </summary>
         public void OnGUI()
         {
+            if (!_useIMGUI && !_consoleVisible && !_isFpsShow && !_isInfoShow)
+            {
+                return;
+            }
+
             if (_useIMGUI)
             {
                 UpdateIMGUI();
@@ -389,16 +446,28 @@ namespace Lotus.Core
 
             if (_isFpsShow && _fpsGUIStyle != null)
             {
+                var prevBg = GUI.backgroundColor;
+                var prevContent = GUI.contentColor;
+
                 GUI.backgroundColor = Color.black;
                 GUI.contentColor = Color.yellow;
                 GUI.Box(_fpsPosition, _fpsText, _fpsGUIStyle);
+
+                GUI.backgroundColor = prevBg;
+                GUI.contentColor = prevContent;
             }
 
             if (_isInfoShow && _fpsGUIStyle != null)
             {
+                var prevBg = GUI.backgroundColor;
+                var prevContent = GUI.contentColor;
+
                 GUI.backgroundColor = Color.black;
                 GUI.contentColor = Color.yellow;
                 GUI.Box(_infoPosition, _infoText, _fpsGUIStyle);
+
+                GUI.backgroundColor = prevBg;
+                GUI.contentColor = prevContent;
             }
         }
 
@@ -412,15 +481,17 @@ namespace Lotus.Core
         /// <summary>
         /// Игровой объект уничтожился
         /// </summary>
-        public void OnDestroy()
+        protected override void OnDestroy()
         {
+            base.OnDestroy();
         }
 
         /// <summary>
         /// Завершение работы приложения
         /// </summary>
-        public void OnApplicationQuit()
+        protected override void OnApplicationQuit()
         {
+            base.OnApplicationQuit();
             XConsoleDispatcher.OnShutdown();
         }
         #endregion
@@ -438,7 +509,7 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Процесс после сериализацией объекта
+        /// Процесс после сериализации объекта
         /// </summary>
         public void OnAfterDeserialize()
         {
@@ -454,45 +525,48 @@ namespace Lotus.Core
         /// Основной метод для обработки сообщения
         /// </summary>
         /// <param name="args">Аргументы сообщения</param>
-        /// <returns>Код обработки собщения</returns>
+        /// <returns>Код обработки сообщения</returns>
         public int OnMessageHandler(MessageArgs args)
         {
+            if (args == null)
+            {
+                return MESSAGE_UNHANDLED_CODE;
+            }
+
             var status = false;
             if (args is CMessageConsole argsConsole)
             {
                 if (MESSAGE_FPS.EqualIgnoreCase(argsConsole.Name))
                 {
-                    _isFpsShow = XBooleanConverter.Parse(argsConsole.Argument);
+                    IsFpsShow = XBooleanConverter.Parse(argsConsole.Argument);
                     status = true;
                 }
-                if (MESSAGE_INFO.EqualIgnoreCase(argsConsole.Name))
+                else if (MESSAGE_INFO.EqualIgnoreCase(argsConsole.Name))
                 {
-                    _isInfoShow = XBooleanConverter.Parse(argsConsole.Argument);
+                    IsInfoShow = XBooleanConverter.Parse(argsConsole.Argument);
                     status = true;
                 }
             }
             else
             {
-                switch (args.Name)
+                if (MESSAGE_FPS.EqualIgnoreCase(args.Name))
                 {
-                    case MESSAGE_FPS:
-                        {
-                            //_isFpsShow = args.BooleanValue;
-                            status = true;
-                        }
-                        break;
-                    default:
-                        break;
+                    // IsFpsShow = args.BooleanValue;
+                    status = true;
+                }
+                else if (MESSAGE_INFO.EqualIgnoreCase(args.Name))
+                {
+                    status = true;
                 }
             }
 
-            return 10;
+            return status ? MESSAGE_HANDLED_CODE : MESSAGE_UNHANDLED_CODE;
         }
         #endregion
 
         #region FPS methods
         /// <summary>
-        /// Инициализация подсистемы FPS
+        /// Инициализация стиля вывода FPS и системной информации
         /// </summary>
         private void InitFPS()
         {
@@ -507,6 +581,14 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Сброс минимального зафиксированного FPS
+        /// </summary>
+        public void ResetFPSMin()
+        {
+            _fpsMin = float.MaxValue;
+        }
+
+        /// <summary>
         /// Обновление данных о текущем FPS
         /// </summary>
         private void UpdateFPS()
@@ -517,23 +599,27 @@ namespace Lotus.Core
                 return;
             }
 
-            _fpsTimeStart -= unscaledDeltaTime;
+            _fpsTimeLeft -= unscaledDeltaTime;
             _fpsAccum += 1.0f / unscaledDeltaTime;
             ++_fpsFrames;
 
-            // Interval ended - update GUI text and start new interval
-            if (_fpsTimeStart <= 0.0f)
+            if (_fpsTimeLeft <= 0.0f)
             {
-                var fps = _fpsAccum / _fpsFrames;
-                _fpsTimeStart = _fpsUpdateInterval;
+                _fpsCurrent = _fpsAccum / _fpsFrames;
+                _fpsTimeLeft = _fpsUpdateInterval;
                 _fpsAccum = 0.0f;
                 _fpsFrames = 0;
-                if (_fpsMin > fps)
+
+                if (_fpsMin > _fpsCurrent)
                 {
-                    _fpsMin = fps;
+                    _fpsMin = _fpsCurrent;
                 }
 
-                _fpsText = "FPS = " + fps.ToString("F2");
+                if (_isFpsShow)
+                {
+                    _fpsText = string.Concat("FPS = ", _fpsCurrent.ToString("F2"));
+                }
+
                 _onUpdateFps?.Invoke();
             }
         }
@@ -552,21 +638,67 @@ namespace Lotus.Core
         /// </summary>
         private void UpdateIMGUI()
         {
-            GUI.skin = _currentSkin;
+            if (_currentSkin != null)
+            {
+                GUI.skin = _currentSkin;
+            }
+        }
+
+        /// <summary>
+        /// Оптимизация OnGUI: отключает проход GUILayout, если IMGUI и консоль не активны
+        /// </summary>
+        private void UpdateGUILayoutState()
+        {
+            useGUILayout = _useIMGUI || _consoleVisible;
         }
         #endregion
 
         #region Private methods
         /// <summary>
-        /// Обновление текста дополнительной информации о экране
+        /// Обновление текста дополнительной информации об экране без лишних аллокаций в Update
         /// </summary>
-        private void UpdateInfoText()
+        /// <param name="force">Принудительное обновление текста</param>
+        private void UpdateInfoText(bool force)
         {
             var settings = LotusSystemSettingsService.Instance;
-            _infoText = "Screen Width = " + Screen.width.ToString() + "; Screen Height = " + Screen.height.ToString();
-            var scaledScreenX = settings.ScaledScreenX;
-            var scaledScreenY = settings.ScaledScreenY;
-            _infoText += "\n" + "ScaledScreenX = " + scaledScreenX.ToString("F2") + "; ScaledScreenY = " + scaledScreenY.ToString("F2");
+            var width = Screen.width;
+            var height = Screen.height;
+            var scaledScreenX = settings != null ? settings.ScaledScreenX : 1.0f;
+            var scaledScreenY = settings != null ? settings.ScaledScreenY : 1.0f;
+
+            if (!force &&
+                width == _cachedScreenWidth &&
+                height == _cachedScreenHeight &&
+                Mathf.Approximately(scaledScreenX, _cachedScaledX) &&
+                Mathf.Approximately(scaledScreenY, _cachedScaledY))
+            {
+                return;
+            }
+
+            _cachedScreenWidth = width;
+            _cachedScreenHeight = height;
+            _cachedScaledX = scaledScreenX;
+            _cachedScaledY = scaledScreenY;
+
+            if (_infoBuilder == null)
+            {
+                _infoBuilder = new StringBuilder(96);
+            }
+            else
+            {
+                _infoBuilder.Clear();
+            }
+
+            _infoBuilder.Append("Screen Width = ");
+            _infoBuilder.Append(width);
+            _infoBuilder.Append("; Screen Height = ");
+            _infoBuilder.Append(height);
+            _infoBuilder.Append("\nScaledScreenX = ");
+            _infoBuilder.Append(scaledScreenX.ToString("F2"));
+            _infoBuilder.Append("; ScaledScreenY = ");
+            _infoBuilder.Append(scaledScreenY.ToString("F2"));
+
+            _infoText = _infoBuilder.ToString();
         }
         #endregion
     }

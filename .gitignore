@@ -70,6 +70,10 @@ StyleCopReport.xml
 *_h.h
 *.ilk
 *.meta
+# Unity-сцены Lotus.Core ссылаются на ассеты по GUID из .meta
+!Lotus.Core/**/*.meta
+Lotus.Core/**/Library.meta
+Lotus.Core/**/Library/**/*.meta
 *.obj
 *.iobj
 *.pch
@@ -223,6 +227,7 @@ _pkginfo.txt
 ClientBin/
 ~$*
 *~
+!Lotus.Core/Samples~/
 *.dbmdl
 *.dbproj.schemaview
 *.jfm

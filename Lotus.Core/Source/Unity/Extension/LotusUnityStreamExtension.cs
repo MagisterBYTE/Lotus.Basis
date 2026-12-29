@@ -18,43 +18,36 @@ namespace Lotus.Core
     /// Реализация методов расширений потоков чтения и записи бинарных данных для сериализации базовых классов 
     /// и структурных типов Unity
     /// </remarks>
-    
     public static class XBinaryStreamUnityExtension
     {
         #region Write methods
-        
         /// <summary>
         /// Запись данных двухмерного вектора
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Двухмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, Vector2 vector)
         {
             writer.Write(vector.x);
             writer.Write(vector.y);
         }
 
-        
         /// <summary>
         /// Запись данных двухмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Двухмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, ref Vector2 vector)
         {
             writer.Write(vector.x);
             writer.Write(vector.y);
         }
 
-        
         /// <summary>
         /// Запись данных списка двухмерных векторов
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vectors">Список двухмерных векторов</param>
-        
         public static void Write(this BinaryWriter writer, IList<Vector2> vectors)
         {
             // Проверка против нулевых значений
@@ -76,13 +69,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных трехмерного вектора
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Трехмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, Vector3 vector)
         {
             writer.Write(vector.x);
@@ -90,13 +81,11 @@ namespace Lotus.Core
             writer.Write(vector.z);
         }
 
-        
         /// <summary>
         /// Запись данных трехмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Трехмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, ref Vector3 vector)
         {
             writer.Write(vector.x);
@@ -104,13 +93,11 @@ namespace Lotus.Core
             writer.Write(vector.z);
         }
 
-        
         /// <summary>
         /// Запись данных списка трехмерных векторов
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vectors">Список трехмерных векторов</param>
-        
         public static void Write(this BinaryWriter writer, IList<Vector3> vectors)
         {
             // Проверка против нулевых значений
@@ -133,13 +120,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных четырехмерного вектора
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Четырехмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, Vector4 vector)
         {
             writer.Write(vector.x);
@@ -148,13 +133,11 @@ namespace Lotus.Core
             writer.Write(vector.w);
         }
 
-        
         /// <summary>
         /// Запись данных четырехмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vector">Четырехмерный вектор</param>
-        
         public static void Write(this BinaryWriter writer, ref Vector4 vector)
         {
             writer.Write(vector.x);
@@ -163,13 +146,11 @@ namespace Lotus.Core
             writer.Write(vector.w);
         }
 
-        
         /// <summary>
         /// Запись данных списка четырехмерных векторов
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="vectors">Список четырехмерных векторов</param>
-        
         public static void Write(this BinaryWriter writer, IList<Vector4> vectors)
         {
             // Проверка против нулевых значений
@@ -193,13 +174,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных кватерниона
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="quaternion">Кватернион</param>
-        
         public static void Write(this BinaryWriter writer, Quaternion quaternion)
         {
             writer.Write(quaternion.x);
@@ -208,13 +187,11 @@ namespace Lotus.Core
             writer.Write(quaternion.w);
         }
 
-        
         /// <summary>
         /// Запись данных кватерниона, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="quaternion">Кватернион</param>
-        
         public static void Write(this BinaryWriter writer, ref Quaternion quaternion)
         {
             writer.Write(quaternion.x);
@@ -223,13 +200,11 @@ namespace Lotus.Core
             writer.Write(quaternion.w);
         }
 
-        
         /// <summary>
         /// Запись данных списка кватернионов
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="quaternions">Список кватернионов</param>
-        
         public static void Write(this BinaryWriter writer, IList<Quaternion> quaternions)
         {
             // Проверка против нулевых значений
@@ -253,13 +228,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных четырехмерной матрицы
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="matrix">Четырехмерная матрица</param>
-        
         public static void Write(this BinaryWriter writer, Matrix4x4 matrix)
         {
             for (var i = 0; i < 16; i++)
@@ -268,13 +241,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных четырехмерной матрицы, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="matrix">Четырехмерная матрица</param>
-        
         public static void Write(this BinaryWriter writer, ref Matrix4x4 matrix)
         {
             for (var i = 0; i < 16; i++)
@@ -283,13 +254,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных списка четырехмерных матриц
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="matrices">Список четырехмерных матриц</param>
-        
         public static void Write(this BinaryWriter writer, IList<Matrix4x4> matrices)
         {
             // Проверка против нулевых значений
@@ -313,13 +282,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных плоскости
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="plane">Плоскость</param>
-        
         public static void Write(this BinaryWriter writer, Plane plane)
         {
             writer.Write(plane.normal.x);
@@ -328,13 +295,11 @@ namespace Lotus.Core
             writer.Write(plane.distance);
         }
 
-        
         /// <summary>
         /// Запись данных плоскости, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="plane">Плоскость</param>
-        
         public static void Write(this BinaryWriter writer, ref Plane plane)
         {
             writer.Write(plane.normal.x);
@@ -343,13 +308,11 @@ namespace Lotus.Core
             writer.Write(plane.distance);
         }
 
-        
         /// <summary>
         /// Запись данных списка плоскостей
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="planes">Список плоскостей</param>
-        
         public static void Write(this BinaryWriter writer, IList<Plane> planes)
         {
             // Проверка против нулевых значений
@@ -373,13 +336,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных трехмерного луча
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="ray">Трехмерный луч</param>
-        
         public static void Write(this BinaryWriter writer, Ray ray)
         {
             writer.Write(ray.origin.x);
@@ -390,13 +351,11 @@ namespace Lotus.Core
             writer.Write(ray.direction.z);
         }
 
-        
         /// <summary>
         /// Запись данных трехмерного луча, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="ray">Трехмерный луч</param>
-        
         public static void Write(this BinaryWriter writer, ref Ray ray)
         {
             writer.Write(ray.origin.x);
@@ -407,13 +366,11 @@ namespace Lotus.Core
             writer.Write(ray.direction.z);
         }
 
-        
         /// <summary>
         /// Запись данных списка трехмерных лучей
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="rays">Список трехмерных лучей</param>
-        
         public static void Write(this BinaryWriter writer, IList<Ray> rays)
         {
             // Проверка против нулевых значений
@@ -439,13 +396,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных ограничивающего объема
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="bounds"></param>
-        
         public static void Write(this BinaryWriter writer, Bounds bounds)
         {
             writer.Write(bounds.center.x);
@@ -456,13 +411,11 @@ namespace Lotus.Core
             writer.Write(bounds.size.z);
         }
 
-        
         /// <summary>
         /// Запись данных ограничивающего объема, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="bounds">Ограничивающий объем</param>
-        
         public static void Write(this BinaryWriter writer, ref Bounds bounds)
         {
             writer.Write(bounds.center.x);
@@ -473,13 +426,11 @@ namespace Lotus.Core
             writer.Write(bounds.size.z);
         }
 
-        
         /// <summary>
         /// Запись данных списка ограничивающих объемов
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="bounds">Список ограничивающих объемов</param>
-        
         public static void Write(this BinaryWriter writer, IList<Bounds> bounds)
         {
             // Проверка против нулевых значений
@@ -505,13 +456,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных цветового значения
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="color">Цветовое значение</param>
-        
         public static void Write(this BinaryWriter writer, Color color)
         {
             writer.Write(color.r);
@@ -520,13 +469,11 @@ namespace Lotus.Core
             writer.Write(color.a);
         }
 
-        
         /// <summary>
         /// Запись данных цветового значения, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="color">Цветовое значение</param>
-        
         public static void Write(this BinaryWriter writer, ref Color color)
         {
             writer.Write(color.r);
@@ -535,13 +482,11 @@ namespace Lotus.Core
             writer.Write(color.a);
         }
 
-        
         /// <summary>
         /// Запись данных списка цветовых значений
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="colors">Список цветовых значений</param>
-        
         public static void Write(this BinaryWriter writer, IList<Color> colors)
         {
             // Проверка против нулевых значений
@@ -565,13 +510,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных 32-битного цветового значения
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="color">32-битное цветовое значение</param>
-        
         public static void Write(this BinaryWriter writer, Color32 color)
         {
             writer.Write(color.r);
@@ -580,13 +523,11 @@ namespace Lotus.Core
             writer.Write(color.a);
         }
 
-        
         /// <summary>
         /// Запись данных 32-битного цветового значения, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="color">32-битное цветовое значение</param>
-        
         public static void Write(this BinaryWriter writer, ref Color32 color)
         {
             writer.Write(color.r);
@@ -595,13 +536,11 @@ namespace Lotus.Core
             writer.Write(color.a);
         }
 
-        
         /// <summary>
         /// Запись данных списка 32-битных цветовых значений
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="colors">Список 32-битных цветовых значений</param>
-        
         public static void Write(this BinaryWriter writer, IList<Color32> colors)
         {
             // Проверка против нулевых значений
@@ -625,13 +564,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных прямоугольника
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="rect">Прямоугольник</param>
-        
         public static void Write(this BinaryWriter writer, Rect rect)
         {
             writer.Write(rect.x);
@@ -640,13 +577,11 @@ namespace Lotus.Core
             writer.Write(rect.height);
         }
 
-        
         /// <summary>
         /// Запись данных прямоугольника, оптимизированная версия
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="rect">Прямоугольник</param>
-        
         public static void Write(this BinaryWriter writer, ref Rect rect)
         {
             writer.Write(rect.x);
@@ -655,13 +590,11 @@ namespace Lotus.Core
             writer.Write(rect.height);
         }
 
-        
         /// <summary>
         /// Запись данных списка прямоугольников
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи</param>
         /// <param name="rects">Список прямоугольников</param>
-        
         public static void Write(this BinaryWriter writer, IList<Rect> rects)
         {
             // Проверка против нулевых значений
@@ -687,39 +620,33 @@ namespace Lotus.Core
         #endregion
 
         #region Read methods
-        
         /// <summary>
         /// Чтение данных двухмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="vector">Двухмерный вектор</param>
-        
         public static void Read(this BinaryReader reader, ref Vector2 vector)
         {
             vector.x = reader.ReadSingle();
             vector.y = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных двухмерного вектора.
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Двухмерный вектор</returns>
-        
         public static Vector2 ReadUnityVector2D(this BinaryReader reader)
         {
             var vector = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             return vector;
         }
 
-        
         /// <summary>
         /// Чтение данных массива двухмерных векторов
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив двухмерных векторов</returns>
-        
         public static Vector2[] ReadUnityVectors2D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -746,13 +673,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="vector">Трехмерный вектор</param>
-        
         public static void Read(this BinaryReader reader, ref Vector3 vector)
         {
             vector.x = reader.ReadSingle();
@@ -760,13 +685,11 @@ namespace Lotus.Core
             vector.z = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного вектора
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Трехмерный вектор</returns>
-        
         public static Vector3 ReadUnityVector3D(this BinaryReader reader)
         {
             var vector = new Vector3(reader.ReadSingle(),
@@ -775,13 +698,11 @@ namespace Lotus.Core
             return vector;
         }
 
-        
         /// <summary>
         /// Чтение данных массива трехмерных векторов
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив трехмерных векторов</returns>
-        
         public static Vector3[] ReadUnityVectors3D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -809,13 +730,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерного вектора, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="vector">Четырехмерный вектор</param>
-        
         public static void Read(this BinaryReader reader, ref Vector4 vector)
         {
             vector.x = reader.ReadSingle();
@@ -824,13 +743,11 @@ namespace Lotus.Core
             vector.w = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерного вектора
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Четырехмерный вектор</returns>
-        
         public static Vector4 ReadUnityVector4D(this BinaryReader reader)
         {
             var vector = new Vector4(reader.ReadSingle(),
@@ -840,13 +757,11 @@ namespace Lotus.Core
             return vector;
         }
 
-        
         /// <summary>
         /// Чтение данных массива четырехмерных векторов
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив четырехмерных векторов</returns>
-        
         public static Vector4[] ReadUnityVectors4D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -875,13 +790,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных кватерниона, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="quaternion">Кватернион</param>
-        
         public static void Read(this BinaryReader reader, ref Quaternion quaternion)
         {
             quaternion.x = reader.ReadSingle();
@@ -890,13 +803,11 @@ namespace Lotus.Core
             quaternion.w = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных кватерниона
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Кватернион</returns>
-        
         public static Quaternion ReadUnityQuaternion(this BinaryReader reader)
         {
             var quaternion = new Quaternion(reader.ReadSingle(),
@@ -906,13 +817,11 @@ namespace Lotus.Core
             return quaternion;
         }
 
-        
         /// <summary>
         /// Чтение данных массива кватернионов
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив кватернионов</returns>
-        
         public static Quaternion[] ReadUnityQuaternions(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -941,13 +850,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерной матрицы, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="matrix">Четырехмерная матрица</param>
-        
         public static void Read(this BinaryReader reader, ref Matrix4x4 matrix)
         {
             for (var i = 0; i < 16; i++)
@@ -956,13 +863,11 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерной матрицы
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Четырехмерная матрица</returns>
-        
         public static Matrix4x4 ReadUnityMatrix4D(this BinaryReader reader)
         {
             var matrix = new Matrix4x4();
@@ -973,13 +878,11 @@ namespace Lotus.Core
             return matrix;
         }
 
-        
         /// <summary>
         /// Чтение данных массива четырехмерных матриц
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив четырехмерных матриц</returns>
-        
         public static Matrix4x4[] ReadUnityMatrices4D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1008,7 +911,6 @@ namespace Lotus.Core
             }
         }
 
-
         /// <summary>
         /// Чтение данных массива четырехмерных матриц
         /// </summary>
@@ -1020,39 +922,33 @@ namespace Lotus.Core
             return reader.ReadUnityMatrices4D();
         }
 
-        
         /// <summary>
         /// Чтение данных плоскости, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="plane">Плоскость</param>
-        
         public static void Read(this BinaryReader reader, ref Plane plane)
         {
             plane.normal = reader.ReadUnityVector3D();
             plane.distance = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных плоскости
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Плоскость</returns>
-        
         public static Plane ReadUnityPlane(this BinaryReader reader)
         {
             var plane = new Plane(reader.ReadUnityVector3D(), reader.ReadSingle());
             return plane;
         }
 
-        
         /// <summary>
         /// Чтение данных массива плоскостей
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив плоскостей</returns>
-        
         public static Plane[] ReadUnityPlanes(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1079,39 +975,33 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного луча, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="ray">Трехмерный луч</param>
-        
         public static void Read(this BinaryReader reader, ref Ray ray)
         {
             ray.origin = reader.ReadUnityVector3D();
             ray.direction = reader.ReadUnityVector3D();
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного луча
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Трехмерный луч</returns>
-        
         public static Ray ReadUnityRay3D(this BinaryReader reader)
         {
             var ray = new Ray(reader.ReadUnityVector3D(), reader.ReadUnityVector3D());
             return ray;
         }
 
-        
         /// <summary>
         /// Чтение данных массива трехмерных лучей
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив трехмерных лучей</returns>
-        
         public static Ray[] ReadUnityRays3D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1138,39 +1028,33 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных ограничивающего объема, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="bounds">Ограничивающий объем</param>
-        
         public static void Read(this BinaryReader reader, ref Bounds bounds)
         {
             bounds.center = reader.ReadUnityVector3D();
             bounds.size = reader.ReadUnityVector3D();
         }
 
-        
         /// <summary>
         /// Чтение данных ограничивающего объема
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Ограничивающий объем</returns>
-        
         public static Bounds ReadUnityBounds(this BinaryReader reader)
         {
             var bounds = new Bounds(reader.ReadUnityVector3D(), reader.ReadUnityVector3D());
             return bounds;
         }
 
-        
         /// <summary>
         /// Чтение данных массива ограничивающих объемов
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив ограничивающих объемов</returns>
-        
         public static Bounds[] ReadUnityBoundsArray(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1197,7 +1081,6 @@ namespace Lotus.Core
             }
         }
 
-
         /// <summary>
         /// Чтение данных массива ограничивающих объемов
         /// </summary>
@@ -1209,13 +1092,11 @@ namespace Lotus.Core
             return reader.ReadUnityBoundsArray();
         }
 
-        
         /// <summary>
         /// Чтение данных цветового значения, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="color">Цветовое значение</param>
-        
         public static void Read(this BinaryReader reader, ref Color color)
         {
             color.r = reader.ReadSingle();
@@ -1224,13 +1105,11 @@ namespace Lotus.Core
             color.a = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных цветового значения
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Цветовое значение</returns>
-        
         public static Color ReadUnityColor(this BinaryReader reader)
         {
             var color = new Color(reader.ReadSingle(),
@@ -1240,13 +1119,11 @@ namespace Lotus.Core
             return color;
         }
 
-        
         /// <summary>
         /// Чтение данных массива цветовых значений
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив цветовых значений</returns>
-        
         public static Color[] ReadUnityColors(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1260,28 +1137,26 @@ namespace Lotus.Core
             else
             {
                 // Создаем массив
-                var сolors = new Color[count];
+                var colors = new Color[count];
 
                 // Читаем данные по порядку
                 for (var i = 0; i < count; i++)
                 {
-                    сolors[i].r = reader.ReadSingle();
-                    сolors[i].g = reader.ReadSingle();
-                    сolors[i].b = reader.ReadSingle();
-                    сolors[i].a = reader.ReadSingle();
+                    colors[i].r = reader.ReadSingle();
+                    colors[i].g = reader.ReadSingle();
+                    colors[i].b = reader.ReadSingle();
+                    colors[i].a = reader.ReadSingle();
                 }
 
-                return сolors;
+                return colors;
             }
         }
 
-        
         /// <summary>
         /// Чтение данных 32-битного цветового значения, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="color">32-битное цветовое значение</param>
-        
         public static void Read(this BinaryReader reader, ref Color32 color)
         {
             color.r = reader.ReadByte();
@@ -1290,13 +1165,11 @@ namespace Lotus.Core
             color.a = reader.ReadByte();
         }
 
-        
         /// <summary>
         /// Чтение данных 32-битного цветового значения
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>32-битное цветовое значение</returns>
-        
         public static Color32 ReadUnityColor32(this BinaryReader reader)
         {
             var color = new Color32(reader.ReadByte(),
@@ -1306,13 +1179,11 @@ namespace Lotus.Core
             return color;
         }
 
-        
         /// <summary>
         /// Чтение данных массива 32-битных цветовых значений
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив 32-битных цветовых значений</returns>
-        
         public static Color32[] ReadUnityColor32s(this BinaryReader reader)
         {
             // Чтение количество элементов массива
@@ -1326,28 +1197,26 @@ namespace Lotus.Core
             else
             {
                 // Создаем массив
-                var сolors = new Color32[count];
+                var colors = new Color32[count];
 
                 // Читаем данные по порядку
                 for (var i = 0; i < count; i++)
                 {
-                    сolors[i].r = reader.ReadByte();
-                    сolors[i].g = reader.ReadByte();
-                    сolors[i].b = reader.ReadByte();
-                    сolors[i].a = reader.ReadByte();
+                    colors[i].r = reader.ReadByte();
+                    colors[i].g = reader.ReadByte();
+                    colors[i].b = reader.ReadByte();
+                    colors[i].a = reader.ReadByte();
                 }
 
-                return сolors;
+                return colors;
             }
         }
 
-        
         /// <summary>
         /// Чтение данных прямоугольника, оптимизированная версия
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <param name="rect">Прямоугольник</param>
-        
         public static void Read(this BinaryReader reader, ref Rect rect)
         {
             rect.x = reader.ReadSingle();
@@ -1356,13 +1225,11 @@ namespace Lotus.Core
             rect.height = reader.ReadSingle();
         }
 
-        
         /// <summary>
         /// Чтение данных прямоугольника
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Прямоугольник</returns>
-        
         public static Rect ReadUnityRect(this BinaryReader reader)
         {
             var rect = new Rect(reader.ReadSingle(),
@@ -1372,13 +1239,11 @@ namespace Lotus.Core
             return rect;
         }
 
-        
         /// <summary>
         /// Чтение данных массива прямоугольников
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения</param>
         /// <returns>Массив прямоугольников</returns>
-        
         public static Rect[] ReadUnityRects(this BinaryReader reader)
         {
             // Чтение количество элементов массива

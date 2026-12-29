@@ -17,7 +17,6 @@ namespace Lotus.Core
     /// Реализация методов расширений потоков чтения и записи XML данных, а также методов работы с объектной моделью 
     /// документа XML для сериализации базовых классов и структурных типов Unity в XML формат
     /// </remarks>
-    
     public static class XXmlStreamUnityExtension
     {
         #region Fields
@@ -48,79 +47,67 @@ namespace Lotus.Core
         #endregion
 
         #region Write POD methods
-        
         /// <summary>
         /// Запись данных двухмерного вектора в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="vector">Двухмерный вектор</param>
-        
         public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2 vector)
         {
             xmlWriter.WriteAttributeString(name, vector.SerializeToString());
         }
 
-        
         /// <summary>
         /// Запись данных трехмерного вектора в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="vector">Трехмерный вектор</param>
-        
         public static void WriteVector3DToAttribute(this XmlWriter xmlWriter, string name, Vector3 vector)
         {
             xmlWriter.WriteAttributeString(name, vector.SerializeToString());
         }
 
-        
         /// <summary>
         /// Запись данных четырехмерного вектора в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="vector">Четырехмерный вектор</param>
-        
         public static void WriteVector4DToAttribute(this XmlWriter xmlWriter, string name, Vector4 vector)
         {
             xmlWriter.WriteAttributeString(name, vector.SerializeToString());
         }
 
-        
         /// <summary>
         /// Запись данных кватерниона в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="quaternion">Кватернион</param>
-        
         public static void WriteQuaternionToAttribute(this XmlWriter xmlWriter, string name, Quaternion quaternion)
         {
             xmlWriter.WriteAttributeString(name, quaternion.SerializeToString());
         }
 
-        
         /// <summary>
         /// Запись данных цветового значения в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="color">Цветовое значение</param>
-        
         public static void WriteColorToAttribute(this XmlWriter xmlWriter, string name, Color color)
         {
             xmlWriter.WriteAttributeString(name, color.SerializeToString());
         }
 
-        
         /// <summary>
         /// Запись данных прямоугольника в формат атрибутов
         /// </summary>
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="rect">Прямоугольник</param>
-        
         public static void WriteRectToAttribute(this XmlWriter xmlWriter, string name, Rect rect)
         {
             xmlWriter.WriteAttributeString(name, rect.SerializeToString());
@@ -128,7 +115,6 @@ namespace Lotus.Core
         #endregion
 
         #region Write reference methods
-        
         /// <summary>
         /// Запись данных ссылки на компонент в формат атрибутов
         /// </summary>
@@ -139,7 +125,6 @@ namespace Lotus.Core
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="component">Компонент</param>
-        
         public static void WriteComponentToAttribute(this XmlWriter xmlWriter, string name, UnityEngine.Component component)
         {
             if (component != null)
@@ -156,7 +141,6 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных ссылки на игровой объект в формат атрибутов
         /// </summary>
@@ -167,7 +151,6 @@ namespace Lotus.Core
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="gameObject">Компонент</param>
-        
         public static void WriteGameObjectToAttribute(this XmlWriter xmlWriter, string name, GameObject gameObject)
         {
             if (gameObject != null)
@@ -183,7 +166,6 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Запись данных ссылки на ресурс в формат атрибутов
         /// </summary>
@@ -194,7 +176,6 @@ namespace Lotus.Core
         /// <param name="xmlWriter">Средство записи данных в формат XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <param name="resource">Ресурс</param>
-        
         public static void WriteResourceToAttribute(this XmlWriter xmlWriter, string name, UnityEngine.Object resource)
         {
             if (resource != null)
@@ -211,14 +192,12 @@ namespace Lotus.Core
         #endregion
 
         #region Read POD methods
-        
         /// <summary>
         /// Чтение данных двухмерного вектора в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Двухмерный вектор</returns>
-        
         public static Vector2 ReadUnityVector2DFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -229,7 +208,6 @@ namespace Lotus.Core
             return Vector2.zero;
         }
 
-        
         /// <summary>
         /// Чтение данных двухмерного вектора в формате атрибутов
         /// </summary>
@@ -237,7 +215,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Двухмерный вектор</returns>
-        
         public static Vector2 ReadUnityVector2DFromAttribute(this XmlReader xmlReader, string name, Vector2 defaultValue)
         {
             string value;
@@ -248,14 +225,12 @@ namespace Lotus.Core
             return defaultValue;
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного вектора в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Трехмерный вектор</returns>
-        
         public static Vector3 ReadUnityVector3DFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -266,7 +241,6 @@ namespace Lotus.Core
             return Vector3.zero;
         }
 
-        
         /// <summary>
         /// Чтение данных трехмерного вектора в формате атрибутов
         /// </summary>
@@ -274,7 +248,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Трехмерный вектор</returns>
-        
         public static Vector3 ReadUnityVector3DFromAttribute(this XmlReader xmlReader, string name, Vector3 defaultValue)
         {
             string value;
@@ -285,14 +258,12 @@ namespace Lotus.Core
             return defaultValue;
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерного вектора в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Четырехмерный вектор</returns>
-        
         public static Vector4 ReadUnityVector4DFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -303,7 +274,6 @@ namespace Lotus.Core
             return Vector4.zero;
         }
 
-        
         /// <summary>
         /// Чтение данных четырехмерного вектора в формате атрибутов
         /// </summary>
@@ -311,7 +281,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Четырехмерный вектор</returns>
-        
         public static Vector4 ReadUnityVector4DFromAttribute(this XmlReader xmlReader, string name, Vector4 defaultValue)
         {
             string value;
@@ -322,14 +291,12 @@ namespace Lotus.Core
             return defaultValue;
         }
 
-        
         /// <summary>
         /// Чтение данных кватерниона в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Кватернион</returns>
-        
         public static Quaternion ReadUnityQuaternionFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -340,7 +307,6 @@ namespace Lotus.Core
             return Quaternion.identity;
         }
 
-        
         /// <summary>
         /// Чтение данных кватерниона в формате атрибутов
         /// </summary>
@@ -348,7 +314,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Кватернион</returns>
-        
         public static Quaternion ReadUnityQuaternionFromAttribute(this XmlReader xmlReader, string name, Quaternion defaultValue)
         {
             string value;
@@ -359,14 +324,12 @@ namespace Lotus.Core
             return defaultValue;
         }
 
-        
         /// <summary>
         /// Чтение данных цветового значения в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Цветовое значение</returns>
-        
         public static Color ReadUnityColorFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -377,7 +340,6 @@ namespace Lotus.Core
             return Color.black;
         }
 
-        
         /// <summary>
         /// Чтение данных цветового значения в формате атрибутов
         /// </summary>
@@ -385,7 +347,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Цветовое значение</returns>
-        
         public static Color ReadUnityColorFromAttribute(this XmlReader xmlReader, string name, Color defaultValue)
         {
             string value;
@@ -396,14 +357,12 @@ namespace Lotus.Core
             return defaultValue;
         }
 
-        
         /// <summary>
         /// Чтение данных прямоугольника в формате атрибутов
         /// </summary>
         /// <param name="xmlReader">Средство чтения данных формата XML</param>
         /// <param name="name">Имя атрибута</param>
         /// <returns>Прямоугольник</returns>
-        
         public static Rect ReadUnityRectFromAttribute(this XmlReader xmlReader, string name)
         {
             string value;
@@ -414,7 +373,6 @@ namespace Lotus.Core
             return Rect.zero;
         }
 
-        
         /// <summary>
         /// Чтение данных прямоугольника в формате атрибутов
         /// </summary>
@@ -422,7 +380,6 @@ namespace Lotus.Core
         /// <param name="name">Имя атрибута</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута</param>
         /// <returns>Прямоугольник</returns>
-        
         public static Rect ReadUnityRectFromAttribute(this XmlReader xmlReader, string name, Rect defaultValue)
         {
             string value;
@@ -435,7 +392,6 @@ namespace Lotus.Core
         #endregion
 
         #region Read reference methods
-        
         /// <summary>
         /// Чтение данных ссылки на компонент в формате атрибутов
         /// </summary>
@@ -498,7 +454,6 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных ссылки на игровой объект в формате атрибутов
         /// </summary>
@@ -557,7 +512,6 @@ namespace Lotus.Core
             }
         }
 
-        
         /// <summary>
         /// Чтение данных ссылки на ресурс в формате атрибутов
         /// </summary>

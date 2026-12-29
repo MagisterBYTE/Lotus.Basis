@@ -1,4 +1,4 @@
-﻿#if UNITY_2017_1_OR_NEWER
+#if UNITY_2017_1_OR_NEWER
 using System;
 
 using UnityEngine;
@@ -20,9 +20,8 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Vector2 @this)
         {
-            return string.Format("{0};{1}", @this.x, @this.y);
+            return XStructConverter.Format(@this.x, @this.y);
         }
-
 
         /// <summary>
         /// Аппроксимация равенства значений двухмерных векторов
@@ -59,13 +58,20 @@ namespace Lotus.Core
                 return false;
             }
 
+            var thisNormal = @this.normalized;
+            var otherNormal = other.normalized;
+            if (thisNormal.sqrMagnitude == 0f && otherNormal.sqrMagnitude == 0f)
+            {
+                return true;
+            }
+
             var cosAngleError = Mathf.Cos(angleError * Mathf.Deg2Rad);
 
             //A value between -1 and 1 corresponding to the angle.
             //The dot product of normalized Vectors is equal to the cosine of the angle between them.
             //So the closer they are, the closer the value will be to 1. Opposite Vectors will be -1
             //and orthogonal Vectors will be 0.
-            var cosAngle = Vector2.Dot(@this.normalized, other.normalized);
+            var cosAngle = Vector2.Dot(thisNormal, otherNormal);
 
             //If angle is greater, that means that the angle between the two vectors is less than the error allowed.
             return cosAngle >= cosAngleError;
@@ -101,7 +107,8 @@ namespace Lotus.Core
         /// <returns>Перпендикулярный вектор</returns>
         public static Vector2 UnitPerpToCCW(this Vector2 @this)
         {
-            return new Vector2(-@this.y, @this.x) / @this.magnitude;
+            var magnitude = @this.magnitude;
+            return magnitude > 0f ? new Vector2(-@this.y, @this.x) / magnitude : Vector2.zero;
         }
 
 
@@ -112,7 +119,8 @@ namespace Lotus.Core
         /// <returns>Перпендикулярный вектор</returns>
         public static Vector2 UnitPerpToCW(this Vector2 @this)
         {
-            return new Vector2(@this.y, -@this.x) / @this.magnitude;
+            var magnitude = @this.magnitude;
+            return magnitude > 0f ? new Vector2(@this.y, -@this.x) / magnitude : Vector2.zero;
         }
 
 
@@ -166,7 +174,7 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Vector2Int @this)
         {
-            return string.Format("{0};{1}", @this.x, @this.y);
+            return XStructConverter.Format(@this.x, @this.y);
         }
         #endregion
     }
@@ -185,9 +193,8 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Vector3 @this)
         {
-            return string.Format("{0};{1};{2}", @this.x, @this.y, @this.z);
+            return XStructConverter.Format(@this.x, @this.y, @this.z);
         }
-
 
         /// <summary>
         /// Аппроксимация равенства значений векторов
@@ -202,7 +209,6 @@ namespace Lotus.Core
                 && Math.Abs(@this.z - other.z) < epsilon;
         }
 
-
         /// <summary>
         /// Аппроксимация равенства значений векторов в плоскости XZ
         /// </summary>
@@ -214,7 +220,6 @@ namespace Lotus.Core
         {
             return Math.Abs(@this.x - other.x) < epsilon && Math.Abs(@this.z - other.z) < epsilon;
         }
-
 
         /// <summary>
         /// Проверка на равенство значений векторов по углу между ними
@@ -234,18 +239,24 @@ namespace Lotus.Core
                 return false;
             }
 
+            var thisNormal = @this.normalized;
+            var otherNormal = other.normalized;
+            if (thisNormal.sqrMagnitude == 0f && otherNormal.sqrMagnitude == 0f)
+            {
+                return true;
+            }
+
             var cosAngleError = Mathf.Cos(angleError * Mathf.Deg2Rad);
 
             //A value between -1 and 1 corresponding to the angle.
             //The dot product of normalized Vectors is equal to the cosine of the angle between them.
             //So the closer they are, the closer the value will be to 1. Opposite Vectors will be -1
             //and orthogonal Vectors will be 0.
-            var cosAngle = Vector3.Dot(@this.normalized, other.normalized);
+            var cosAngle = Vector3.Dot(thisNormal, otherNormal);
 
             //If angle is greater, that means that the angle between the two vectors is less than the error allowed.
             return cosAngle >= cosAngleError;
         }
-
 
         /// <summary>
         /// Преобразование в целочисленный вектор
@@ -273,7 +284,7 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Vector3Int @this)
         {
-            return string.Format("{0};{1};{2}", @this.x, @this.y, @this.z);
+            return XStructConverter.Format(@this.x, @this.y, @this.z);
         }
         #endregion
     }
@@ -292,7 +303,7 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Vector4 @this)
         {
-            return string.Format("{0};{1};{2};{3}", @this.x, @this.y, @this.z, @this.w);
+            return XStructConverter.Format(@this.x, @this.y, @this.z, @this.w);
         }
 
 
@@ -322,7 +333,7 @@ namespace Lotus.Core
         /// <returns>Строка данных</returns>
         public static string SerializeToString(this Quaternion @this)
         {
-            return string.Format("{0};{1};{2};{3}", @this.x, @this.y, @this.z, @this.w);
+            return XStructConverter.Format(@this.x, @this.y, @this.z, @this.w);
         }
         #endregion
     }

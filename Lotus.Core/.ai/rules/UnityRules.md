@@ -70,3 +70,10 @@
 - Общий NET-код (`csproj` без Unity): BCL / платформенные типы Lotus; не тянуть `UnityEngine` / `UnityEditor` вне Unity-веток.
 - LINQ, `Span<T>`, `async`/`await` — допустимы в NET library; в Unity runtime — только если совместимо с целевым игроком/IL2CPP и не ухудшает hot-path; в критичных местах циклов Unity предпочитать обычные `for`/`foreach` без LINQ.
 - Для колбэков в UI/инспекторе Unity допустим `UnityEvent`; в обычном коде платформы — `Action`/`Func` по `BaseRulesAndQuality.md`.
+
+### 2.7. Сброс статического состояния
+- **Правило**: Если статические поля класса помечены атрибутом `[NoAutoStaticsCleanup]`, в этом классе обязательно объявить метод `ResetStaticState()`.
+- **Правило**: `ResetStaticState()` возвращает все такие поля к начальным значениям и очищает коллекции.
+- **Правило**: Метод помечается `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`, чтобы состояние сбрасывалось при входе в Play Mode без Domain Reload.
+- **Правило**: В обобщённом классе этот атрибут не работает. Такой класс регистрирует свой `ResetStaticState()` в отдельном необобщённом классе, как `LotusSystemSingleton<T>` в `XSystemSingletonReset`.
+- **Пример**: `XConsoleDispatcher.ResetStaticState()`.

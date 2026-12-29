@@ -5,6 +5,12 @@ using System.Text;
 
 using UnityEngine;
 
+#if UNITY_7000_0_OR_NEWER
+using NoAutoStaticsCleanupAttribute = Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanupAttribute;
+#else
+using NoAutoStaticsCleanupAttribute = Lotus.Core.LotusNoAutoStaticsCleanupAttribute;
+#endif
+
 namespace Lotus.Core
 {
     /** \addtogroup CoreUnityConsole
@@ -47,46 +53,72 @@ namespace Lotus.Core
         /// <summary>
         /// Зарегистрированные консольные команды (регистронезависимый поиск по имени)
         /// </summary>
+        [NoAutoStaticsCleanup]
         public static readonly Dictionary<string, Action<string>> Commands =
             new Dictionary<string, Action<string>>(StringComparer.OrdinalIgnoreCase);
 
         // Параметры отображения
+        [NoAutoStaticsCleanup]
         internal static Rect _viewRect;
+        [NoAutoStaticsCleanup]
         internal static Vector2 _scroll;
+        [NoAutoStaticsCleanup]
         internal static bool _isCollapsed;
+        [NoAutoStaticsCleanup]
         internal static bool _isOpened;
+        [NoAutoStaticsCleanup]
         internal static bool _showTrace;
+        [NoAutoStaticsCleanup]
         internal static bool _autoScroll = true;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
+        [NoAutoStaticsCleanup]
         internal static float _heightCaption = 30f;
+        [NoAutoStaticsCleanup]
         internal static float _widthButtonMode = 130f;
 #else
+        [NoAutoStaticsCleanup]
         internal static float _heightCaption = 40f;
+        [NoAutoStaticsCleanup]
         internal static float _widthButtonMode = 160f;
 #endif
 
         // Фильтрация типов сообщений
+        [NoAutoStaticsCleanup]
         internal static bool _showInfo = true;
+        [NoAutoStaticsCleanup]
         internal static bool _showWarning = true;
+        [NoAutoStaticsCleanup]
         internal static bool _showError = true;
 
         // Режим ввода команды или сообщения
+        [NoAutoStaticsCleanup]
         internal static TConsoleInputMode _modeCommand = TConsoleInputMode.None;
+        [NoAutoStaticsCleanup]
         internal static string _inputString = string.Empty;
+        [NoAutoStaticsCleanup]
         internal static bool _focusInputNextFrame;
 
         // Стили для отображения
+        [NoAutoStaticsCleanup]
         internal static GUIStyle _columnHeaderStyle;
+        [NoAutoStaticsCleanup]
         internal static GUIStyle _itemStyle;
+        [NoAutoStaticsCleanup]
         internal static GUIStyle _panelStyle;
+        [NoAutoStaticsCleanup]
         internal static GUIStyle _titleStyle;
 
         // Кэширование заголовка и списка отрисовки для исключения лишних аллокаций
+        [NoAutoStaticsCleanup]
         internal static string _titleConsole = "Console [messages: <color=yellow>0</color>]";
+        [NoAutoStaticsCleanup]
         internal static int _lastObservedCount = -1;
+        [NoAutoStaticsCleanup]
         internal static LogMessage _lastObservedMessage;
+        [NoAutoStaticsCleanup]
         internal static readonly List<LogMessage> _renderBuffer = new List<LogMessage>(256);
+        [NoAutoStaticsCleanup]
         internal static readonly StringBuilder _titleBuilder = new StringBuilder(128);
         #endregion
 
@@ -158,17 +190,41 @@ namespace Lotus.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
         {
+            Commands.Clear();
+
+            _viewRect = default;
             _scroll = Vector2.zero;
+            _isCollapsed = false;
+            _isOpened = false;
+            _showTrace = false;
+            _autoScroll = true;
+
+#if UNITY_EDITOR || UNITY_STANDALONE
+            _heightCaption = 30f;
+            _widthButtonMode = 130f;
+#else
+            _heightCaption = 40f;
+            _widthButtonMode = 160f;
+#endif
+
+            _showInfo = true;
+            _showWarning = true;
+            _showError = true;
+
+            _modeCommand = TConsoleInputMode.None;
             _inputString = string.Empty;
             _focusInputNextFrame = false;
-            _lastObservedCount = -1;
-            _lastObservedMessage = null;
-            _renderBuffer.Clear();
 
             _columnHeaderStyle = null;
             _itemStyle = null;
             _panelStyle = null;
             _titleStyle = null;
+
+            _titleConsole = "Console [messages: <color=yellow>0</color>]";
+            _lastObservedCount = -1;
+            _lastObservedMessage = null;
+            _renderBuffer.Clear();
+            _titleBuilder.Clear();
         }
 
         /// <summary>
@@ -196,7 +252,6 @@ namespace Lotus.Core
             _lastObservedMessage = null;
             _showTrace = Application.GetStackTraceLogType(LogType.Log) != StackTraceLogType.None;
 
-            EnsureStylesInitialized();
             UpdateTitleIfNeeded(true);
         }
 

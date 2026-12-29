@@ -43,7 +43,7 @@ namespace Lotus.Core
             /// <inheritdoc/>
             public ILotusIncludableBuilder<TEntity, TProperty> Include<TProperty>(Expression<Func<TEntity, TProperty>> navigation)
             {
-                XArgumentNull.ThrowIfNull(navigation, nameof(navigation));
+                ArgumentNullException.ThrowIfNull(navigation, nameof(navigation));
                 var property = GetNavigationProperty(navigation);
                 _steps.Add((typeof(TEntity), property));
                 return new InMemoryIncludableBuilder<TEntity, TProperty>(this);
@@ -82,7 +82,7 @@ namespace Lotus.Core
             public ILotusIncludableBuilder<TEntity, TProperty> ThenInclude<TPreviousProperty, TProperty>(
                 Expression<Func<TPreviousProperty, TProperty>> navigation)
             {
-                XArgumentNull.ThrowIfNull(navigation, nameof(navigation));
+                ArgumentNullException.ThrowIfNull(navigation, nameof(navigation));
                 var property = GetNavigationProperty(navigation);
                 _steps.Add((typeof(TPreviousProperty), property));
                 return new InMemoryIncludableBuilder<TEntity, TProperty>(this);
@@ -211,8 +211,8 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override ILotusRepository<TEntity, TKey>? GetRepository<TEntity, TKey>()
         {
-            XArgumentNull.ThrowIfNull(typeof(TEntity), nameof(TEntity));
-            XArgumentNull.ThrowIfNull(typeof(TKey), nameof(TKey));
+            ArgumentNullException.ThrowIfNull(typeof(TEntity), nameof(TEntity));
+            ArgumentNullException.ThrowIfNull(typeof(TKey), nameof(TKey));
 
             var list = _structure.GetOrCreateList<TEntity>();
             return new RepositoryList<TEntity, TKey>(list);
@@ -268,8 +268,8 @@ namespace Lotus.Core
         /// </summary>
         protected virtual void HydrateNavigation(Type entityType, PropertyInfo navigationProperty)
         {
-            XArgumentNull.ThrowIfNull(entityType, nameof(entityType));
-            XArgumentNull.ThrowIfNull(navigationProperty, nameof(navigationProperty));
+            ArgumentNullException.ThrowIfNull(entityType, nameof(entityType));
+            ArgumentNullException.ThrowIfNull(navigationProperty, nameof(navigationProperty));
 
             var collectionItemType = navigationProperty.PropertyType.GetClassicCollectionItemType();
             if (collectionItemType is not null)
@@ -470,7 +470,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override IQueryable<TEntity> Query<TEntity>(Action<ILotusIncludeBuilder<TEntity>> include)
         {
-            XArgumentNull.ThrowIfNull(include, nameof(include));
+            ArgumentNullException.ThrowIfNull(include, nameof(include));
             var builder = new InMemoryIncludeBuilder<TEntity>(this);
             include(builder);
             builder.Apply();
@@ -487,7 +487,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override IList<TEntity> GetByIds<TEntity, TKey>(IEnumerable<TKey> ids)
         {
-            XArgumentNull.ThrowIfNull(ids, nameof(ids));
+            ArgumentNullException.ThrowIfNull(ids, nameof(ids));
             var idSet = ids as ISet<TKey> ?? ids.ToHashSet();
             var list = _structure.GetOrCreateList<TEntity>();
             var result = new List<TEntity>();
@@ -528,7 +528,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override TEntity Add<TEntity>(TEntity entity)
         {
-            XArgumentNull.ThrowIfNull(entity, nameof(entity));
+            ArgumentNullException.ThrowIfNull(entity, nameof(entity));
             _structure.GetOrCreateList<TEntity>().Add(entity);
             MarkChanged();
             return entity;
@@ -537,7 +537,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override TEntity AddOrUpdate<TEntity, TKey>(TEntity entity)
         {
-            XArgumentNull.ThrowIfNull(entity, nameof(entity));
+            ArgumentNullException.ThrowIfNull(entity, nameof(entity));
             var list = _structure.GetOrCreateList<TEntity>();
             var index = FindIndexById(list, entity.Id);
             if (index < 0)
@@ -555,7 +555,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override void AddRange<TEntity>(IEnumerable<TEntity> entities)
         {
-            XArgumentNull.ThrowIfNull(entities, nameof(entities));
+            ArgumentNullException.ThrowIfNull(entities, nameof(entities));
             var items = entities as ICollection<TEntity> ?? entities.ToArray();
             _structure.GetOrCreateList<TEntity>().AddRange(items);
             MarkChanged(items.Count);
@@ -564,7 +564,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override TEntity Update<TEntity>(TEntity entity)
         {
-            XArgumentNull.ThrowIfNull(entity, nameof(entity));
+            ArgumentNullException.ThrowIfNull(entity, nameof(entity));
             MarkChanged();
             return entity;
         }
@@ -572,23 +572,17 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override void UpdateRange<TEntity>(IEnumerable<TEntity> entities)
         {
-            XArgumentNull.ThrowIfNull(entities, nameof(entities));
-#if UNITY_2017_1_OR_NEWER
-            var count = entities is ICollection<TEntity> collection
-                ? collection.Count
-                : entities.Count();
-#else
+            ArgumentNullException.ThrowIfNull(entities, nameof(entities));
             var count = entities.TryGetNonEnumeratedCount(out var nonEnumeratedCount)
                 ? nonEnumeratedCount
                 : entities.Count();
-#endif
             MarkChanged(Math.Max(count, 1));
         }
 
         /// <inheritdoc/>
         public override void Remove<TEntity>(TEntity entity)
         {
-            XArgumentNull.ThrowIfNull(entity, nameof(entity));
+            ArgumentNullException.ThrowIfNull(entity, nameof(entity));
             if (_structure.GetOrCreateList<TEntity>().Remove(entity))
             {
                 MarkChanged();
@@ -598,7 +592,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override void RemoveRange<TEntity>(IEnumerable<TEntity> entities)
         {
-            XArgumentNull.ThrowIfNull(entities, nameof(entities));
+            ArgumentNullException.ThrowIfNull(entities, nameof(entities));
             var list = _structure.GetOrCreateList<TEntity>();
             var removed = 0;
             foreach (var entity in entities)
@@ -618,7 +612,7 @@ namespace Lotus.Core
         /// <inheritdoc/>
         public override void SyncRelatedCollections<TEntity, TKey>(IEnumerable<TEntity> entities)
         {
-            XArgumentNull.ThrowIfNull(entities, nameof(entities));
+            ArgumentNullException.ThrowIfNull(entities, nameof(entities));
             var newEntities = entities.ToList();
             var newIds = newEntities.Select(x => x.Id).ToHashSet();
             var list = _structure.GetOrCreateList<TEntity>();

@@ -42,6 +42,32 @@ namespace Lotus.Core
         public const string CMD_CLEAR = "clear";
 
         private const string INPUT_CONTROL_NAME = "LotusConsoleInputField";
+
+        private const string MODE_LABEL_NONE = "Mode [None]";
+        private const string MODE_LABEL_COMMAND = "Mode [Command]";
+        private const string MODE_LABEL_MESSAGE = "Mode [Message]";
+
+        private const string TITLE_DEFAULT = "Console [messages: <color=yellow>0</color>]";
+        private const string TITLE_LAST_PREFIX = "  [last: <color=yellow>";
+        private const string TITLE_LAST_SUFFIX = "</color>]";
+        private const string TITLE_ELLIPSIS = "...";
+        private const int TITLE_LAST_MAX_LENGTH = 300;
+
+#if UNITY_EDITOR || UNITY_STANDALONE
+        private const int FONT_SIZE = 14;
+        private const float TOGGLE_SIZE = 16f;
+        private const float FILTER_BAR_HEIGHT = 26f;
+        private const float INPUT_WIDTH = 260f;
+#else
+        private const int FONT_SIZE = 18;
+        private const float TOGGLE_SIZE = 22f;
+        private const float FILTER_BAR_HEIGHT = 34f;
+        private const float INPUT_WIDTH = 320f;
+#endif
+        private const float TOGGLE_LABEL_GAP = 7f;
+        private const float FILTER_SPACING = 16f;
+        private const float CONTENT_PADDING = 6f;
+        private const float COLUMN_HEADER_HEIGHT = 26f;
         #endregion
 
         #region Fields
@@ -69,13 +95,9 @@ namespace Lotus.Core
 #if UNITY_EDITOR || UNITY_STANDALONE
         [NoAutoStaticsCleanup]
         internal static float _heightCaption = 30f;
-        [NoAutoStaticsCleanup]
-        internal static float _widthButtonMode = 130f;
 #else
         [NoAutoStaticsCleanup]
         internal static float _heightCaption = 40f;
-        [NoAutoStaticsCleanup]
-        internal static float _widthButtonMode = 160f;
 #endif
 
         // Фильтрация типов сообщений
@@ -103,10 +125,44 @@ namespace Lotus.Core
         internal static GUIStyle _panelStyle;
         [NoAutoStaticsCleanup]
         internal static GUIStyle _titleStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUISkin _styleSkin;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _buttonStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _inputStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _captionLabelStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _toggleBoxStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _filterLabelStyle;
+        [NoAutoStaticsCleanup]
+        internal static GUIStyle _columnBarStyle;
+
+        // Ширины элементов шапки, рассчитанные по тексту.
+        [NoAutoStaticsCleanup]
+        internal static float _widthButtonToggle;
+        [NoAutoStaticsCleanup]
+        internal static float _widthButtonClear;
+        [NoAutoStaticsCleanup]
+        internal static float _widthButtonSend;
+        [NoAutoStaticsCleanup]
+        internal static float _widthButtonMode;
+        [NoAutoStaticsCleanup]
+        internal static float _widthInputLabel;
 
         // Кэширование заголовка и списка отрисовки для исключения лишних аллокаций
         [NoAutoStaticsCleanup]
-        internal static string _titleConsole = "Console [messages: <color=yellow>0</color>]";
+        internal static string _titleConsole = TITLE_DEFAULT;
+        [NoAutoStaticsCleanup]
+        internal static string _titlePrefix = TITLE_DEFAULT;
+        [NoAutoStaticsCleanup]
+        internal static string _titleLastText = string.Empty;
+        [NoAutoStaticsCleanup]
+        internal static float _titleWidth = -1f;
+        [NoAutoStaticsCleanup]
+        internal static readonly GUIContent _measureContent = new GUIContent();
         [NoAutoStaticsCleanup]
         internal static int _lastObservedCount = -1;
         [NoAutoStaticsCleanup]
@@ -196,10 +252,8 @@ namespace Lotus.Core
 
 #if UNITY_EDITOR || UNITY_STANDALONE
             _heightCaption = 30f;
-            _widthButtonMode = 130f;
 #else
             _heightCaption = 40f;
-            _widthButtonMode = 160f;
 #endif
 
             _showInfo = true;
@@ -214,8 +268,25 @@ namespace Lotus.Core
             _itemStyle = null;
             _panelStyle = null;
             _titleStyle = null;
+            _styleSkin = null;
+            _buttonStyle = null;
+            _inputStyle = null;
+            _captionLabelStyle = null;
+            _toggleBoxStyle = null;
+            _filterLabelStyle = null;
+            _columnBarStyle = null;
 
-            _titleConsole = "Console [messages: <color=yellow>0</color>]";
+            _widthButtonToggle = 0f;
+            _widthButtonClear = 0f;
+            _widthButtonSend = 0f;
+            _widthButtonMode = 0f;
+            _widthInputLabel = 0f;
+
+            _titleConsole = TITLE_DEFAULT;
+            _titlePrefix = TITLE_DEFAULT;
+            _titleLastText = string.Empty;
+            _titleWidth = -1f;
+            _measureContent.text = string.Empty;
             _lastObservedCount = -1;
             _lastObservedMessage = null;
             _renderBuffer.Clear();
@@ -270,11 +341,7 @@ namespace Lotus.Core
                 _viewRect.width = widthButton;
                 _viewRect.height = _heightCaption;
 
-                GUILayout.BeginArea(_viewRect);
-                {
-                    DrawButtonCollapsed(widthButton, _heightCaption);
-                }
-                GUILayout.EndArea();
+                DrawButtonCollapsed(_viewRect);
                 return;
             }
 
@@ -429,55 +496,135 @@ namespace Lotus.Core
         /// </summary>
         private static void EnsureStylesInitialized()
         {
-#if UNITY_EDITOR || UNITY_STANDALONE
-            const int baseFontSize = 14;
-#else
-            const int baseFontSize = 18;
-#endif
-            if (_itemStyle == null)
+            var skin = GUI.skin;
+            if (_buttonStyle != null && ReferenceEquals(_styleSkin, skin))
             {
-                _itemStyle = new GUIStyle(GUIStyle.none)
-                {
-                    fontSize = baseFontSize,
-                    alignment = TextAnchor.MiddleLeft,
-                    wordWrap = true
-                };
-                _itemStyle.normal.textColor = Color.white;
+                return;
             }
 
-            if (_panelStyle == null)
-            {
-                _panelStyle = new GUIStyle(GUIStyle.none)
-                {
-                    fontSize = 12,
-                    alignment = TextAnchor.UpperLeft
-                };
-                _panelStyle.normal.background = XTexture2D.BlackAlpha75;
-                _panelStyle.normal.textColor = Color.white;
-            }
+            _styleSkin = skin;
 
-            if (_columnHeaderStyle == null)
+            _itemStyle = new GUIStyle(GUIStyle.none)
             {
-                _columnHeaderStyle = new GUIStyle(GUIStyle.none)
-                {
-                    fontSize = baseFontSize,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleLeft
-                };
-                _columnHeaderStyle.normal.background = XTexture2D.BlackAlpha75;
-                _columnHeaderStyle.normal.textColor = Color.white;
-            }
+                font = skin.font,
+                fontSize = FONT_SIZE,
+                alignment = TextAnchor.MiddleLeft,
+                wordWrap = true,
+                richText = true,
+                clipping = TextClipping.Clip
+            };
+            _itemStyle.normal.textColor = Color.white;
 
-            if (_titleStyle == null)
+            _panelStyle = new GUIStyle(GUIStyle.none);
+            _panelStyle.normal.background = XTexture2D.BlackAlpha75;
+
+            _columnBarStyle = new GUIStyle(GUIStyle.none);
+            _columnBarStyle.normal.background = XTexture2D.BlackAlpha75;
+
+            _columnHeaderStyle = new GUIStyle(GUIStyle.none)
             {
-                _titleStyle = new GUIStyle(GUI.skin.box)
-                {
-                    alignment = TextAnchor.MiddleLeft,
-                    richText = true,
-                    fontSize = baseFontSize - 1
-                };
-                _titleStyle.normal.textColor = Color.white;
-            }
+                font = skin.font,
+                fontSize = FONT_SIZE,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                clipping = TextClipping.Clip
+            };
+            _columnHeaderStyle.normal.textColor = Color.white;
+
+            _buttonStyle = CreateCaptionStyle(skin.button, TextAnchor.MiddleCenter, 10);
+            _inputStyle = CreateCaptionStyle(skin.textField, TextAnchor.MiddleLeft, 6);
+            _inputStyle.richText = false;
+
+            _captionLabelStyle = CreateCaptionStyle(skin.label, TextAnchor.MiddleCenter, 6);
+            _captionLabelStyle.normal.textColor = Color.white;
+
+            _titleStyle = CreateCaptionStyle(skin.box, TextAnchor.MiddleLeft, 6);
+            _titleStyle.richText = true;
+            _titleStyle.normal.textColor = Color.white;
+            _titleStyle.hover.textColor = Color.white;
+            _titleStyle.active.textColor = Color.white;
+
+            _toggleBoxStyle = new GUIStyle(skin.toggle)
+            {
+                fixedWidth = 0f,
+                fixedHeight = 0f,
+                margin = new RectOffset(),
+                padding = new RectOffset(),
+                overflow = new RectOffset(),
+                border = new RectOffset()
+            };
+            // У некоторых скинов нет отдельных текстур наведения, и без подстановки флажок пропадает.
+            FillMissingStates(_toggleBoxStyle.normal, _toggleBoxStyle.hover, _toggleBoxStyle.active, _toggleBoxStyle.focused);
+            FillMissingStates(_toggleBoxStyle.onNormal, _toggleBoxStyle.onHover, _toggleBoxStyle.onActive, _toggleBoxStyle.onFocused);
+
+            _filterLabelStyle = new GUIStyle(GUIStyle.none)
+            {
+                font = skin.font,
+                fontSize = FONT_SIZE,
+                alignment = TextAnchor.MiddleLeft,
+                clipping = TextClipping.Clip
+            };
+            _filterLabelStyle.normal.textColor = Color.white;
+
+            _widthButtonToggle = Mathf.Max(MeasureWidth(_buttonStyle, "Hide"), MeasureWidth(_buttonStyle, "Show"));
+            _widthButtonClear = MeasureWidth(_buttonStyle, "Clear");
+            _widthButtonSend = MeasureWidth(_buttonStyle, "Send");
+            _widthButtonMode = Mathf.Max(MeasureWidth(_buttonStyle, MODE_LABEL_NONE),
+                Mathf.Max(MeasureWidth(_buttonStyle, MODE_LABEL_COMMAND), MeasureWidth(_buttonStyle, MODE_LABEL_MESSAGE)));
+            _widthInputLabel = Mathf.Max(MeasureWidth(_captionLabelStyle, "Cmd:"), MeasureWidth(_captionLabelStyle, "Msg:"));
+
+            _titleWidth = -1f;
+        }
+
+        /// <summary>
+        /// Создание стиля элемента шапки консоли с единой высотой и размером шрифта.
+        /// </summary>
+        /// <param name="source">Исходный стиль скина.</param>
+        /// <param name="alignment">Выравнивание текста.</param>
+        /// <param name="horizontalPadding">Горизонтальный внутренний отступ.</param>
+        /// <returns>Настроенная копия стиля.</returns>
+        private static GUIStyle CreateCaptionStyle(GUIStyle source, TextAnchor alignment, int horizontalPadding)
+        {
+            return new GUIStyle(source)
+            {
+                fontSize = FONT_SIZE,
+                alignment = alignment,
+                wordWrap = false,
+                clipping = TextClipping.Clip,
+                fixedWidth = 0f,
+                fixedHeight = 0f,
+                contentOffset = Vector2.zero,
+                margin = new RectOffset(),
+                overflow = new RectOffset(),
+                padding = new RectOffset(horizontalPadding, horizontalPadding, 0, 0)
+            };
+        }
+
+        /// <summary>
+        /// Подстановка основной текстуры в состояния стиля, у которых её нет.
+        /// </summary>
+        /// <param name="source">Основное состояние стиля.</param>
+        /// <param name="hover">Состояние наведения.</param>
+        /// <param name="active">Состояние нажатия.</param>
+        /// <param name="focused">Состояние фокуса.</param>
+        private static void FillMissingStates(GUIStyleState source, GUIStyleState hover, GUIStyleState active,
+            GUIStyleState focused)
+        {
+            if (hover.background == null) hover.background = source.background;
+            if (active.background == null) active.background = source.background;
+            if (focused.background == null) focused.background = source.background;
+        }
+
+        /// <summary>
+        /// Измерение ширины текста в указанном стиле.
+        /// </summary>
+        /// <param name="style">Стиль текста.</param>
+        /// <param name="text">Текст.</param>
+        /// <returns>Ширина текста вместе с внутренними отступами стиля.</returns>
+        private static float MeasureWidth(GUIStyle style, string text)
+        {
+            _measureContent.text = text;
+            return Mathf.Ceil(style.CalcSize(_measureContent).x);
         }
 
         /// <summary>
@@ -485,46 +632,54 @@ namespace Lotus.Core
         /// </summary>
         private static void DrawHeaderArea()
         {
-            const float widthButton = 90f;
+            var header = GUILayoutUtility.GetRect(0f, _heightCaption, GUILayout.ExpandWidth(true));
+            var y = header.y;
+            var height = header.height;
 
-            GUILayout.BeginHorizontal();
+            var left = header.x;
+            if (GUI.Button(new Rect(left, y, _widthButtonToggle, height), _isOpened ? "Hide" : "Show", _buttonStyle))
             {
-                // Кнопка разворачивания / сворачивания панели логов
-                if (GUILayout.Button(_isOpened ? "Hide" : "Show", GUILayout.Width(65f), GUILayout.Height(_heightCaption)))
-                {
-                    IsOpened = !_isOpened;
-                }
-
-                // Кнопка очистки всех сообщений
-                DrawButtonClear(70f, _heightCaption);
-
-                if (_modeCommand != TConsoleInputMode.None)
-                {
-                    var titleMaxWidth = Screen.width > 1600 ? Screen.width * 0.42f : Screen.width * 0.25f;
-                    GUILayout.Box(_titleConsole, _titleStyle, GUILayout.Height(_heightCaption), GUILayout.MaxWidth(titleMaxWidth));
-
-#if UNITY_EDITOR || UNITY_STANDALONE
-                    DrawInputCommand(widthButton * 2.5f, _heightCaption);
-#else
-                    DrawInputCommand(widthButton * 3.2f, _heightCaption);
-#endif
-                    DrawButtonSend(75f, _heightCaption);
-                }
-                else
-                {
-                    if (GUILayout.Button(_titleConsole, _titleStyle, GUILayout.Height(_heightCaption), GUILayout.ExpandWidth(true)))
-                    {
-                        IsOpened = !_isOpened;
-                    }
-                }
-
-                // Кнопка переключения режима ввода
-                DrawButtonMode(_widthButtonMode, _heightCaption);
-
-                // Кнопка сворачивания в угол экрана
-                DrawButtonCollapsed(45f, _heightCaption);
+                IsOpened = !_isOpened;
             }
-            GUILayout.EndHorizontal();
+            left += _widthButtonToggle;
+
+            DrawButtonClear(new Rect(left, y, _widthButtonClear, height));
+            left += _widthButtonClear;
+
+            var hasInput = _modeCommand != TConsoleInputMode.None;
+            var widthCollapsed = Mathf.Max(height, MeasureWidth(_buttonStyle, XStringHelper.TriangleDown));
+            var right = header.xMax - widthCollapsed;
+            DrawButtonCollapsed(new Rect(right, y, widthCollapsed, height));
+
+            right -= _widthButtonMode;
+            DrawButtonMode(new Rect(right, y, _widthButtonMode, height));
+
+            if (hasInput)
+            {
+                right -= _widthButtonSend;
+                DrawButtonSend(new Rect(right, y, _widthButtonSend, height));
+
+                // На узких экранах поле ввода уступает часть места заголовку.
+                var available = Mathf.Max(0f, right - left - _widthInputLabel);
+                var inputWidth = Mathf.Min(INPUT_WIDTH, Mathf.Max(available * 0.5f, Mathf.Min(available, 120f)));
+                right -= inputWidth + _widthInputLabel;
+                DrawInputCommand(new Rect(right, y, inputWidth + _widthInputLabel, height));
+            }
+
+            var titleRect = new Rect(left, y, Mathf.Max(0f, right - left), height);
+            if (Event.current.type == EventType.Repaint)
+            {
+                UpdateTitleLayout(titleRect.width);
+            }
+
+            if (hasInput)
+            {
+                GUI.Box(titleRect, _titleConsole, _titleStyle);
+            }
+            else if (GUI.Button(titleRect, _titleConsole, _titleStyle))
+            {
+                IsOpened = !_isOpened;
+            }
         }
 
         /// <summary>
@@ -532,17 +687,47 @@ namespace Lotus.Core
         /// </summary>
         private static void DrawFilterBar()
         {
-            GUILayout.BeginHorizontal();
+            var bar = GUILayoutUtility.GetRect(0f, FILTER_BAR_HEIGHT, GUILayout.ExpandWidth(true));
+            var x = bar.x + CONTENT_PADDING;
+
+            _showInfo = DrawFilterToggle(ref x, bar, _showInfo, "Info / Ok");
+            _showWarning = DrawFilterToggle(ref x, bar, _showWarning, "Warnings");
+            _showError = DrawFilterToggle(ref x, bar, _showError, "Errors");
+            _showTrace = DrawFilterToggle(ref x, bar, _showTrace, "Trace");
+            _autoScroll = DrawFilterToggle(ref x, bar, _autoScroll, "AutoScroll");
+        }
+
+        /// <summary>
+        /// Рисование флажка фильтра с подписью.
+        /// </summary>
+        /// <param name="x">Текущая позиция по горизонтали, сдвигается за нарисованный флажок.</param>
+        /// <param name="bar">Область панели фильтров.</param>
+        /// <param name="value">Текущее значение флажка.</param>
+        /// <param name="label">Подпись флажка.</param>
+        /// <returns>Новое значение флажка.</returns>
+        private static bool DrawFilterToggle(ref float x, Rect bar, bool value, string label)
+        {
+            var labelWidth = MeasureWidth(_filterLabelStyle, label);
+            var rect = new Rect(x, bar.y, TOGGLE_SIZE + TOGGLE_LABEL_GAP + labelWidth, bar.height);
+
+            if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
             {
-                GUILayout.Space(4f);
-                _showInfo = GUILayout.Toggle(_showInfo, "Info / Ok", GUILayout.Width(95f));
-                _showWarning = GUILayout.Toggle(_showWarning, "Warnings", GUILayout.Width(95f));
-                _showError = GUILayout.Toggle(_showError, "Errors", GUILayout.Width(85f));
-                _showTrace = GUILayout.Toggle(_showTrace, "Trace", GUILayout.Width(75f));
-                _autoScroll = GUILayout.Toggle(_autoScroll, "AutoScroll", GUILayout.Width(100f));
-                GUILayout.FlexibleSpace();
+                value = !value;
             }
-            GUILayout.EndHorizontal();
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                var boxRect = new Rect(rect.x, rect.y + Mathf.Round((rect.height - TOGGLE_SIZE) * 0.5f),
+                    TOGGLE_SIZE, TOGGLE_SIZE);
+                _toggleBoxStyle.Draw(boxRect, GUIContent.none, rect.Contains(Event.current.mousePosition),
+                    false, value, false);
+
+                var labelRect = new Rect(boxRect.xMax + TOGGLE_LABEL_GAP, rect.y, labelWidth, rect.height);
+                _filterLabelStyle.Draw(labelRect, _measureContent, false, false, false, false);
+            }
+
+            x = rect.xMax + FILTER_SPACING;
+            return value;
         }
 
         /// <summary>
@@ -622,18 +807,14 @@ namespace Lotus.Core
         {
             FillFilteredRenderBuffer();
 
-            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
-            var wText = Mathf.Ceil(Screen.width * 0.93f);
+            var contentWidth = GetContentWidth();
+            var wNumber = Mathf.Floor(contentWidth * 0.05f);
+            var wText = contentWidth - wNumber;
 
-            // Заголовок колонок
-            GUILayout.Space(2f);
-            GUILayout.BeginHorizontal();
-            {
-                GUILayout.Space(4f);
-                GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wNumber));
-                GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wText));
-            }
-            GUILayout.EndHorizontal();
+            var bar = DrawColumnHeaderBar();
+            var x = bar.x + CONTENT_PADDING;
+            DrawColumnHeader(ref x, bar, "N", wNumber);
+            DrawColumnHeader(ref x, bar, "Text", wText);
 
             if (_autoScroll && Event.current.type == EventType.Repaint)
             {
@@ -641,7 +822,7 @@ namespace Lotus.Core
             }
 
             var prevColor = GUI.color;
-            _scroll = GUILayout.BeginScrollView(_scroll);
+            _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none);
             {
                 for (var i = 0; i < _renderBuffer.Count; i++)
                 {
@@ -649,7 +830,7 @@ namespace Lotus.Core
                     GUILayout.Space(2f);
                     GUILayout.BeginHorizontal();
                     {
-                        GUILayout.Space(4f);
+                        GUILayout.Space(CONTENT_PADDING);
 
                         GUI.color = Color.white;
                         GUILayout.Label(i.ToString(), _itemStyle, GUILayout.Width(wNumber));
@@ -671,22 +852,18 @@ namespace Lotus.Core
         {
             FillFilteredRenderBuffer();
 
-            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
-            var wText = Mathf.Ceil(Screen.width * 0.34f);
-            var wMember = Mathf.Ceil(Screen.width * 0.33f);
-            var wFile = Mathf.Ceil(Screen.width * 0.26f);
+            var contentWidth = GetContentWidth();
+            var wNumber = Mathf.Floor(contentWidth * 0.05f);
+            var wText = Mathf.Floor(contentWidth * 0.35f);
+            var wMember = Mathf.Floor(contentWidth * 0.33f);
+            var wFile = contentWidth - wNumber - wText - wMember;
 
-            // Заголовок колонок
-            GUILayout.Space(2f);
-            GUILayout.BeginHorizontal();
-            {
-                GUILayout.Space(4f);
-                GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wNumber));
-                GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wText));
-                GUILayout.Label("MemberName", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wMember));
-                GUILayout.Label("FilePath", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wFile));
-            }
-            GUILayout.EndHorizontal();
+            var bar = DrawColumnHeaderBar();
+            var x = bar.x + CONTENT_PADDING;
+            DrawColumnHeader(ref x, bar, "N", wNumber);
+            DrawColumnHeader(ref x, bar, "Text", wText);
+            DrawColumnHeader(ref x, bar, "MemberName", wMember);
+            DrawColumnHeader(ref x, bar, "FilePath", wFile);
 
             if (_autoScroll && Event.current.type == EventType.Repaint)
             {
@@ -694,7 +871,7 @@ namespace Lotus.Core
             }
 
             var prevColor = GUI.color;
-            _scroll = GUILayout.BeginScrollView(_scroll);
+            _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none);
             {
                 for (var i = 0; i < _renderBuffer.Count; i++)
                 {
@@ -702,7 +879,7 @@ namespace Lotus.Core
                     GUILayout.Space(2f);
                     GUILayout.BeginHorizontal();
                     {
-                        GUILayout.Space(4f);
+                        GUILayout.Space(CONTENT_PADDING);
 
                         GUI.color = Color.white;
                         GUILayout.Label(i.ToString(), _itemStyle, GUILayout.Width(wNumber));
@@ -722,20 +899,52 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Получение ширины области колонок с запасом под полосу прокрутки.
+        /// </summary>
+        /// <returns>Ширина области колонок.</returns>
+        private static float GetContentWidth()
+        {
+            var scrollbar = GUI.skin.verticalScrollbar;
+            var scrollbarWidth = scrollbar.fixedWidth + scrollbar.margin.horizontal;
+            return Mathf.Max(0f, _viewRect.width - CONTENT_PADDING * 2f - scrollbarWidth);
+        }
+
+        /// <summary>
+        /// Рисование фона шапки колонок на всю ширину консоли.
+        /// </summary>
+        /// <returns>Область шапки колонок.</returns>
+        private static Rect DrawColumnHeaderBar()
+        {
+            var bar = GUILayoutUtility.GetRect(0f, COLUMN_HEADER_HEIGHT, GUILayout.ExpandWidth(true));
+            if (Event.current.type == EventType.Repaint)
+            {
+                _columnBarStyle.Draw(bar, GUIContent.none, false, false, false, false);
+            }
+
+            return bar;
+        }
+
+        /// <summary>
+        /// Рисование подписи колонки.
+        /// </summary>
+        /// <param name="x">Текущая позиция по горизонтали, сдвигается на ширину колонки.</param>
+        /// <param name="bar">Область шапки колонок.</param>
+        /// <param name="title">Подпись колонки.</param>
+        /// <param name="width">Ширина колонки.</param>
+        private static void DrawColumnHeader(ref float x, Rect bar, string title, float width)
+        {
+            GUI.Label(new Rect(x, bar.y, width, bar.height), title, _columnHeaderStyle);
+            x += width;
+        }
+
+        /// <summary>
         /// Рисование поля ввода команды или сообщения
         /// </summary>
-        /// <param name="width">Ширина поля ввода</param>
-        /// <param name="height">Высота поля ввода</param>
-        private static void DrawInputCommand(float width, float height)
+        /// <param name="rect">Область подписи и поля ввода.</param>
+        private static void DrawInputCommand(Rect rect)
         {
-            if (_modeCommand == TConsoleInputMode.Command)
-            {
-                GUILayout.Label("Cmd:", GUILayout.Height(height), GUILayout.ExpandWidth(false));
-            }
-            else if (_modeCommand == TConsoleInputMode.Message)
-            {
-                GUILayout.Label("Msg:", GUILayout.Height(height), GUILayout.ExpandWidth(false));
-            }
+            var label = _modeCommand == TConsoleInputMode.Command ? "Cmd:" : "Msg:";
+            GUI.Label(new Rect(rect.x, rect.y, _widthInputLabel, rect.height), label, _captionLabelStyle);
 
             var e = Event.current;
             var isSubmitKey = e.type == EventType.KeyDown &&
@@ -746,11 +955,11 @@ namespace Lotus.Core
                 e.Use();
                 ExecuteInput();
                 _inputString = string.Empty;
-                return;
             }
 
+            var inputRect = new Rect(rect.x + _widthInputLabel, rect.y, rect.width - _widthInputLabel, rect.height);
             GUI.SetNextControlName(INPUT_CONTROL_NAME);
-            _inputString = GUILayout.TextField(_inputString, GUILayout.Width(width), GUILayout.Height(height));
+            _inputString = GUI.TextField(inputRect, _inputString, _inputStyle);
 
             if (_focusInputNextFrame)
             {
@@ -762,10 +971,10 @@ namespace Lotus.Core
         /// <summary>
         /// Рисование кнопки сворачивания/разворачивания в угол экрана
         /// </summary>
-        private static void DrawButtonCollapsed(float width, float height)
+        /// <param name="rect">Область кнопки.</param>
+        private static void DrawButtonCollapsed(Rect rect)
         {
-            if (GUILayout.Button(_isCollapsed ? XStringHelper.TriangleLeft : XStringHelper.TriangleDown,
-                GUILayout.Width(width), GUILayout.Height(height)))
+            if (GUI.Button(rect, _isCollapsed ? XStringHelper.TriangleLeft : XStringHelper.TriangleDown, _buttonStyle))
             {
                 _isCollapsed = !_isCollapsed;
             }
@@ -774,26 +983,24 @@ namespace Lotus.Core
         /// <summary>
         /// Рисование кнопки переключения режима ввода
         /// </summary>
-        /// <param name="width">Ширина кнопки</param>
-        /// <param name="height">Высота кнопки</param>
-        private static void DrawButtonMode(float width, float height)
+        /// <param name="rect">Область кнопки.</param>
+        private static void DrawButtonMode(Rect rect)
         {
             string label;
             switch (_modeCommand)
             {
                 case TConsoleInputMode.Command:
-                    label = "Mode [Command]";
+                    label = MODE_LABEL_COMMAND;
                     break;
                 case TConsoleInputMode.Message:
-                    label = "Mode [Message]";
+                    label = MODE_LABEL_MESSAGE;
                     break;
                 default:
-                    label = "Mode [None]";
+                    label = MODE_LABEL_NONE;
                     break;
             }
 
-            var buttonWidth = Screen.width > 1200 ? Mathf.Max(150f, width) : width;
-            if (GUILayout.Button(label, GUILayout.Width(buttonWidth), GUILayout.Height(height)))
+            if (GUI.Button(rect, label, _buttonStyle))
             {
                 var next = (int)_modeCommand + 1;
                 if (next > (int)TConsoleInputMode.Message)
@@ -808,11 +1015,10 @@ namespace Lotus.Core
         /// <summary>
         /// Рисование кнопки для отправки команды или сообщения
         /// </summary>
-        /// <param name="width">Ширина кнопки</param>
-        /// <param name="height">Высота кнопки</param>
-        private static void DrawButtonSend(float width, float height)
+        /// <param name="rect">Область кнопки.</param>
+        private static void DrawButtonSend(Rect rect)
         {
-            if (GUILayout.Button("Send", GUILayout.Width(width), GUILayout.Height(height)))
+            if (GUI.Button(rect, "Send", _buttonStyle))
             {
                 ExecuteInput();
                 _inputString = string.Empty;
@@ -822,11 +1028,10 @@ namespace Lotus.Core
         /// <summary>
         /// Рисование кнопки для очистки всех сообщений
         /// </summary>
-        /// <param name="width">Ширина кнопки</param>
-        /// <param name="height">Высота кнопки</param>
-        private static void DrawButtonClear(float width, float height)
+        /// <param name="rect">Область кнопки.</param>
+        private static void DrawButtonClear(Rect rect)
         {
-            if (GUILayout.Button("Clear", GUILayout.Width(width), GUILayout.Height(height)))
+            if (GUI.Button(rect, "Clear", _buttonStyle))
             {
                 ClearMessages();
             }
@@ -863,22 +1068,87 @@ namespace Lotus.Core
             _titleBuilder.Append("Console [messages: <color=yellow>");
             _titleBuilder.Append(count);
             _titleBuilder.Append("</color>]");
+            _titlePrefix = _titleBuilder.ToString();
 
+            _titleLastText = string.Empty;
             if (lastMsg != null && !string.IsNullOrEmpty(lastMsg.Text))
             {
-                _titleBuilder.Append("  [last: <color=yellow>");
-                if (lastMsg.Text.Length > 100)
+                var length = Mathf.Min(lastMsg.Text.Length, TITLE_LAST_MAX_LENGTH);
+                _titleBuilder.Clear();
+                _titleBuilder.Append(lastMsg.Text, 0, length);
+                _titleBuilder.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
+                _titleLastText = _titleBuilder.ToString();
+            }
+
+            _titleConsole = BuildTitle(_titleLastText.Length);
+            _titleWidth = -1f;
+        }
+
+        /// <summary>
+        /// Подгонка заголовка консоли под доступную ширину.
+        /// </summary>
+        /// <param name="width">Доступная ширина заголовка.</param>
+        private static void UpdateTitleLayout(float width)
+        {
+            if (Mathf.Approximately(width, _titleWidth))
+            {
+                return;
+            }
+
+            _titleWidth = width;
+
+            var fullTitle = BuildTitle(_titleLastText.Length);
+            if (_titleLastText.Length == 0 || MeasureWidth(_titleStyle, fullTitle) <= width)
+            {
+                _titleConsole = fullTitle;
+                return;
+            }
+
+            var low = 0;
+            var high = _titleLastText.Length - 1;
+            while (low < high)
+            {
+                var middle = (low + high + 1) / 2;
+                if (MeasureWidth(_titleStyle, BuildTitle(middle)) <= width)
                 {
-                    _titleBuilder.Append(lastMsg.Text, 0, 100).Append("...");
+                    low = middle;
                 }
                 else
                 {
-                    _titleBuilder.Append(lastMsg.Text);
+                    high = middle - 1;
                 }
-                _titleBuilder.Append("</color>]");
             }
 
-            _titleConsole = _titleBuilder.ToString();
+            _titleConsole = BuildTitle(low);
+        }
+
+        /// <summary>
+        /// Сборка текста заголовка консоли.
+        /// </summary>
+        /// <param name="lastLength">Количество символов последнего сообщения.</param>
+        /// <returns>Текст заголовка.</returns>
+        private static string BuildTitle(int lastLength)
+        {
+            if (_titleLastText.Length == 0)
+            {
+                return _titlePrefix;
+            }
+
+            _titleBuilder.Clear();
+            _titleBuilder.Append(_titlePrefix);
+            _titleBuilder.Append(TITLE_LAST_PREFIX);
+            _titleBuilder.Append(_titleLastText, 0, lastLength);
+
+            var isTruncated = lastLength < _titleLastText.Length ||
+                              (_lastObservedMessage != null && _lastObservedMessage.Text != null &&
+                               _lastObservedMessage.Text.Length > TITLE_LAST_MAX_LENGTH);
+            if (isTruncated)
+            {
+                _titleBuilder.Append(TITLE_ELLIPSIS);
+            }
+
+            _titleBuilder.Append(TITLE_LAST_SUFFIX);
+            return _titleBuilder.ToString();
         }
         #endregion
 

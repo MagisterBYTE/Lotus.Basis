@@ -74,10 +74,18 @@ namespace Lotus.Core
         #endregion
 
         #region Properties
+        /// <summary>
+        /// Внутренний обработчик.
+        /// </summary>
+        /// <value>Внутренний обработчик.</value>
         public ILotusMessageHandler<TData> InnerHandler => _handler;
         #endregion
 
         #region Constructors
+        /// <summary>
+        /// Конструктор инициализирует объект класса указанными параметрами.
+        /// </summary>
+        /// <param name="handler">Внутренний обработчик.</param>
         public TypedMessageHandlerAdapter(ILotusMessageHandler<TData> handler)
         {
             _handler = handler ?? throw new ArgumentNullException(nameof(handler));
@@ -85,17 +93,31 @@ namespace Lotus.Core
         #endregion
 
         #region System methods
+        /// <summary>
+        /// Проверяет равенство текущего объекта и указанного объекта.
+        /// </summary>
+        /// <param name="other">Объект для сравнения.</param>
+        /// <returns>true, если объекты равны; в противном случае false.</returns>
         public bool Equals(TypedMessageHandlerAdapter<TData>? other)
         {
             if (other is null) return false;
             return ReferenceEquals(_handler, other._handler) || _handler.Equals(other._handler);
         }
 
+        /// <summary>
+        /// Проверяет равенство текущего объекта и указанного объекта.
+        /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>true, если объекты равны; в противном случае false.</returns>
         public override bool Equals(object? obj)
         {
             return obj is TypedMessageHandlerAdapter<TData> other && Equals(other);
         }
 
+        /// <summary>
+        /// Возвращает хэш-код текущего объекта.
+        /// </summary>
+        /// <returns>Хэш-код текущего объекта.</returns>
         public override int GetHashCode()
         {
             return HashCode.Combine(_handler);
@@ -103,6 +125,11 @@ namespace Lotus.Core
         #endregion
 
         #region Interface ILotusMessageHandler
+        /// <summary>
+        /// Основной метод для обработки сообщения.
+        /// </summary>
+        /// <param name="args">Аргументы сообщения.</param>
+        /// <returns>Результат обработки сообщения (см. <see cref="XMessageHandlerResultCode"/>).</returns>
         public int OnMessageHandler(MessageArgs args)
         {
             if (args is MessageArgs<TData> typedArgs)

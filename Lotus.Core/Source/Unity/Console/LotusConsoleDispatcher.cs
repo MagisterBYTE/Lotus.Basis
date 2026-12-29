@@ -1,6 +1,7 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 using UnityEngine;
 
@@ -13,52 +14,85 @@ namespace Lotus.Core
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Реализация центрального диспетчера консоли обеспечивающего вывод отладочных сообщений, исполнения команд
-    /// и посылку сообщений
+    /// Реализация центрального диспетчера консоли, обеспечивающего визуализацию сообщений из <see cref="XLogger"/>,
+    /// исполнение зарегистрированных команд и отправку сообщений через <see cref="XMessageDispatcher"/>.
     /// </para>
     /// <para>
     /// Управляется центральным диспетчером <see cref="LotusSystemDispatcher"/>.
-    /// Если центральный диспетчер не используется, то методы нужно вызывать вручную в соответствующих местах
+    /// Перехват системных логов Unity делегируется <see cref="UnityLoggerView"/> во избежание дублирования записей.
     /// </para>
     /// </remarks>
     public static class XConsoleDispatcher
     {
+        #region Constants
+        /// <summary>
+        /// Имя встроенной команды включения отображения трассировки стека
+        /// </summary>
+        public const string CMD_TRACE_ON = "ft1";
+
+        /// <summary>
+        /// Имя встроенной команды отключения отображения трассировки стека
+        /// </summary>
+        public const string CMD_TRACE_OFF = "ft0";
+
+        /// <summary>
+        /// Имя встроенной команды очистки логов
+        /// </summary>
+        public const string CMD_CLEAR = "clear";
+
+        private const string INPUT_CONTROL_NAME = "LotusConsoleInputField";
+        #endregion
+
         #region Fields
         /// <summary>
-        /// Все команды по имени
+        /// Зарегистрированные консольные команды (регистронезависимый поиск по имени)
         /// </summary>
-        public static readonly Dictionary<string, Action<string>> Commands = new Dictionary<string, Action<string>>();
+        public static readonly Dictionary<string, Action<string>> Commands =
+            new Dictionary<string, Action<string>>(StringComparer.OrdinalIgnoreCase);
 
         // Параметры отображения
         internal static Rect _viewRect;
         internal static Vector2 _scroll;
         internal static bool _isCollapsed;
         internal static bool _isOpened;
+        internal static bool _showTrace;
+        internal static bool _autoScroll = true;
+
 #if UNITY_EDITOR || UNITY_STANDALONE
-        internal static float _heightCaption = 30;
-        internal static float _widthButtonMode = 120;
+        internal static float _heightCaption = 30f;
+        internal static float _widthButtonMode = 130f;
 #else
-        internal static float _heightCaption = 40;
-        internal static float _widthButtonMode = 160;
+        internal static float _heightCaption = 40f;
+        internal static float _widthButtonMode = 160f;
 #endif
 
+        // Фильтрация типов сообщений
+        internal static bool _showInfo = true;
+        internal static bool _showWarning = true;
+        internal static bool _showError = true;
+
         // Режим ввода команды или сообщения
-        internal static int _modeCommand;
-        internal static string _inputString = "";
+        internal static TConsoleInputMode _modeCommand = TConsoleInputMode.None;
+        internal static string _inputString = string.Empty;
+        internal static bool _focusInputNextFrame;
 
         // Стили для отображения
         internal static GUIStyle _columnHeaderStyle;
         internal static GUIStyle _itemStyle;
         internal static GUIStyle _panelStyle;
+        internal static GUIStyle _titleStyle;
 
-        // Служебные данные
-        internal static string _titleConsole;
-        internal static Action _onDrawMessageArea;
+        // Кэширование заголовка и списка отрисовки для исключения лишних аллокаций
+        internal static string _titleConsole = "Console [messages: <color=yellow>0</color>]";
+        internal static int _lastObservedCount = -1;
+        internal static LogMessage _lastObservedMessage;
+        internal static readonly List<LogMessage> _renderBuffer = new List<LogMessage>(256);
+        internal static readonly StringBuilder _titleBuilder = new StringBuilder(128);
         #endregion
 
         #region Properties
         /// <summary>
-        /// Свернуть окно консоли
+        /// Свернуть окно консоли в компактную кнопку
         /// </summary>
         public static bool IsCollapsed
         {
@@ -72,482 +106,616 @@ namespace Lotus.Core
         public static bool IsOpened
         {
             get { return _isOpened; }
-            set { _isOpened = value; }
+            set
+            {
+                _isOpened = value;
+                if (_isOpened)
+                {
+                    _autoScroll = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Показывать ли колонки трассировки вызовов (MemberName, FilePath)
+        /// </summary>
+        public static bool ShowTrace
+        {
+            get { return _showTrace; }
+            set { _showTrace = value; }
+        }
+
+        /// <summary>
+        /// Автоматически прокручивать список вниз при появлении новых сообщений
+        /// </summary>
+        public static bool AutoScroll
+        {
+            get { return _autoScroll; }
+            set { _autoScroll = value; }
+        }
+
+        /// <summary>
+        /// Текущий режим строки ввода консоли
+        /// </summary>
+        public static TConsoleInputMode InputMode
+        {
+            get { return _modeCommand; }
+            set
+            {
+                _modeCommand = value;
+                if (_modeCommand != TConsoleInputMode.None)
+                {
+                    _focusInputNextFrame = true;
+                }
+            }
         }
         #endregion
 
         #region Dispatcher methods
         /// <summary>
+        /// Сброс статического состояния при отключенном Domain Reload (Fast Enter Play Mode)
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _scroll = Vector2.zero;
+            _inputString = string.Empty;
+            _focusInputNextFrame = false;
+            _lastObservedCount = -1;
+            _lastObservedMessage = null;
+            _renderBuffer.Clear();
+
+            _columnHeaderStyle = null;
+            _itemStyle = null;
+            _panelStyle = null;
+            _titleStyle = null;
+        }
+
+        /// <summary>
         /// Перезапуск данных центрального диспетчера в режиме редактора
         /// </summary>
         public static void OnResetEditor()
         {
+            ResetStaticState();
             OnInit();
         }
-
 
         /// <summary>
         /// Первичная инициализация данных центрального диспетчера
         /// </summary>
         public static void OnInit()
         {
-            Application.logMessageReceived += MessageHandler;
-            _inputString = "";
-
-            if (_itemStyle == null)
+            // Гарантируем, что UnityLoggerView подключен для перехвата логов Unity без дублирования подписки
+            if (UnityLoggerView.Instance == null && XLogger.Logger == null)
             {
-                _itemStyle = new GUIStyle(GUIStyle.none);
-#if UNITY_EDITOR || UNITY_STANDALONE
-                _itemStyle.fontSize = 14;
-#else
-                _itemStyle.fontSize = 18;
-#endif
-                _itemStyle.alignment = TextAnchor.MiddleLeft;
-                _itemStyle.wordWrap = true;
-                _itemStyle.normal.textColor = Color.white;
+                UnityLoggerView.Install(UnityLoggerView.DefaultCaptureUnityLogs);
             }
 
-            if (_panelStyle == null)
-            {
-                _panelStyle = new GUIStyle(GUIStyle.none);
-                _panelStyle.fontSize = 12;
-                _panelStyle.alignment = TextAnchor.UpperLeft;
-                _panelStyle.normal.background = XTexture2D.BlackAlpha75;
-                _panelStyle.normal.textColor = Color.white;
-            }
+            _inputString = string.Empty;
+            _lastObservedCount = -1;
+            _lastObservedMessage = null;
+            _showTrace = Application.GetStackTraceLogType(LogType.Log) != StackTraceLogType.None;
 
-            if (_columnHeaderStyle == null)
-            {
-                _columnHeaderStyle = new GUIStyle(GUIStyle.none);
-#if UNITY_EDITOR || UNITY_STANDALONE
-                _columnHeaderStyle.fontSize = 14;
-#else
-                _columnHeaderStyle.fontSize = 18;
-#endif
-                _columnHeaderStyle.fontStyle = FontStyle.Bold;
-                _columnHeaderStyle.alignment = TextAnchor.MiddleLeft;
-                _columnHeaderStyle.normal.background = XTexture2D.BlackAlpha75;
-                _columnHeaderStyle.normal.textColor = Color.white;
-            }
-
-            if (Application.GetStackTraceLogType(LogType.Log) == StackTraceLogType.None)
-            {
-                _onDrawMessageArea = DrawMessageAreaNone;
-            }
-            else
-            {
-                _onDrawMessageArea = DrawMessageAreaTrace;
-            }
+            EnsureStylesInitialized();
+            UpdateTitleIfNeeded(true);
         }
 
-
         /// <summary>
-        /// Рисование сообщений лога
+        /// Рисование окна консоли и сообщений лога
         /// </summary>
-        /// <param name="heightPanel">Высота панели консоли</param>
+        /// <param name="heightPanel">Высота развернутой панели консоли</param>
         public static void OnGUI(float heightPanel)
         {
-            if (_isCollapsed == false)
+            EnsureStylesInitialized();
+            UpdateTitleIfNeeded(false);
+
+            var screenWidth = Screen.width;
+            var screenHeight = Screen.height;
+
+            if (_isCollapsed)
             {
-                _viewRect.x = 0;
-                _viewRect.y = _isOpened ? Screen.height - heightPanel : Screen.height - _heightCaption;
-                _viewRect.height = _isOpened ? heightPanel : _heightCaption;
-                _viewRect.width = Screen.width;
-
-                if (_isOpened)
-                {
-                    // Выводим поверх всего
-                    GUI.depth = 1;
-                    GUILayout.BeginArea(_viewRect);
-                    {
-                        DrawHeaderArea();
-                        _onDrawMessageArea();
-                    }
-                    GUILayout.EndArea();
-
-                    var boxConsole = new Rect(0, Screen.height - heightPanel, Screen.width, _heightCaption);
-                    if (Event.current.type == EventType.MouseDown)
-                    {
-                        if (boxConsole.Contains(Event.current.mousePosition))
-                        {
-                            _isOpened = !_isOpened;
-                        }
-                    }
-                }
-                else
-                {
-                    _viewRect.x = 0;
-                    _viewRect.y = Screen.height - _heightCaption;
-                    _viewRect.height = _heightCaption;
-                    _viewRect.width = Screen.width;
-
-                    GUILayout.BeginArea(_viewRect);
-                    DrawHeaderArea();
-                    GUILayout.EndArea();
-
-                    if (Event.current.type == EventType.MouseDown)
-                    {
-                        if (_viewRect.Contains(Event.current.mousePosition))
-                        {
-                            _isOpened = !_isOpened;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                float widthButton = 50;
-                _viewRect.x = Screen.width - widthButton;
-                _viewRect.y = Screen.height - _heightCaption;
-                _viewRect.height = _heightCaption;
+                const float widthButton = 50f;
+                _viewRect.x = screenWidth - widthButton;
+                _viewRect.y = screenHeight - _heightCaption;
                 _viewRect.width = widthButton;
+                _viewRect.height = _heightCaption;
 
                 GUILayout.BeginArea(_viewRect);
                 {
                     DrawButtonCollapsed(widthButton, _heightCaption);
                 }
                 GUILayout.EndArea();
+                return;
+            }
+
+            var clampedHeight = Mathf.Clamp(heightPanel, _heightCaption * 2f, screenHeight);
+            _viewRect.x = 0f;
+            _viewRect.y = _isOpened ? screenHeight - clampedHeight : screenHeight - _heightCaption;
+            _viewRect.width = screenWidth;
+            _viewRect.height = _isOpened ? clampedHeight : _heightCaption;
+
+            if (_isOpened)
+            {
+                GUI.depth = 1;
+                GUI.Box(_viewRect, GUIContent.none, _panelStyle);
+
+                GUILayout.BeginArea(_viewRect);
+                {
+                    DrawHeaderArea();
+                    DrawFilterBar();
+
+                    if (_showTrace)
+                    {
+                        DrawMessageAreaTrace();
+                    }
+                    else
+                    {
+                        DrawMessageAreaNone();
+                    }
+                }
+                GUILayout.EndArea();
+            }
+            else
+            {
+                GUI.Box(_viewRect, GUIContent.none, _panelStyle);
+
+                GUILayout.BeginArea(_viewRect);
+                {
+                    DrawHeaderArea();
+                }
+                GUILayout.EndArea();
             }
         }
-
 
         /// <summary>
         /// Завершение работы центрального диспетчера
         /// </summary>
         public static void OnShutdown()
         {
-            Application.logMessageReceived -= MessageHandler;
-        }
-
-
-        /// <summary>
-        /// Завершение работы центрального диспетчера
-        /// </summary>
-        [Obsolete("Опечатка в имени. Используйте OnShutdown")]
-        public static void OnShudown()
-        {
-            OnShutdown();
+            _renderBuffer.Clear();
+            _lastObservedMessage = null;
         }
         #endregion
 
         #region Main methods
         /// <summary>
-        /// Обработчик событий лога
+        /// Разбор строки ввода на имя и полный остаток аргументов и запуск команды или отправка сообщения
         /// </summary>
-        /// <param name="text">Текст сообщения</param>
-        /// <param name="stackTrace">Трассировка сообщения</param>
-        /// <param name="type">Тип сообщения</param>
-        public static void MessageHandler(string text, string stackTrace, LogType type)
+        private static void ExecuteInput()
         {
-            var log = new LogMessage(text, ResolveLogType(type));
-
-            if (stackTrace.IsExists())
+            if (string.IsNullOrWhiteSpace(_inputString))
             {
-                log.ParseStackTrace(stackTrace);
+                return;
             }
 
-            log.Time = Time.time;
+            var trimmed = _inputString.Trim();
+            var spaceIndex = trimmed.IndexOf(' ');
+            var name = spaceIndex < 0 ? trimmed : trimmed.Substring(0, spaceIndex);
+            var arg = spaceIndex < 0 ? string.Empty : trimmed.Substring(spaceIndex + 1).Trim();
 
-            XLogger.Messages.Add(log);
+            if (_modeCommand == TConsoleInputMode.Command)
+            {
+                ExecuteCommand(name, arg);
+            }
+            else if (_modeCommand == TConsoleInputMode.Message)
+            {
+                SendConsoleMessage(name, arg);
+            }
 
-            ComputeTitleConsole();
+            _autoScroll = true;
+            UpdateTitleIfNeeded(true);
         }
 
         /// <summary>
-        /// 
+        /// Исполнение консольной команды
         /// </summary>
-        /// <param name="type"></param>
-        /// <returns></returns>
-        private static TLogType ResolveLogType(LogType type)
+        /// <param name="name">Имя команды</param>
+        /// <param name="arg">Строка аргументов</param>
+        private static void ExecuteCommand(string name, string arg)
         {
-            switch (type)
+            if (Commands.TryGetValue(name, out var handler) && handler != null)
             {
-                case LogType.Error:
-                    return TLogType.Error;
-                case LogType.Assert:
-                    return TLogType.Error;
-                case LogType.Warning:
-                    return TLogType.Warning;
-                case LogType.Log:
-                    return TLogType.Info;
-                case LogType.Exception:
-                    return TLogType.Exception;
-                default:
-                    return TLogType.Info;
+                try
+                {
+                    handler.Invoke(arg);
+                    XLogger.Log(new LogMessage("Console", "Command <" + name + "> executed", TLogType.Succeed));
+                }
+                catch (Exception ex)
+                {
+                    XLogger.LogExceptionModule("Console", ex);
+                }
+
+                return;
+            }
+
+            // Встроенные системные команды
+            if (string.Equals(name, CMD_TRACE_OFF, StringComparison.OrdinalIgnoreCase))
+            {
+                _showTrace = false;
+                XLogger.Log(new LogMessage("Console", "System command <ft0>: trace disabled", TLogType.Succeed));
+            }
+            else if (string.Equals(name, CMD_TRACE_ON, StringComparison.OrdinalIgnoreCase))
+            {
+                _showTrace = true;
+                XLogger.Log(new LogMessage("Console", "System command <ft1>: trace enabled", TLogType.Succeed));
+            }
+            else if (string.Equals(name, CMD_CLEAR, StringComparison.OrdinalIgnoreCase))
+            {
+                ClearMessages();
+            }
+            else
+            {
+                XLogger.Log(new LogMessage("Console", "Command <" + name + "> not found", TLogType.Failed));
             }
         }
 
+        /// <summary>
+        /// Отправка сообщения через XMessageDispatcher
+        /// </summary>
+        /// <param name="name">Имя сообщения</param>
+        /// <param name="arg">Аргумент сообщения</param>
+        private static void SendConsoleMessage(string name, string arg)
+        {
+            var message = new CMessageConsole(name, arg)
+            {
+                Sender = typeof(XConsoleDispatcher)
+            };
+
+            XMessageDispatcher.SendMessage(message);
+            XLogger.Log(new LogMessage("Console", "Message sent: Name <" + name + "> Arg <" + arg + ">", TLogType.Info));
+        }
 
         /// <summary>
-        /// Запуск на исполнение команды или посылка сообщения
+        /// Очистка всех сообщений лога
         /// </summary>
-        private static void SetExecutedCommandOrMessage()
+        public static void ClearMessages()
         {
-            // Получаем токены разделенные пробелом
-            var tokens = _inputString.Split(XCharHelper.SeparatorSpaces, StringSplitOptions.RemoveEmptyEntries);
-
-            if (tokens.Length > 0)
-            {
-                // Имя команды/сообщения
-                var name = tokens[0];
-
-                // Аргумент команды/сообщения
-                var arg = "";
-                if (tokens.Length > 1)
-                {
-                    arg = tokens[1];
-                }
-
-                if (_modeCommand == 1)
-                {
-                    // Если такая команда есть то вызываем
-                    if (Commands.ContainsKey(name))
-                    {
-                        Commands[name](arg);
-
-                        // Информируем что команда исполнена
-                        XLogger.Messages.Add(new LogMessage("Command: <" + name + "> executed", TLogType.Succeed));
-                    }
-                    else
-                    {
-                        // Системная команда
-                        if (name == "ft1" || name == "ft0")
-                        {
-                            if (name == "ft0")
-                            {
-                                _onDrawMessageArea = DrawMessageAreaNone;
-                            }
-                            else
-                            {
-                                _onDrawMessageArea = DrawMessageAreaTrace;
-                            }
-
-                            // Информируем что команда неисполнена
-                            XLogger.Messages.Add(new LogMessage("System command: <" + name + "> executed", TLogType.Failed));
-                        }
-                        else
-                        {
-                            // Информируем что команда неисполнена
-                            XLogger.Messages.Add(new LogMessage("Command: <" + name + "> not found", TLogType.Failed));
-                        }
-                    }
-                }
-                else
-                {
-                    // Формируем сообщение
-                    var message = new CMessageConsole(name, arg);
-
-                    // Посылаем сообщение
-                    //XMessageDispatcher.SendMessage(message);
-
-                    // Информируем что сообщение послано
-                    XLogger.Messages.Add(new LogMessage("Message: Name <" + name + ">  Arg <" + arg + ">", TLogType.Info));
-                }
-
-                ComputeTitleConsole();
-            }
+            XLogger.Clear();
+            _renderBuffer.Clear();
+            _scroll = Vector2.zero;
+            UpdateTitleIfNeeded(true);
         }
         #endregion
 
         #region Draw methods
         /// <summary>
-        /// Рисование заголовочной области
+        /// Ленивая инициализация стилей IMGUI
+        /// </summary>
+        private static void EnsureStylesInitialized()
+        {
+#if UNITY_EDITOR || UNITY_STANDALONE
+            const int baseFontSize = 14;
+#else
+            const int baseFontSize = 18;
+#endif
+            if (_itemStyle == null)
+            {
+                _itemStyle = new GUIStyle(GUIStyle.none)
+                {
+                    fontSize = baseFontSize,
+                    alignment = TextAnchor.MiddleLeft,
+                    wordWrap = true
+                };
+                _itemStyle.normal.textColor = Color.white;
+            }
+
+            if (_panelStyle == null)
+            {
+                _panelStyle = new GUIStyle(GUIStyle.none)
+                {
+                    fontSize = 12,
+                    alignment = TextAnchor.UpperLeft
+                };
+                _panelStyle.normal.background = XTexture2D.BlackAlpha75;
+                _panelStyle.normal.textColor = Color.white;
+            }
+
+            if (_columnHeaderStyle == null)
+            {
+                _columnHeaderStyle = new GUIStyle(GUIStyle.none)
+                {
+                    fontSize = baseFontSize,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleLeft
+                };
+                _columnHeaderStyle.normal.background = XTexture2D.BlackAlpha75;
+                _columnHeaderStyle.normal.textColor = Color.white;
+            }
+
+            if (_titleStyle == null)
+            {
+                _titleStyle = new GUIStyle(GUI.skin.box)
+                {
+                    alignment = TextAnchor.MiddleLeft,
+                    richText = true,
+                    fontSize = baseFontSize - 1
+                };
+                _titleStyle.normal.textColor = Color.white;
+            }
+        }
+
+        /// <summary>
+        /// Рисование заголовочной области консоли
         /// </summary>
         private static void DrawHeaderArea()
         {
-            float widthButton = 100;
+            const float widthButton = 90f;
 
             GUILayout.BeginHorizontal();
             {
-                // Кнопка очистить все сообщения
-                DrawButtonClear(widthButton, _heightCaption);
-
-                // Если есть режим команды
-                if (_modeCommand != 0)
+                // Кнопка разворачивания / сворачивания панели логов
+                if (GUILayout.Button(_isOpened ? "Hide" : "Show", GUILayout.Width(65f), GUILayout.Height(_heightCaption)))
                 {
-                    // Область информирования
-                    if (Screen.width > 1600)
-                    {
-                        GUILayout.Box(_titleConsole, GUILayout.Height(_heightCaption), GUILayout.MaxWidth(Screen.width * 0.5f));
-                    }
-                    else
-                    {
-                        GUILayout.Box(_titleConsole, GUILayout.Height(_heightCaption), GUILayout.MaxWidth(Screen.width * 0.3f));
-                    }
+                    IsOpened = !_isOpened;
+                }
+
+                // Кнопка очистки всех сообщений
+                DrawButtonClear(70f, _heightCaption);
+
+                if (_modeCommand != TConsoleInputMode.None)
+                {
+                    var titleMaxWidth = Screen.width > 1600 ? Screen.width * 0.42f : Screen.width * 0.25f;
+                    GUILayout.Box(_titleConsole, _titleStyle, GUILayout.Height(_heightCaption), GUILayout.MaxWidth(titleMaxWidth));
 
 #if UNITY_EDITOR || UNITY_STANDALONE
-                    DrawInputCommand(widthButton * 2, _heightCaption);
+                    DrawInputCommand(widthButton * 2.5f, _heightCaption);
 #else
-                    DrawInputCommand(widthButton * 3, _heightCaption);
+                    DrawInputCommand(widthButton * 3.2f, _heightCaption);
 #endif
-                    DrawButtonSend(widthButton, _heightCaption);
+                    DrawButtonSend(75f, _heightCaption);
                 }
                 else
                 {
-                    // Область информирования
-                    GUILayout.Box(_titleConsole, GUILayout.Height(_heightCaption));
+                    if (GUILayout.Button(_titleConsole, _titleStyle, GUILayout.Height(_heightCaption), GUILayout.ExpandWidth(true)))
+                    {
+                        IsOpened = !_isOpened;
+                    }
                 }
 
-                // Кнопка переключение режима
-                DrawButtonMode(widthButton, _heightCaption);
+                // Кнопка переключения режима ввода
+                DrawButtonMode(_widthButtonMode, _heightCaption);
 
-                // Кнопка сворачивания/разворачивания
-                DrawButtonCollapsed(widthButton / 2, _heightCaption);
+                // Кнопка сворачивания в угол экрана
+                DrawButtonCollapsed(45f, _heightCaption);
             }
             GUILayout.EndHorizontal();
         }
 
+        /// <summary>
+        /// Рисование панели быстрых фильтров по типам сообщений
+        /// </summary>
+        private static void DrawFilterBar()
+        {
+            GUILayout.BeginHorizontal();
+            {
+                GUILayout.Space(4f);
+                _showInfo = GUILayout.Toggle(_showInfo, "Info / Ok", GUILayout.Width(95f));
+                _showWarning = GUILayout.Toggle(_showWarning, "Warnings", GUILayout.Width(95f));
+                _showError = GUILayout.Toggle(_showError, "Errors", GUILayout.Width(85f));
+                _showTrace = GUILayout.Toggle(_showTrace, "Trace", GUILayout.Width(75f));
+                _autoScroll = GUILayout.Toggle(_autoScroll, "AutoScroll", GUILayout.Width(100f));
+                GUILayout.FlexibleSpace();
+            }
+            GUILayout.EndHorizontal();
+        }
 
         /// <summary>
-        /// Рисование области и всех сообщений
+        /// Потокобезопасное заполнение буфера сообщений с учетом активных фильтров
+        /// </summary>
+        private static void FillFilteredRenderBuffer()
+        {
+            _renderBuffer.Clear();
+
+            lock (XLogger.SyncRoot)
+            {
+                var messages = XLogger.Messages;
+                var count = messages.Count;
+                for (var i = 0; i < count; i++)
+                {
+                    var msg = messages[i];
+                    if (msg != null && IsMessageVisible(msg.Type))
+                    {
+                        _renderBuffer.Add(msg);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Проверка видимости типа сообщения по текущим фильтрам
+        /// </summary>
+        /// <param name="type">Тип сообщения</param>
+        /// <returns>Статус видимости сообщения</returns>
+        private static bool IsMessageVisible(TLogType type)
+        {
+            switch (type)
+            {
+                case TLogType.Info:
+                case TLogType.Succeed:
+                    return _showInfo;
+                case TLogType.Warning:
+                    return _showWarning;
+                case TLogType.Error:
+                case TLogType.Exception:
+                case TLogType.Failed:
+                    return _showError;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// Получение цвета отображения для типа сообщения
+        /// </summary>
+        /// <param name="type">Тип сообщения</param>
+        /// <returns>Цвет отображения для типа сообщения</returns>
+        private static Color GetLogColor(TLogType type)
+        {
+            switch (type)
+            {
+                case TLogType.Info:
+                    return XUnityColor.LawnGreen;
+                case TLogType.Succeed:
+                    return Color.cyan;
+                case TLogType.Warning:
+                    return Color.yellow;
+                case TLogType.Error:
+                case TLogType.Failed:
+                    return Color.red;
+                case TLogType.Exception:
+                    return new Color(1f, 0.45f, 0.45f, 1f);
+                default:
+                    return Color.white;
+            }
+        }
+
+        /// <summary>
+        /// Рисование области сообщений в компактном режиме (без трассировки)
         /// </summary>
         private static void DrawMessageAreaNone()
         {
-            // Считаем размеры для вывода каждой области
-            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
-            var wText = Mathf.Ceil(Screen.width * 0.94f);
+            FillFilteredRenderBuffer();
 
+            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
+            var wText = Mathf.Ceil(Screen.width * 0.93f);
+
+            // Заголовок колонок
+            GUILayout.Space(2f);
+            GUILayout.BeginHorizontal();
+            {
+                GUILayout.Space(4f);
+                GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wNumber));
+                GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wText));
+            }
+            GUILayout.EndHorizontal();
+
+            if (_autoScroll && Event.current.type == EventType.Repaint)
+            {
+                _scroll.y = float.MaxValue;
+            }
+
+            var prevColor = GUI.color;
             _scroll = GUILayout.BeginScrollView(_scroll);
             {
-                // Заголовок
-                GUILayout.Space(2);
-                GUILayout.BeginHorizontal();
+                for (var i = 0; i < _renderBuffer.Count; i++)
                 {
-                    GUILayout.Space(4);
-                    GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wNumber));
-                    GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wText));
-                }
-                GUILayout.EndHorizontal();
-
-                // Сообщения
-                for (var i = 0; i < XLogger.Messages.Count; i++)
-                {
-                    GUILayout.Space(2);
+                    var msg = _renderBuffer[i];
+                    GUILayout.Space(2f);
                     GUILayout.BeginHorizontal();
                     {
-                        GUILayout.Space(4);
+                        GUILayout.Space(4f);
 
-                        // Номер
                         GUI.color = Color.white;
                         GUILayout.Label(i.ToString(), _itemStyle, GUILayout.Width(wNumber));
 
-                        // Сообщение
-                        switch (XLogger.Messages[i].Type)
-                        {
-                            case TLogType.Info: { GUI.color = XUnityColor.LawnGreen; } break;
-                            case TLogType.Warning: { GUI.color = Color.yellow; } break;
-                            case TLogType.Error: { GUI.color = Color.red; } break;
-                            case TLogType.Exception: { GUI.color = Color.gray; } break;
-                            default:
-                                break;
-                        }
-
-                        GUILayout.Label(XLogger.Messages[i].Text, _itemStyle, GUILayout.Width(wText));
+                        GUI.color = GetLogColor(msg.Type);
+                        GUILayout.Label(msg.Text, _itemStyle, GUILayout.Width(wText));
                     }
                     GUILayout.EndHorizontal();
                 }
             }
             GUILayout.EndScrollView();
+            GUI.color = prevColor;
         }
 
-
         /// <summary>
-        /// Рисование области и всех сообщений для полной отладки
+        /// Рисование области сообщений в режиме полной отладки (с трассировкой стека)
         /// </summary>
         private static void DrawMessageAreaTrace()
         {
-            // Считаем размеры для вывода каждой области
-            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
-            var wText = Mathf.Ceil(Screen.width * 0.32f);
-            var wMember = Mathf.Ceil(Screen.width * 0.35f);
-            var wFile = Mathf.Ceil(Screen.width * 0.27f);
+            FillFilteredRenderBuffer();
 
+            var wNumber = Mathf.Ceil(Screen.width * 0.05f);
+            var wText = Mathf.Ceil(Screen.width * 0.34f);
+            var wMember = Mathf.Ceil(Screen.width * 0.33f);
+            var wFile = Mathf.Ceil(Screen.width * 0.26f);
+
+            // Заголовок колонок
+            GUILayout.Space(2f);
+            GUILayout.BeginHorizontal();
+            {
+                GUILayout.Space(4f);
+                GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wNumber));
+                GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wText));
+                GUILayout.Label("MemberName", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wMember));
+                GUILayout.Label("FilePath", _columnHeaderStyle, GUILayout.Height(26f), GUILayout.Width(wFile));
+            }
+            GUILayout.EndHorizontal();
+
+            if (_autoScroll && Event.current.type == EventType.Repaint)
+            {
+                _scroll.y = float.MaxValue;
+            }
+
+            var prevColor = GUI.color;
             _scroll = GUILayout.BeginScrollView(_scroll);
             {
-                // Заголовок
-                GUILayout.Space(2);
-                GUILayout.BeginHorizontal();
+                for (var i = 0; i < _renderBuffer.Count; i++)
                 {
-                    GUILayout.Space(4);
-                    GUILayout.Label("N", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wNumber));
-                    GUILayout.Label("Text", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wText));
-                    GUILayout.Label("MemberName", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wMember));
-                    GUILayout.Label("FilePath", _columnHeaderStyle, GUILayout.Height(30), GUILayout.Width(wFile));
-                }
-                GUILayout.EndHorizontal();
-
-                // Сообщения
-                for (var i = 0; i < XLogger.Messages.Count; i++)
-                {
-                    GUILayout.Space(2);
+                    var msg = _renderBuffer[i];
+                    GUILayout.Space(2f);
                     GUILayout.BeginHorizontal();
                     {
-                        GUILayout.Space(4);
+                        GUILayout.Space(4f);
 
-                        // Номер
                         GUI.color = Color.white;
                         GUILayout.Label(i.ToString(), _itemStyle, GUILayout.Width(wNumber));
 
-                        // Сообщение
-                        switch (XLogger.Messages[i].Type)
-                        {
-                            case TLogType.Info: { GUI.color = XUnityColor.LawnGreen; } break;
-                            case TLogType.Warning: { GUI.color = Color.yellow; } break;
-                            case TLogType.Error: { GUI.color = Color.red; } break;
-                            case TLogType.Exception: { GUI.color = Color.gray; } break;
-                            default:
-                                break;
-                        }
-                        GUILayout.Label(XLogger.Messages[i].Text, _itemStyle, GUILayout.Width(wText));
+                        GUI.color = GetLogColor(msg.Type);
+                        GUILayout.Label(msg.Text, _itemStyle, GUILayout.Width(wText));
 
-                        // Метод
                         GUI.color = Color.white;
-                        GUILayout.Label(XLogger.Messages[i].MemberName, _itemStyle, GUILayout.Width(wMember));
-
-                        // Файл
-                        GUILayout.Label(XLogger.Messages[i].FilePath, _itemStyle, GUILayout.Width(wFile));
+                        GUILayout.Label(msg.MemberName, _itemStyle, GUILayout.Width(wMember));
+                        GUILayout.Label(msg.FilePath, _itemStyle, GUILayout.Width(wFile));
                     }
                     GUILayout.EndHorizontal();
                 }
             }
             GUILayout.EndScrollView();
+            GUI.color = prevColor;
         }
 
-
         /// <summary>
-        /// Рисование области вывода команды/сообщения
+        /// Рисование поля ввода команды или сообщения
         /// </summary>
-        /// <param name="width">Ширина области</param>
-        /// <param name="height">Высота области</param>
+        /// <param name="width">Ширина поля ввода</param>
+        /// <param name="height">Высота поля ввода</param>
         private static void DrawInputCommand(float width, float height)
         {
-            if (_modeCommand == 1)
+            if (_modeCommand == TConsoleInputMode.Command)
             {
-                GUILayout.Label("Input command: ");
+                GUILayout.Label("Cmd:", GUILayout.Height(height), GUILayout.ExpandWidth(false));
             }
-            if (_modeCommand == 2)
+            else if (_modeCommand == TConsoleInputMode.Message)
             {
-                GUILayout.Label("Input message: ");
+                GUILayout.Label("Msg:", GUILayout.Height(height), GUILayout.ExpandWidth(false));
             }
+
+            var e = Event.current;
+            var isSubmitKey = e.type == EventType.KeyDown &&
+                              (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == XCharHelper.NewLine);
+
+            if (isSubmitKey && GUI.GetNameOfFocusedControl() == INPUT_CONTROL_NAME)
+            {
+                e.Use();
+                ExecuteInput();
+                _inputString = string.Empty;
+                return;
+            }
+
+            GUI.SetNextControlName(INPUT_CONTROL_NAME);
             _inputString = GUILayout.TextField(_inputString, GUILayout.Width(width), GUILayout.Height(height));
 
-            if (Event.current.type == EventType.KeyDown)
+            if (_focusInputNextFrame)
             {
-                if (Event.current.character == XCharHelper.NewLine)
-                {
-                    Event.current.Use();
-                    SetExecutedCommandOrMessage();
-                    _inputString = "";
-                }
+                GUI.FocusControl(INPUT_CONTROL_NAME);
+                _focusInputNextFrame = false;
             }
         }
 
-
         /// <summary>
-        /// Рисование кнопки сворачивания/разворачивания
+        /// Рисование кнопки сворачивания/разворачивания в угол экрана
         /// </summary>
-        /// <param name="width">Ширина кнопки</param>
-        /// <param name="height">Высота кнопки</param>
         private static void DrawButtonCollapsed(float width, float height)
         {
             if (GUILayout.Button(_isCollapsed ? XStringHelper.TriangleLeft : XStringHelper.TriangleDown,
@@ -557,65 +725,42 @@ namespace Lotus.Core
             }
         }
 
-
         /// <summary>
-        /// Рисование кнопки переключения режима
+        /// Рисование кнопки переключения режима ввода
         /// </summary>
         /// <param name="width">Ширина кнопки</param>
         /// <param name="height">Высота кнопки</param>
         private static void DrawButtonMode(float width, float height)
         {
+            string label;
             switch (_modeCommand)
             {
-                case 0:
-                    {
-                        if (GUILayout.Button("Mode [None]",
-                            Screen.width > 1200 ? GUILayout.Width(160) : GUILayout.Width(_widthButtonMode),
-                            GUILayout.Height(height)))
-                        {
-                            _modeCommand++;
-
-                            if (_modeCommand == 3)
-                            {
-                                _modeCommand = 0;
-                            }
-                        }
-                    }
+                case TConsoleInputMode.Command:
+                    label = "Mode [Command]";
                     break;
-                case 1:
-                    {
-                        if (GUILayout.Button("Mode [Command]", GUILayout.Height(height)))
-                        {
-                            _modeCommand++;
-
-                            if (_modeCommand == 3)
-                            {
-                                _modeCommand = 0;
-                            }
-                        }
-                    }
-                    break;
-                case 2:
-                    {
-                        if (GUILayout.Button("Mode [Message]", GUILayout.Height(height)))
-                        {
-                            _modeCommand++;
-
-                            if (_modeCommand == 3)
-                            {
-                                _modeCommand = 0;
-                            }
-                        }
-                    }
+                case TConsoleInputMode.Message:
+                    label = "Mode [Message]";
                     break;
                 default:
+                    label = "Mode [None]";
                     break;
+            }
+
+            var buttonWidth = Screen.width > 1200 ? Mathf.Max(150f, width) : width;
+            if (GUILayout.Button(label, GUILayout.Width(buttonWidth), GUILayout.Height(height)))
+            {
+                var next = (int)_modeCommand + 1;
+                if (next > (int)TConsoleInputMode.Message)
+                {
+                    next = (int)TConsoleInputMode.None;
+                }
+
+                InputMode = (TConsoleInputMode)next;
             }
         }
 
-
         /// <summary>
-        /// Рисование кнопки для отправки сообщения
+        /// Рисование кнопки для отправки команды или сообщения
         /// </summary>
         /// <param name="width">Ширина кнопки</param>
         /// <param name="height">Высота кнопки</param>
@@ -623,12 +768,10 @@ namespace Lotus.Core
         {
             if (GUILayout.Button("Send", GUILayout.Width(width), GUILayout.Height(height)))
             {
-                SetExecutedCommandOrMessage();
-
-                _inputString = "";
+                ExecuteInput();
+                _inputString = string.Empty;
             }
         }
-
 
         /// <summary>
         /// Рисование кнопки для очистки всех сообщений
@@ -639,53 +782,89 @@ namespace Lotus.Core
         {
             if (GUILayout.Button("Clear", GUILayout.Width(width), GUILayout.Height(height)))
             {
-                if (XLogger.Messages.Count > 0)
-                {
-                    XLogger.Messages.Clear();
-                    ComputeTitleConsole();
-                }
+                ClearMessages();
             }
         }
 
-
         /// <summary>
-        /// Просчитать заголовок консоли
+        /// Обновление заголовка консоли только при изменении количества или последнего сообщения
         /// </summary>
-        private static void ComputeTitleConsole()
+        /// <param name="force">Принудительное обновление заголовка</param>
+        private static void UpdateTitleIfNeeded(bool force)
         {
-            if (XLogger.Messages.Count == 0)
+            int count;
+            LogMessage lastMsg = null;
+
+            lock (XLogger.SyncRoot)
             {
-                _titleConsole = "Console [messages: <color=yellow>0</color>]";
+                var messages = XLogger.Messages;
+                count = messages.Count;
+                if (count > 0)
+                {
+                    lastMsg = messages[count - 1];
+                }
             }
-            else
+
+            if (!force && count == _lastObservedCount && ReferenceEquals(lastMsg, _lastObservedMessage))
             {
-                _titleConsole = "Console [messages: <color=yellow>" + XLogger.Messages.Count.ToString() + "</color>]"
-                    + "  [last: <color=yellow>" +
-                    XLogger.Messages[XLogger.Messages.Count - 1].Text + "</color>]";
+                return;
             }
+
+            _lastObservedCount = count;
+            _lastObservedMessage = lastMsg;
+
+            _titleBuilder.Clear();
+            _titleBuilder.Append("Console [messages: <color=yellow>");
+            _titleBuilder.Append(count);
+            _titleBuilder.Append("</color>]");
+
+            if (lastMsg != null && !string.IsNullOrEmpty(lastMsg.Text))
+            {
+                _titleBuilder.Append("  [last: <color=yellow>");
+                if (lastMsg.Text.Length > 100)
+                {
+                    _titleBuilder.Append(lastMsg.Text, 0, 100).Append("...");
+                }
+                else
+                {
+                    _titleBuilder.Append(lastMsg.Text);
+                }
+                _titleBuilder.Append("</color>]");
+            }
+
+            _titleConsole = _titleBuilder.ToString();
         }
         #endregion
 
         #region Command methods
         /// <summary>
-        /// Проверка на существование команды с указанным именем
+        /// Проверка существования команды с указанным именем
         /// </summary>
         /// <param name="name">Имя команды</param>
         /// <returns>Статус существования команды</returns>
         public static bool ExistsCommand(string name)
         {
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
+
             return Commands.ContainsKey(name);
         }
 
-
         /// <summary>
-        /// Добавление команды с указанным именем
+        /// Добавление или обновление команды с указанным именем
         /// </summary>
         /// <param name="name">Имя команды</param>
         /// <param name="onCommand">Обработчик команды</param>
         /// <returns>Статус успешности добавления</returns>
         public static bool AddCommand(string name, Action<string> onCommand)
         {
+            if (string.IsNullOrEmpty(name) || onCommand == null)
+            {
+                return false;
+            }
+
             if (!Commands.ContainsKey(name))
             {
                 Commands.Add(name, onCommand);
@@ -695,7 +874,6 @@ namespace Lotus.Core
             return false;
         }
 
-
         /// <summary>
         /// Удаление команды с указанным именем
         /// </summary>
@@ -703,13 +881,12 @@ namespace Lotus.Core
         /// <returns>Статус успешности удаления</returns>
         public static bool RemoveCommand(string name)
         {
-            if (Commands.ContainsKey(name))
+            if (string.IsNullOrEmpty(name))
             {
-                Commands.Remove(name);
-                return true;
+                return false;
             }
 
-            return false;
+            return Commands.Remove(name);
         }
         #endregion
     }

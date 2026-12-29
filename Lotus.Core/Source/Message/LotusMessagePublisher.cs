@@ -107,13 +107,35 @@ namespace Lotus.Core
     public class Publisher : ILotusPublisher
     {
         #region Inner types
+        /// <summary>
+        /// Структура команды подписки на обработку сообщений.
+        /// </summary>
         private readonly struct SubscriptionCommand
         {
+            /// <summary>
+            /// Флаг добавления или удаления подписки.
+            /// </summary>
             public readonly bool IsAdd;
+            /// <summary>
+            /// Имя сообщения.
+            /// </summary>
             public readonly string? NameKey;
+            /// <summary>
+            /// Идентификатор сообщения.
+            /// </summary>
             public readonly int? IdKey;
+            /// <summary>
+            /// Обработчик сообщений.
+            /// </summary>
             public readonly ILotusMessageHandler Handler;
 
+            /// <summary>
+            /// Конструктор инициализирует объект класса указанными параметрами.
+            /// </summary>
+            /// <param name="isAdd">Флаг добавления или удаления подписки.</param>
+            /// <param name="nameKey">Имя сообщения.</param>
+            /// <param name="idKey">Идентификатор сообщения.</param>
+            /// <param name="handler">Обработчик сообщений.</param>
             public SubscriptionCommand(bool isAdd, string? nameKey, int? idKey, ILotusMessageHandler handler)
             {
                 IsAdd = isAdd;
@@ -548,6 +570,10 @@ namespace Lotus.Core
         #endregion
 
         #region Private helpers
+        /// <summary>
+        /// Взятие базового объекта аргументов сообщения.
+        /// </summary>
+        /// <returns>Базовый объект аргументов сообщения.</returns>
         private MessageArgs TakeBaseMessageArgs()
         {
             var message = _messageArgsPools.Take();
@@ -555,6 +581,11 @@ namespace Lotus.Core
             return message;
         }
 
+        /// <summary>
+        /// Взятие типизированного объекта аргументов сообщения.
+        /// </summary>
+        /// <typeparam name="TData">Тип полезных данных сообщения.</typeparam>
+        /// <returns>Типизированный объект аргументов сообщения.</returns>
         private MessageArgs<TData> TakeTypedMessageArgs<TData>()
         {
             var type = typeof(TData);
@@ -570,6 +601,10 @@ namespace Lotus.Core
             return item;
         }
 
+        /// <summary>
+        /// Обработка одного сообщения.
+        /// </summary>
+        /// <param name="message">Аргументы сообщения.</param>
         private void DispatchSingleMessage(MessageArgs message)
         {
             // 1. Обработчики по имени.
@@ -601,6 +636,12 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Вызов списка обработчиков сообщений.
+        /// </summary>
+        /// <param name="handlers">Список обработчиков сообщений.</param>
+        /// <param name="message">Аргументы сообщения.</param>
+        /// <returns>true, если сообщение было обработано; в противном случае false.</returns>
         private static bool InvokeHandlerList(ListArray<ILotusMessageHandler> handlers, MessageArgs message)
         {
             for (var i = 0; i < handlers.Count; i++)
@@ -624,6 +665,10 @@ namespace Lotus.Core
             return false;
         }
 
+        /// <summary>
+        /// Добавление глобального обработчика сообщений.
+        /// </summary>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void AddGlobalHandlerInternal(ILotusMessageHandler handler)
         {
             if (!_globalHandlers.Contains(handler))
@@ -631,12 +676,20 @@ namespace Lotus.Core
                 _globalHandlers.Add(in handler);
             }
         }
-
+        /// <summary>
+        /// Удаление глобального обработчика сообщений.
+        /// </summary>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void RemoveGlobalHandlerInternal(ILotusMessageHandler handler)
         {
             _globalHandlers.Remove(in handler);
         }
 
+        /// <summary>
+        /// Добавление обработчика сообщений по имени.
+        /// </summary>
+        /// <param name="name">Имя сообщения.</param>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void AddNamedHandlerInternal(string name, ILotusMessageHandler handler)
         {
             if (!_namedHandlers.TryGetValue(name, out var list))
@@ -651,6 +704,11 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Удаление обработчика сообщений по имени.
+        /// </summary>
+        /// <param name="name">Имя сообщения.</param>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void RemoveNamedHandlerInternal(string name, ILotusMessageHandler handler)
         {
             if (_namedHandlers.TryGetValue(name, out var list))
@@ -663,6 +721,11 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Добавление обработчика сообщений по идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор сообщения.</param>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void AddIdHandlerInternal(int id, ILotusMessageHandler handler)
         {
             if (!_idHandlers.TryGetValue(id, out var list))
@@ -677,6 +740,11 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Удаление обработчика сообщений по идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор сообщения.</param>
+        /// <param name="handler">Обработчик сообщений.</param>
         private void RemoveIdHandlerInternal(int id, ILotusMessageHandler handler)
         {
             if (_idHandlers.TryGetValue(id, out var list))
@@ -689,6 +757,9 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Применение ожидающих команд.
+        /// </summary>
         private void ApplyPendingCommands()
         {
             if (_pendingCommands.Count == 0)

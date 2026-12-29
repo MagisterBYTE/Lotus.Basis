@@ -58,6 +58,9 @@ namespace Lotus.Core
         /// <summary>
         /// Перезапуск данных центрального диспетчера в режиме редактора (при отключенной перезагрузке домена в Unity).
         /// </summary>
+#if UNITY_2017_1_OR_NEWER
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+#endif
         public static void OnResetEditor()
         {
             lock (_syncRoot)

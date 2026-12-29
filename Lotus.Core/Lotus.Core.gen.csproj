@@ -37,9 +37,9 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Unity.Collections.LowLevel.ILSupport.dll" />
+    <Reference Include="nunit.framework.dll" />
     <Reference Include="Newtonsoft.Json.dll" />
     <Reference Include="AiEditorToolsSdk.dll" />
     <Reference Include="Mono.Cecil.dll" />
-    <Reference Include="nunit.framework.dll" />
   </ItemGroup>
 </Project>

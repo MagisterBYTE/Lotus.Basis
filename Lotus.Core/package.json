@@ -4,6 +4,7 @@
     "displayName": "Lotus Core",
     "description": "Модуль, содержащий код, развивающий в целом платформу NET и реализующий дополнительную базовую функциональность на уровне среды NET",
     "unity": "2026.1",
+    "hideInEditor": false,
     "dependencies": {
         "com.unity.inputsystem": "1.14.0"
     },

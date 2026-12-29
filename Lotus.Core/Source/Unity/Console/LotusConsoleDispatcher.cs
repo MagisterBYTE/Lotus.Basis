@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Lotus.Core

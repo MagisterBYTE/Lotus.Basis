@@ -6,9 +6,7 @@ using System.Text.Json.Serialization;
 
 using System.Text.Json;
 
-#if !UNITY_2017_1_OR_NEWER
 using System.Numerics;
-#endif
 
 namespace Lotus.Core
 {
@@ -28,16 +26,14 @@ namespace Lotus.Core
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = 4)]
     [JsonConverter(typeof(ColorJsonConverter))]
-    public struct TColor : IComparable<TColor>, IEquatable<TColor>, IFormattable
-#if !UNITY_2017_1_OR_NEWER
-            , ISpanFormattable,
+    public struct TColor : IComparable<TColor>, IEquatable<TColor>, IFormattable,
+            ISpanFormattable,
             ISpanParsable<TColor>,
             IAdditionOperators<TColor, TColor, TColor>,
             ISubtractionOperators<TColor, TColor, TColor>,
             IMultiplyOperators<TColor, TColor, TColor>,
             IMultiplyOperators<TColor, float, TColor>,
             IMultiplyOperators<TColor, double, TColor>
-#endif
     {
         #region Static methods
         /// <summary>
@@ -922,7 +918,6 @@ namespace Lotus.Core
             throw new FormatException($"Неизвестный формат '{format}' для {nameof(TColor)}.");
         }
 
-#if !UNITY_2017_1_OR_NEWER
         /// <summary>
         /// Проверяет возможность преобразования в строку.
         /// </summary>
@@ -1013,7 +1008,6 @@ namespace Lotus.Core
         {
             return TryParse(str, out result);
         }
-#endif
         #endregion
 
         #region Operators

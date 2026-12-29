@@ -139,7 +139,7 @@ namespace Lotus.Core.Serialization
         public TObject? DeserializeFromSpan<TObject>(
             ReadOnlySpan<byte> source,
             out int bytesRead,
-            Func<TObject> factory,
+            Func<TObject>? factory,
             SerializationContext? context = null)
             where TObject : class, ILotusBinarySerializable
         {

@@ -702,19 +702,17 @@ namespace Lotus.Core
         {
             ArgumentNullException.ThrowIfNull(list);
 
-#if !UNITY_2017_1_OR_NEWER
             if (list is TItem[] array)
             {
-                Random.Shared.Shuffle(array);
+                ShuffleSpan(array);
                 return;
             }
 
             if (list is List<TItem> typedList)
             {
-                Random.Shared.Shuffle(CollectionsMarshal.AsSpan(typedList));
+                ShuffleSpan(CollectionsMarshal.AsSpan(typedList));
                 return;
             }
-#endif
 
             var n = list.Count;
             while (n > 1)
@@ -722,6 +720,26 @@ namespace Lotus.Core
                 n--;
                 list.Swap(n, GetRandomIndex(n + 1));
             }
+        }
+
+        /// <summary>
+        /// Перетасовка элементов среза списка.
+        /// </summary>
+        /// <typeparam name="TItem">Тип элемента списка.</typeparam>
+        /// <param name="span">Срез списка.</param>
+        private static void ShuffleSpan<TItem>(Span<TItem> span)
+        {
+#if UNITY_2017_1_OR_NEWER
+            var n = span.Length;
+            while (n > 1)
+            {
+                n--;
+                var k = GetRandomIndex(n + 1);
+                (span[n], span[k]) = (span[k], span[n]);
+            }
+#else
+            Random.Shared.Shuffle(span);
+#endif
         }
 
         /// <summary>

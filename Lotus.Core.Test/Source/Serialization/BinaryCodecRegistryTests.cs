@@ -124,7 +124,7 @@ namespace Lotus.Core.Serialization
             var buffer = new ArrayBufferWriter<byte>(64);
             serializer.SerializeToBuffer(buffer, packet);
 
-            var restored = serializer.DeserializeFromSpan<WaypointSyncPacket>(buffer.WrittenSpan, out var bytesRead);
+            var restored = serializer.DeserializeFromSpan<WaypointSyncPacket>(buffer.WrittenSpan, out var bytesRead, null);
 
             Assert.Equal(buffer.WrittenCount, bytesRead);
             Assert.NotNull(restored);

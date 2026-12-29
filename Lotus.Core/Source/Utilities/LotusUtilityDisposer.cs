@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-#if !UNITY_2017_1_OR_NEWER
 using System.Threading.Tasks;
-#endif
 
 namespace Lotus.Core
 {
@@ -131,7 +129,6 @@ namespace Lotus.Core
             resource = default;
         }
 
-#if !UNITY_2017_1_OR_NEWER
         /// <summary>
         /// Асинхронная утилизация экземпляра объекта.
         /// </summary>
@@ -167,7 +164,6 @@ namespace Lotus.Core
                 }
             }
         }
-#endif
     }
     /**@}*/
 }

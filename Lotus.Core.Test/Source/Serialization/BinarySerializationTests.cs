@@ -198,7 +198,7 @@ namespace Lotus.Core.Serialization
 
             var restoredPlayer1 = serializer.DeserializeFromSpan<NetworkPlayerPacket>(
                 bufferWriter.WrittenSpan,
-                out var bytesRead);
+                out var bytesRead, null);
 
             Assert.Equal(bufferWriter.WrittenCount, bytesRead);
             Assert.NotNull(restoredPlayer1);
@@ -232,7 +232,7 @@ namespace Lotus.Core.Serialization
             Assert.Equal(1, bufferWriter.WrittenCount);
             Assert.Equal((byte)BinaryReferenceTag.Null, bufferWriter.WrittenSpan[0]);
 
-            var restored = serializer.DeserializeFromSpan<NetworkFactionDto>(bufferWriter.WrittenSpan, out var bytesRead);
+            var restored = serializer.DeserializeFromSpan<NetworkFactionDto>(bufferWriter.WrittenSpan, out var bytesRead, null);
             Assert.Null(restored);
             Assert.Equal(1, bytesRead);
         }

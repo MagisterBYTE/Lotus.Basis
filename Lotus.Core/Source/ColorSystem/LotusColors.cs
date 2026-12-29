@@ -1,7 +1,4 @@
 using System;
-#if !UNITY_2017_1_OR_NEWER
-using System.Numerics;
-#endif
 using System.Runtime.InteropServices;
 
 namespace Lotus.Core

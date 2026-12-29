@@ -79,7 +79,6 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null)
         {
             ArgumentNullException.ThrowIfNull(serializer);
-
             ArgumentNullException.ThrowIfNull(instance);
 
             if (string.IsNullOrWhiteSpace(data))

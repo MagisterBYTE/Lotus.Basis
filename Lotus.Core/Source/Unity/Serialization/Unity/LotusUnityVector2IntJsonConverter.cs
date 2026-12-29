@@ -46,7 +46,7 @@ namespace Lotus.Core.Serialization
             if (reader.TokenType == JsonTokenType.String)
             {
                 Span<int> values = stackalloc int[2];
-                if (UnityJsonReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values) < 2)
+                if (JsonSerializerReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values) < 2)
                 {
                     throw new JsonException("Недостаточно компонентов для Vector2Int (ожидалось 2).");
                 }
@@ -69,8 +69,8 @@ namespace Lotus.Core.Serialization
                         throw new JsonException("Ожидалось имя свойства Vector2Int.");
                     }
 
-                    if (reader.ValueTextEquals("x"u8)) x = UnityJsonReaderWriterHelpers.ReadInt32Property(ref reader);
-                    else if (reader.ValueTextEquals("y"u8)) y = UnityJsonReaderWriterHelpers.ReadInt32Property(ref reader);
+                    if (reader.ValueTextEquals("x"u8)) x = JsonSerializerReaderWriterHelpers.ReadInt32Property(ref reader);
+                    else if (reader.ValueTextEquals("y"u8)) y = JsonSerializerReaderWriterHelpers.ReadInt32Property(ref reader);
                     else reader.Skip();
                 }
 
@@ -91,7 +91,7 @@ namespace Lotus.Core.Serialization
             if (_compactStrings)
             {
                 Span<int> values = stackalloc int[2] { value.x, value.y };
-                UnityJsonReaderWriterHelpers.WriteFormattedInt32s(writer, values);
+                JsonSerializerReaderWriterHelpers.WriteFormattedInt32s(writer, values);
             }
             else
             {

@@ -66,10 +66,7 @@ namespace Lotus.Core.Serialization
             string name = "BinarySerializer")
             : base(name)
         {
-            if (initialBufferCapacity <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(initialBufferCapacity));
-            }
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(initialBufferCapacity);
 
             _typeFactory = typeFactory;
             _initialBufferCapacity = initialBufferCapacity;
@@ -80,13 +77,14 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Сериализует объект, реализующий <see cref="ILotusBinarySerializable"/>, напрямую в <see cref="IBufferWriter{T}"/>.
         /// </summary>
-        public void SerializeToBuffer<T>(IBufferWriter<byte> writer, T? value, SerializationContext? context = null)
-            where T : class, ILotusBinarySerializable
+        /// <typeparam name="TValue">Тип значения.</typeparam>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="value">Значение для сериализации.</param>
+        /// <param name="context">Изолированный контекст одной операции сериализации.</param>
+        public void SerializeToBuffer<TValue>(IBufferWriter<byte> writer, TValue? value, SerializationContext? context = null)
+            where TValue : class, ILotusBinarySerializable
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
+            ArgumentNullException.ThrowIfNull(writer);
 
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();
@@ -115,15 +113,16 @@ namespace Lotus.Core.Serialization
         }
 
         /// <summary>
-        /// Сериализует любое значение или структуру <typeparamref name="T"/> (включая типы из внешних самодостаточных модулей)
+        /// Сериализует любое значение или структуру <typeparamref name="TValue"/> (включая типы из внешних самодостаточных модулей)
         /// через зарегистрированный в <see cref="XBinaryCodecRegistry"/> кодек без боксинга.
         /// </summary>
-        public void SerializeValueToBuffer<T>(IBufferWriter<byte> writer, in T value, SerializationContext? context = null)
+        /// <typeparam name="TValue">Тип значения.</typeparam>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="value">Значение для сериализации.</param>
+        /// <param name="context">Изолированный контекст одной операции сериализации.</param>
+        public void SerializeValueToBuffer<TValue>(IBufferWriter<byte> writer, in TValue value, SerializationContext? context = null)
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
+            ArgumentNullException.ThrowIfNull(writer);
 
             writer.WriteValue(in value, context);
         }
@@ -131,19 +130,25 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Десериализует объект, реализующий <see cref="ILotusBinarySerializable"/>, напрямую из <see cref="ReadOnlySpan{T}"/>.
         /// </summary>
-        public T? DeserializeFromSpan<T>(
+        /// <typeparam name="TObject">Тип объекта.</typeparam>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="bytesRead">Количество байтов, фактически прочитанных из <paramref name="source"/>.</param>
+        /// <param name="factory">Фабрика создания нового экземпляра, если объект отсутствует в контексте.</param>
+        /// <param name="context">Контекст десериализации с реестром объектов.</param>
+        /// <returns>Восстановленный или обновленный экземпляр объекта, либо null.</returns>
+        public TObject? DeserializeFromSpan<TObject>(
             ReadOnlySpan<byte> source,
             out int bytesRead,
-            Func<T>? factory = null,
+            Func<TObject> factory,
             SerializationContext? context = null)
-            where T : class, ILotusBinarySerializable
+            where TObject : class, ILotusBinarySerializable
         {
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();
 
             try
             {
-                var resolvedFactory = factory ?? (() => CreateInstance<T>());
+                var resolvedFactory = factory ?? (() => CreateInstance<TObject>());
                 var offset = 0;
                 var result = source.ReadObjectReference(ref offset, resolvedFactory, activeContext);
                 bytesRead = offset;
@@ -168,13 +173,18 @@ namespace Lotus.Core.Serialization
         /// Десериализует значение или структуру <typeparamref name="T"/> (включая типы из внешних самодостаточных модулей)
         /// через зарегистрированный в <see cref="XBinaryCodecRegistry"/> кодек без боксинга.
         /// </summary>
-        public T DeserializeValueFromSpan<T>(
+        /// <typeparam name="TValue">Тип значения.</typeparam>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="bytesRead">Количество байтов, фактически прочитанных из <paramref name="source"/>.</param>
+        /// <param name="context">Контекст десериализации с реестром объектов.</param>
+        /// <returns>Восстановленное значение.</returns>
+        public TValue DeserializeValueFromSpan<TValue>(
             ReadOnlySpan<byte> source,
             out int bytesRead,
             SerializationContext? context = null)
         {
             var offset = 0;
-            var result = source.ReadValue<T>(ref offset, context);
+            var result = source.ReadValue<TValue>(ref offset, context);
             bytesRead = offset;
             return result;
         }
@@ -182,17 +192,19 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Обновляет существующий экземпляр объекта напрямую из <see cref="ReadOnlySpan{T}"/>.
         /// </summary>
-        public void PopulateFromSpan<T>(
-            T target,
+        /// <typeparam name="TObject">Тип объекта.</typeparam>
+        /// <param name="target">Целевой объект.</param>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="bytesRead">Количество байтов, фактически прочитанных из <paramref name="source"/>.</param>
+        /// <param name="context">Контекст десериализации с реестром объектов.</param>
+        public void PopulateFromSpan<TObject>(
+            TObject target,
             ReadOnlySpan<byte> source,
             out int bytesRead,
             SerializationContext? context = null)
-            where T : class, ILotusBinarySerializable
+            where TObject : class, ILotusBinarySerializable
         {
-            if (target == null)
-            {
-                throw new ArgumentNullException(nameof(target));
-            }
+            ArgumentNullException.ThrowIfNull(target);
 
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();
@@ -231,10 +243,7 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override void Serialize(Stream stream, object? instance, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             var bufferWriter = new ArrayBufferWriter<byte>(_initialBufferCapacity);
             WriteUntypedToBuffer(bufferWriter, instance, context);
@@ -249,10 +258,7 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             var bufferWriter = new ArrayBufferWriter<byte>(_initialBufferCapacity);
             WriteUntypedToBuffer(bufferWriter, instance, context);
@@ -263,15 +269,8 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override object? Deserialize(Stream stream, Type targetType, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
-
-            if (targetType == null)
-            {
-                throw new ArgumentNullException(nameof(targetType));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
+            ArgumentNullException.ThrowIfNull(targetType);
 
             var rentedBuffer = ReadStreamToArrayPool(stream, out var length);
             try
@@ -299,10 +298,7 @@ namespace Lotus.Core.Serialization
             CancellationToken cancellationToken = default)
             where TResult : default
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             var (rentedBuffer, length) = await ReadStreamToArrayPoolAsync(stream, cancellationToken).ConfigureAwait(false);
             try
@@ -319,15 +315,8 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override void Populate(object instance, Stream stream, SerializationContext? context = null)
         {
-            if (instance == null)
-            {
-                throw new ArgumentNullException(nameof(instance));
-            }
-
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(instance);
+            ArgumentNullException.ThrowIfNull(stream);
 
             var rentedBuffer = ReadStreamToArrayPool(stream, out var length);
             try
@@ -347,15 +336,8 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (instance == null)
-            {
-                throw new ArgumentNullException(nameof(instance));
-            }
-
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(instance);
+            ArgumentNullException.ThrowIfNull(stream);
 
             var (rentedBuffer, length) = await ReadStreamToArrayPoolAsync(stream, cancellationToken).ConfigureAwait(false);
             try
@@ -370,6 +352,13 @@ namespace Lotus.Core.Serialization
         #endregion
 
         #region Private helpers
+        /// <summary>
+        /// Записывает любое значение или структуру <paramref name="value"/> (включая типы из внешних самодостаточных модулей)
+        /// через зарегистрированный в <see cref="XBinaryCodecRegistry"/> кодек без боксинга.
+        /// </summary>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="value">Значение для сериализации.</param>
+        /// <param name="context">Изолированный контекст одной операции сериализации.</param>
         private void WriteUntypedToBuffer(
             IBufferWriter<byte> writer,
             object? value,
@@ -414,6 +403,14 @@ namespace Lotus.Core.Serialization
                 $"Тип {runtimeType.FullName} не реализует {nameof(ILotusBinarySerializable)} и не имеет зарегистрированного кодека в {nameof(XBinaryCodecRegistry)}.");
         }
 
+        /// <summary>
+        /// Десериализует любое значение или структуру <paramref name="returnType"/> (включая типы из внешних самодостаточных модулей)
+        /// через зарегистрированный в <see cref="XBinaryCodecRegistry"/> кодек без боксинга.
+        /// </summary>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="returnType">Тип значения.</param>
+        /// <param name="existingTarget">Существующий экземпляр объекта, если он уже был десериализован.</param>
+        /// <param name="context">Контекст десериализации с реестром объектов.</param>
         private object? ReadUntypedFromSpan(
             ReadOnlySpan<byte> source,
             Type returnType,
@@ -472,11 +469,21 @@ namespace Lotus.Core.Serialization
                 $"Тип {returnType.FullName} не реализует {nameof(ILotusBinarySerializable)} и не имеет зарегистрированного кодека в {nameof(XBinaryCodecRegistry)}.");
         }
 
+        /// <summary>
+        /// Создает экземпляр типа <typeparamref name="T"/> с помощью фабрики или <see cref="Activator.CreateInstance(Type)"/>.
+        /// </summary>
+        /// <typeparam name="T">Тип экземпляра.</typeparam>
+        /// <returns>Созданный экземпляр.</returns>
         private T CreateInstance<T>() where T : class
         {
             return (T)CreateInstance(typeof(T));
         }
 
+        /// <summary>
+        /// Создает экземпляр типа <paramref name="type"/> с помощью фабрики или <see cref="Activator.CreateInstance(Type)"/>.
+        /// </summary>
+        /// <param name="type">Тип экземпляра.</param>
+        /// <returns>Созданный экземпляр.</returns>
         private object CreateInstance(Type type)
         {
             if (_typeFactory != null)
@@ -493,6 +500,12 @@ namespace Lotus.Core.Serialization
             return instance;
         }
 
+        /// <summary>
+        /// Читает поток в массив байтов с использованием пула памяти.
+        /// </summary>
+        /// <param name="stream">Поток для чтения.</param>
+        /// <param name="totalBytesRead">Количество байтов, фактически прочитанных из <paramref name="stream"/>.</param>
+        /// <returns>Массив байтов.</returns>
         private static byte[] ReadStreamToArrayPool(Stream stream, out int totalBytesRead)
         {
             var initialCapacity = stream.CanSeek ? (int)Math.Max(256, stream.Length - stream.Position) : 4096;
@@ -529,6 +542,12 @@ namespace Lotus.Core.Serialization
             }
         }
 
+        /// <summary>
+        /// Читает поток в массив байтов с использованием пула памяти.
+        /// </summary>
+        /// <param name="stream">Поток для чтения.</param>
+        /// <param name="cancellationToken">Токен отмены.</param>
+        /// <returns>Массив байтов и количество байтов, фактически прочитанных из <paramref name="stream"/>.</returns>
         private static async Task<(byte[] Buffer, int Length)> ReadStreamToArrayPoolAsync(
             Stream stream,
             CancellationToken cancellationToken)

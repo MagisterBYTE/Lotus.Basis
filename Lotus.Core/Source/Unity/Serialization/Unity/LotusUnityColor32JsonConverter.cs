@@ -46,7 +46,7 @@ namespace Lotus.Core.Serialization
             if (reader.TokenType == JsonTokenType.String)
             {
                 Span<int> values = stackalloc int[4];
-                var count = UnityJsonReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values);
+                var count = JsonSerializerReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values);
                 if (count < 3)
                 {
                     throw new JsonException("Недостаточно компонентов для Color32 (ожидалось 3 или 4).");
@@ -74,10 +74,10 @@ namespace Lotus.Core.Serialization
                         throw new JsonException("Ожидалось имя свойства Color32.");
                     }
 
-                    if (reader.ValueTextEquals("r"u8)) r = UnityJsonReaderWriterHelpers.ReadByteProperty(ref reader);
-                    else if (reader.ValueTextEquals("g"u8)) g = UnityJsonReaderWriterHelpers.ReadByteProperty(ref reader);
-                    else if (reader.ValueTextEquals("b"u8)) b = UnityJsonReaderWriterHelpers.ReadByteProperty(ref reader);
-                    else if (reader.ValueTextEquals("a"u8)) a = UnityJsonReaderWriterHelpers.ReadByteProperty(ref reader);
+                    if (reader.ValueTextEquals("r"u8)) r = JsonSerializerReaderWriterHelpers.ReadByteProperty(ref reader);
+                    else if (reader.ValueTextEquals("g"u8)) g = JsonSerializerReaderWriterHelpers.ReadByteProperty(ref reader);
+                    else if (reader.ValueTextEquals("b"u8)) b = JsonSerializerReaderWriterHelpers.ReadByteProperty(ref reader);
+                    else if (reader.ValueTextEquals("a"u8)) a = JsonSerializerReaderWriterHelpers.ReadByteProperty(ref reader);
                     else reader.Skip();
                 }
 
@@ -98,7 +98,7 @@ namespace Lotus.Core.Serialization
             if (_compactStrings)
             {
                 Span<int> values = stackalloc int[4] { value.r, value.g, value.b, value.a };
-                UnityJsonReaderWriterHelpers.WriteFormattedInt32s(writer, values);
+                JsonSerializerReaderWriterHelpers.WriteFormattedInt32s(writer, values);
             }
             else
             {

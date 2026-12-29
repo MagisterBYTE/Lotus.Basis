@@ -19,16 +19,17 @@ namespace Lotus.Core.Serialization
         /// Записывает объект в бинарный буфер с учетом графа ссылок:
         /// если объект уже был записан в текущем <paramref name="context"/>, пишется только 9-байтовая ссылка (тег + ID).
         /// </summary>
-        public static void WriteObjectReference<T>(
+        /// <typeparam name="TObject">Тип объекта.</typeparam>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="instance">Объект для записи.</param>
+        /// <param name="context">Необязательный контекст сериализации.</param>
+        public static void WriteObjectReference<TObject>(
             this IBufferWriter<byte> writer,
-            T? instance,
+            TObject? instance,
             SerializationContext? context = null)
-            where T : class, ILotusBinarySerializable
+            where TObject : class, ILotusBinarySerializable
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
+            ArgumentNullException.ThrowIfNull(writer);
 
             if (instance == null)
             {
@@ -65,23 +66,20 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Читает объект из бинарного буфера с восстановлением ссылок и обновлением существующих экземпляров из <paramref name="context"/>.
         /// </summary>
-        /// <typeparam name="T">Тип объекта.</typeparam>
+        /// <typeparam name="TObject">Тип объекта.</typeparam>
         /// <param name="source">Входной срез байтов.</param>
         /// <param name="offset">Текущее смещение в буфере (увеличивается на число прочитанных байт).</param>
         /// <param name="factory">Фабрика создания нового экземпляра, если объект отсутствует в контексте.</param>
         /// <param name="context">Контекст десериализации с реестром объектов.</param>
         /// <returns>Восстановленный или обновленный экземпляр объекта, либо null.</returns>
-        public static T? ReadObjectReference<T>(
+        public static TObject? ReadObjectReference<TObject>(
             this ReadOnlySpan<byte> source,
             ref int offset,
-            Func<T> factory,
+            Func<TObject> factory,
             SerializationContext? context = null)
-            where T : class, ILotusBinarySerializable
+            where TObject : class, ILotusBinarySerializable
         {
-            if (factory == null)
-            {
-                throw new ArgumentNullException(nameof(factory));
-            }
+            ArgumentNullException.ThrowIfNull(factory);
 
             var tag = (BinaryReferenceTag)source.ReadByte(ref offset);
 
@@ -105,10 +103,10 @@ namespace Lotus.Core.Serialization
                             $"Не удалось разрешить бинарную ссылку: объект с ID={refId} не найден в SerializationContext.");
                     }
 
-                    if (existingObj is not T typedExisting)
+                    if (existingObj is not TObject typedExisting)
                     {
                         throw new InvalidCastException(
-                            $"Объект с ID={refId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(T).Name}.");
+                            $"Объект с ID={refId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(TObject).Name}.");
                     }
 
                     return typedExisting;
@@ -117,14 +115,14 @@ namespace Lotus.Core.Serialization
                 case BinaryReferenceTag.InlineObject:
                 {
                     var objId = source.ReadInt64(ref offset);
-                    T? instance = null;
+                    TObject? instance = null;
 
                     if (objId != 0 && context != null && context.TryGetObject(objId, out var existingObj))
                     {
-                        if (existingObj is not T typedExisting)
+                        if (existingObj is not TObject typedExisting)
                         {
                             throw new InvalidCastException(
-                                $"Объект с ID={objId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(T).Name}.");
+                                $"Объект с ID={objId} имеет тип {existingObj!.GetType().Name}, ожидался {typeof(TObject).Name}.");
                         }
 
                         instance = typedExisting;

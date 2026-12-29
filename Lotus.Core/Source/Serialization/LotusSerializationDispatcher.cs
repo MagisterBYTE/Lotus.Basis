@@ -53,10 +53,7 @@ namespace Lotus.Core.Serialization
         /// <param name="serializer">Экземпляр сериализатора.</param>
         public static void Register(ILotusSerializer serializer)
         {
-            if (serializer == null)
-            {
-                throw new ArgumentNullException(nameof(serializer));
-            }
+            ArgumentNullException.ThrowIfNull(serializer);
 
             _serializers[serializer.Format] = serializer;
         }

@@ -46,7 +46,7 @@ namespace Lotus.Core.Serialization
             if (reader.TokenType == JsonTokenType.String)
             {
                 Span<int> values = stackalloc int[6];
-                if (UnityJsonReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values) < 6)
+                if (JsonSerializerReaderWriterHelpers.ParseInt32s(reader.GetString().AsSpan(), values) < 6)
                 {
                     throw new JsonException("Недостаточно компонентов для BoundsInt (ожидалось 6).");
                 }
@@ -109,7 +109,7 @@ namespace Lotus.Core.Serialization
                     value.position.x, value.position.y, value.position.z,
                     value.size.x, value.size.y, value.size.z
                 };
-                UnityJsonReaderWriterHelpers.WriteFormattedInt32s(writer, values);
+                JsonSerializerReaderWriterHelpers.WriteFormattedInt32s(writer, values);
             }
             else
             {

@@ -37,29 +37,75 @@ namespace Lotus.Core.Serialization
     /// </summary>
     internal interface ILotusUntypedBinaryCodec
     {
+        /// <summary>
+        /// Записывает значение <paramref name="value"/> в буфер <paramref name="writer"/>.
+        /// </summary>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="value">Сериализуемое значение.</param>
+        /// <param name="context">Необязательный контекст сериализации.</param>
         void WriteUntyped(IBufferWriter<byte> writer, object value, SerializationContext? context);
+
+        /// <summary>
+        /// Читает значение из буфера <paramref name="source"/>, сдвигая <paramref name="offset"/> на количество прочитанных байт.
+        /// </summary>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="offset">Текущая позиция чтения в буфере.</param>
+        /// <param name="context">Необязательный контекст десериализации.</param>
+        /// <returns>Десериализованное значение.</returns>
         object? ReadUntyped(ReadOnlySpan<byte> source, ref int offset, SerializationContext? context);
     }
 
+    /// <summary>
+    /// Адаптер для типизированного кодека для полиморфного вызова по <see cref="Type"/>.
+    /// </summary>
+    /// <typeparam name="T">Тип значения.</typeparam>
     internal sealed class BinaryCodecAdapter<T> : ILotusUntypedBinaryCodec
     {
+        #region Fields
+        /// <summary>
+        /// Типизированный кодек.
+        /// </summary>
         private readonly ILotusBinaryCodec<T> _codec;
 
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор адаптера.
+        /// </summary>
+        /// <param name="codec">Типизированный кодек.</param>
         public BinaryCodecAdapter(ILotusBinaryCodec<T> codec)
         {
             _codec = codec;
         }
 
+        #endregion
+
+        #region Methods
+        /// <summary>
+        /// Записывает значение <paramref name="value"/> в буфер <paramref name="writer"/>.
+        /// </summary>
+        /// <param name="writer">Приемник байтов.</param>
+        /// <param name="value">Сериализуемое значение.</param>
+        /// <param name="context">Необязательный контекст сериализации.</param>
         public void WriteUntyped(IBufferWriter<byte> writer, object value, SerializationContext? context)
         {
             var typed = (T)value;
             _codec.Write(writer, in typed, context);
         }
 
+        /// <summary>
+        /// Читает значение из буфера <paramref name="source"/>, сдвигая <paramref name="offset"/> на количество прочитанных байт.
+        /// </summary>
+        /// <param name="source">Входной срез байтов.</param>
+        /// <param name="offset">Текущая позиция чтения в буфере.</param>
+        /// <param name="context">Необязательный контекст десериализации.</param>
+        /// <returns>Десериализованное значение.</returns>
         public object? ReadUntyped(ReadOnlySpan<byte> source, ref int offset, SerializationContext? context)
         {
             return _codec.Read(source, ref offset, context);
         }
+        #endregion
     }
     /**@}*/
 }

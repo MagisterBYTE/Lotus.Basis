@@ -14,6 +14,10 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Записывает значение типа <typeparamref name="T"/> с помощью зарегистрированного <see cref="ILotusBinaryCodec{T}"/> (без боксинга).
         /// </summary>
+        /// <typeparam name="T">Тип значения.</typeparam>
+        /// <param name="writer">Писатель.</param>
+        /// <param name="value">Значение.</param>
+        /// <param name="context">Контекст сериализации.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteValue<T>(
             this IBufferWriter<byte> writer,
@@ -27,6 +31,10 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Читает значение типа <typeparamref name="T"/> с помощью зарегистрированного <see cref="ILotusBinaryCodec{T}"/> (без боксинга).
         /// </summary>
+        /// <typeparam name="T">Тип значения.</typeparam>
+        /// <param name="source">Источник.</param>
+        /// <param name="offset">Смещение.</param>
+        /// <param name="context">Контекст сериализации.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T ReadValue<T>(
             this ReadOnlySpan<byte> source,

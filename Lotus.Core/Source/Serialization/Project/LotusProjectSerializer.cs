@@ -26,33 +26,6 @@ namespace Lotus.Core.Serialization
     }
 
     /// <summary>
-    /// Контейнер-обертка файла проекта, содержащий метаданные и полезную нагрузку.
-    /// </summary>
-    /// <typeparam name="TData">Тип данных проекта (доменная модель или корневой DTO).</typeparam>
-    public sealed class ProjectEnvelope<TData>
-    {
-        /// <summary>
-        /// Версия схемы данных проекта, с которой был записан файл.
-        /// </summary>
-        public int FormatVersion { get; set; } = 1;
-
-        /// <summary>
-        /// Метка времени сохранения в формате UTC.
-        /// </summary>
-        public DateTime SavedAtUtc { get; set; } = DateTime.UtcNow;
-
-        /// <summary>
-        /// Необязательное имя или описание проекта в заголовке файла.
-        /// </summary>
-        public string? ProjectName { get; set; }
-
-        /// <summary>
-        /// Основные данные проекта (модель или DTO).
-        /// </summary>
-        public TData? Data { get; set; }
-    }
-
-    /// <summary>
     /// Специализированный сервис сохранения, загрузки и обновления проектов (смет, документов, игровых миров).
     /// </summary>
     /// <remarks>
@@ -123,10 +96,7 @@ namespace Lotus.Core.Serialization
                 throw new ArgumentException("Путь к файлу проекта не может быть пустым.", nameof(filePath));
             }
 
-            if (data == null)
-            {
-                throw new ArgumentNullException(nameof(data));
-            }
+            ArgumentNullException.ThrowIfNull(data);
 
             var directory = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
@@ -185,10 +155,7 @@ namespace Lotus.Core.Serialization
                 throw new ArgumentException("Путь к файлу проекта не может быть пустым.", nameof(filePath));
             }
 
-            if (data == null)
-            {
-                throw new ArgumentNullException(nameof(data));
-            }
+            ArgumentNullException.ThrowIfNull(data);
 
             var directory = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
@@ -240,15 +207,8 @@ namespace Lotus.Core.Serialization
         /// <param name="context">Необязательный контекст сериализации (если не передан, создается автоматически).</param>
         public void SaveToStream(Stream stream, TData data, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
-
-            if (data == null)
-            {
-                throw new ArgumentNullException(nameof(data));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
+            ArgumentNullException.ThrowIfNull(data);
 
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();
@@ -322,10 +282,7 @@ namespace Lotus.Core.Serialization
         /// <returns>Загруженный объект проекта.</returns>
         public TData LoadFromStream(Stream stream, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();
@@ -356,10 +313,7 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             var ownsContext = context == null;
             var activeContext = context ?? new SerializationContext();

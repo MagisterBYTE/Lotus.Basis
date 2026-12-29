@@ -66,10 +66,7 @@ namespace Lotus.Core.Serialization
         /// <param name="serializableObject">Объект, поддерживающий идентификацию при сериализации.</param>
         public void Register(ILotusSerializableObject serializableObject)
         {
-            if (serializableObject == null)
-            {
-                throw new ArgumentNullException(nameof(serializableObject));
-            }
+            ArgumentNullException.ThrowIfNull(serializableObject);
 
             if (serializableObject.SerializationId == 0 && AutoAssignIds)
             {
@@ -94,10 +91,7 @@ namespace Lotus.Core.Serialization
         /// <param name="objects">Перечисление объектов для регистрации.</param>
         public void RegisterRange(IEnumerable<ILotusSerializableObject> objects)
         {
-            if (objects == null)
-            {
-                throw new ArgumentNullException(nameof(objects));
-            }
+            ArgumentNullException.ThrowIfNull(objects);
 
             foreach (var item in objects)
             {

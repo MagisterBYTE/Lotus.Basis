@@ -46,7 +46,7 @@ namespace Lotus.Core.Serialization
             if (reader.TokenType == JsonTokenType.String)
             {
                 Span<float> values = stackalloc float[4];
-                var count = UnityJsonReaderWriterHelpers.ParseSingles(reader.GetString().AsSpan(), values);
+                var count = JsonSerializerReaderWriterHelpers.ParseSingles(reader.GetString().AsSpan(), values);
                 if (count < 3)
                 {
                     throw new JsonException("Недостаточно компонентов для Color (ожидалось 3 или 4).");
@@ -70,10 +70,10 @@ namespace Lotus.Core.Serialization
                         throw new JsonException("Ожидалось имя свойства Color.");
                     }
 
-                    if (reader.ValueTextEquals("r"u8)) r = UnityJsonReaderWriterHelpers.ReadSingleProperty(ref reader);
-                    else if (reader.ValueTextEquals("g"u8)) g = UnityJsonReaderWriterHelpers.ReadSingleProperty(ref reader);
-                    else if (reader.ValueTextEquals("b"u8)) b = UnityJsonReaderWriterHelpers.ReadSingleProperty(ref reader);
-                    else if (reader.ValueTextEquals("a"u8)) a = UnityJsonReaderWriterHelpers.ReadSingleProperty(ref reader);
+                    if (reader.ValueTextEquals("r"u8)) r = JsonSerializerReaderWriterHelpers.ReadSingleProperty(ref reader);
+                    else if (reader.ValueTextEquals("g"u8)) g = JsonSerializerReaderWriterHelpers.ReadSingleProperty(ref reader);
+                    else if (reader.ValueTextEquals("b"u8)) b = JsonSerializerReaderWriterHelpers.ReadSingleProperty(ref reader);
+                    else if (reader.ValueTextEquals("a"u8)) a = JsonSerializerReaderWriterHelpers.ReadSingleProperty(ref reader);
                     else reader.Skip();
                 }
 
@@ -94,7 +94,7 @@ namespace Lotus.Core.Serialization
             if (_compactStrings)
             {
                 Span<float> values = stackalloc float[4] { value.r, value.g, value.b, value.a };
-                UnityJsonReaderWriterHelpers.WriteFormattedSingles(writer, values);
+                JsonSerializerReaderWriterHelpers.WriteFormattedSingles(writer, values);
             }
             else
             {

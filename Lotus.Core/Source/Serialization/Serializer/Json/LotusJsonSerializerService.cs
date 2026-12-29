@@ -21,6 +21,43 @@ namespace Lotus.Core.Serialization
     /// </remarks>
     public class JsonSerializerService : BaseSerializer
     {
+        #region Inner Types
+        /// <summary>
+        /// Состояние текущего вызова <see cref="Populate"/> для повторного использования корневого экземпляра.
+        /// </summary>
+        private sealed class PopulateRootState
+        {
+            #region Constructors
+            /// <summary>
+            /// Конструктор состояния.
+            /// </summary>
+            /// <param name="target">Целевой экземпляр.</param>
+            public PopulateRootState(object target)
+            {
+                Target = target;
+                TargetType = target.GetType();
+            }
+            #endregion
+
+            #region Properties
+            /// <summary>
+            /// Целевой экземпляр.
+            /// </summary>
+            public object Target { get; }
+
+            /// <summary>
+            /// Тип целевого экземпляра.
+            /// </summary>
+            public Type TargetType { get; }
+
+            /// <summary>
+            /// Флаг, указывающий, что целевой экземпляр уже был использован.
+            /// </summary>
+            public bool Consumed { get; set; }
+            #endregion
+        }
+        #endregion
+
         #region Fields
         private static readonly AsyncLocal<PopulateRootState?> _populateRoot = new();
         private readonly JsonSerializerOptions _baseOptions;
@@ -73,10 +110,7 @@ namespace Lotus.Core.Serialization
             bool preserveReferences = true)
             : base(name)
         {
-            if (options is null)
-            {
-                throw new ArgumentNullException(nameof(options));
-            }
+            ArgumentNullException.ThrowIfNull(options);
 
             _preserveReferencesByDefault = preserveReferences;
             _baseOptions = new JsonSerializerOptions(options);
@@ -95,10 +129,7 @@ namespace Lotus.Core.Serialization
         /// <param name="converter">Конвертер типов.</param>
         public void AddConverter(JsonConverter converter)
         {
-            if (converter == null)
-            {
-                throw new ArgumentNullException(nameof(converter));
-            }
+            ArgumentNullException.ThrowIfNull(converter);
 
             _baseOptions.Converters.Add(converter);
             _populateBaseOptions.Converters.Add(converter);
@@ -215,10 +246,7 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override void Serialize(Stream stream, object? instance, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             if (instance is ILotusSerializableObject serializable && context != null)
             {
@@ -241,10 +269,7 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             if (instance is ILotusSerializableObject serializable && context != null)
             {
@@ -265,15 +290,8 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override object? Deserialize(Stream stream, Type targetType, SerializationContext? context = null)
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
-
-            if (targetType == null)
-            {
-                throw new ArgumentNullException(nameof(targetType));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
+            ArgumentNullException.ThrowIfNull(targetType);
 
             context?.NotifyBeforeLoad(null);
 
@@ -293,10 +311,7 @@ namespace Lotus.Core.Serialization
         public override TResult? Deserialize<TResult>(Stream stream, SerializationContext? context = null)
             where TResult : default
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             context?.NotifyBeforeLoad(null);
 
@@ -319,10 +334,7 @@ namespace Lotus.Core.Serialization
             CancellationToken cancellationToken = default)
             where TResult : default
         {
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(stream);
 
             context?.NotifyBeforeLoad(null);
 
@@ -343,15 +355,8 @@ namespace Lotus.Core.Serialization
         /// <inheritdoc />
         public override void Populate(object instance, Stream stream, SerializationContext? context = null)
         {
-            if (instance == null)
-            {
-                throw new ArgumentNullException(nameof(instance));
-            }
-
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(instance);
+            ArgumentNullException.ThrowIfNull(stream);
 
             if (instance is ILotusSerializableObject serializable && context != null)
             {
@@ -373,15 +378,8 @@ namespace Lotus.Core.Serialization
             SerializationContext? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (instance == null)
-            {
-                throw new ArgumentNullException(nameof(instance));
-            }
-
-            if (stream == null)
-            {
-                throw new ArgumentNullException(nameof(stream));
-            }
+            ArgumentNullException.ThrowIfNull(instance);
+            ArgumentNullException.ThrowIfNull(stream);
 
             if (instance is ILotusSerializableObject serializable && context != null)
             {
@@ -403,6 +401,9 @@ namespace Lotus.Core.Serialization
         /// <summary>
         /// Заполняет свойства и поля существующего корневого экземпляра без создания нового объекта.
         /// </summary>
+        /// <param name="targetInstance">Целевой экземпляр.</param>
+        /// <param name="stream">Поток для чтения.</param>
+        /// <param name="options">Опции сериализации.</param>
         private static void PopulateInternal(object targetInstance, Stream stream, JsonSerializerOptions options)
         {
             var previousState = _populateRoot.Value;
@@ -416,24 +417,6 @@ namespace Lotus.Core.Serialization
             {
                 _populateRoot.Value = previousState;
             }
-        }
-
-        /// <summary>
-        /// Состояние текущего вызова <see cref="Populate"/> для повторного использования корневого экземпляра.
-        /// </summary>
-        private sealed class PopulateRootState
-        {
-            public PopulateRootState(object target)
-            {
-                Target = target;
-                TargetType = target.GetType();
-            }
-
-            public object Target { get; }
-
-            public Type TargetType { get; }
-
-            public bool Consumed { get; set; }
         }
         #endregion
     }

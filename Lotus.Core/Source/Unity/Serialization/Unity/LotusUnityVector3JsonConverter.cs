@@ -57,7 +57,7 @@ namespace Lotus.Core.Serialization
             if (_compactStrings)
             {
                 Span<float> values = stackalloc float[3] { value.x, value.y, value.z };
-                UnityJsonReaderWriterHelpers.WriteFormattedSingles(writer, values);
+                JsonSerializerReaderWriterHelpers.WriteFormattedSingles(writer, values);
             }
             else
             {

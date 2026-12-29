@@ -32,7 +32,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.position;
+            var pos = @this.position;
             pos.x = x;
             @this.position = pos;
         }
@@ -52,7 +52,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.position;
+            var pos = @this.position;
             pos.y = y;
             @this.position = pos;
         }
@@ -72,7 +72,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.position;
+            var pos = @this.position;
             pos.z = z;
             @this.position = pos;
         }
@@ -92,7 +92,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.eulerAngles;
+            var pos = @this.eulerAngles;
             pos.x = x;
             @this.eulerAngles = pos;
         }
@@ -112,7 +112,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.eulerAngles;
+            var pos = @this.eulerAngles;
             pos.y = y;
             @this.eulerAngles = pos;
         }
@@ -132,7 +132,7 @@ namespace Lotus.Core
                 return;
             }
 #endif
-            Vector3 pos = @this.eulerAngles;
+            var pos = @this.eulerAngles;
             pos.z = z;
             @this.eulerAngles = pos;
         }
@@ -147,45 +147,11 @@ namespace Lotus.Core
         public static int AbsoluteDepth(this Transform @this)
         {
             var depth = 0;
-            Transform currentTransform;
-            if(@this.parent != null)
+            var currentTransform = @this.parent;
+            while (currentTransform != null)
             {
-                depth = 1;
-                currentTransform = @this.parent;
-                if(currentTransform.parent != null)
-                {
-                    depth = 2;
-                    currentTransform = @this.parent;
-                    if (currentTransform.parent != null)
-                    {
-                        depth = 3;
-                        currentTransform = @this.parent;
-                        if (currentTransform.parent != null)
-                        {
-                            depth = 4;
-                            currentTransform = @this.parent;
-                            if (currentTransform.parent != null)
-                            {
-                                depth = 5;
-                                currentTransform = @this.parent;
-                                if (currentTransform.parent != null)
-                                {
-                                    depth = 6;
-                                    currentTransform = @this.parent;
-                                    if (currentTransform.parent != null)
-                                    {
-                                        depth = 7;
-                                        currentTransform = @this.parent;
-                                        if (currentTransform.parent != null)
-                                        {
-                                            depth = 8;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                depth++;
+                currentTransform = currentTransform.parent;
             }
 
             return depth;
@@ -263,10 +229,10 @@ namespace Lotus.Core
         {
             if (@this.parent != null)
             {
-                TComponent сomponent = @this.parent.GetComponent<TComponent>();
-                if (сomponent != null)
+                var component = @this.parent.GetComponent<TComponent>();
+                if (component != null)
                 {
-                    return (сomponent);
+                    return (component);
                 }
                 else
                 {
@@ -583,7 +549,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -609,7 +575,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -636,7 +602,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -662,7 +628,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -689,7 +655,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -715,7 +681,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -742,7 +708,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -768,7 +734,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -795,7 +761,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -821,7 +787,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -848,7 +814,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -874,7 +840,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -901,7 +867,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -927,7 +893,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -954,7 +920,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -980,7 +946,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1007,7 +973,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1033,7 +999,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1060,7 +1026,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1086,7 +1052,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1113,7 +1079,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1139,7 +1105,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1166,7 +1132,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1192,7 +1158,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1219,7 +1185,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1245,7 +1211,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1272,7 +1238,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1298,7 +1264,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1325,7 +1291,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1351,7 +1317,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1378,7 +1344,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1404,7 +1370,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1431,7 +1397,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1457,7 +1423,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1484,7 +1450,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1510,7 +1476,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1537,7 +1503,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1563,7 +1529,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1590,7 +1556,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1616,7 +1582,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1643,7 +1609,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1669,7 +1635,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1696,7 +1662,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -1722,7 +1688,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Vector3 startPosition = @this.position;
+            var startPosition = @this.position;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2039,7 +2005,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2065,7 +2031,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2091,7 +2057,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2117,7 +2083,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2143,7 +2109,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2169,7 +2135,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2196,7 +2162,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2222,7 +2188,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2249,7 +2215,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2275,7 +2241,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2302,7 +2268,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2328,7 +2294,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2355,7 +2321,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2381,7 +2347,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2408,7 +2374,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2434,7 +2400,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2461,7 +2427,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2487,7 +2453,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2514,7 +2480,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2540,7 +2506,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2567,7 +2533,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2593,7 +2559,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2620,7 +2586,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2646,7 +2612,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2673,7 +2639,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2699,7 +2665,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2726,7 +2692,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2752,7 +2718,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2779,7 +2745,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2805,7 +2771,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2832,7 +2798,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2858,7 +2824,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2885,7 +2851,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2911,7 +2877,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2938,7 +2904,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2964,7 +2930,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -2991,7 +2957,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3017,7 +2983,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3044,7 +3010,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3070,7 +3036,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3097,7 +3063,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3123,7 +3089,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3150,7 +3116,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3176,7 +3142,7 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            Quaternion startRotation = @this.rotation;
+            var startRotation = @this.rotation;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
@@ -3493,16 +3459,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.Linear(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.Linear(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3519,16 +3486,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.Linear(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.Linear(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3546,16 +3514,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3572,16 +3541,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3599,16 +3569,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3625,16 +3596,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3652,16 +3624,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3678,16 +3651,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.QuadInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.QuadInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3705,16 +3679,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3731,16 +3706,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3758,16 +3734,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3784,16 +3761,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3811,16 +3789,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3837,16 +3816,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.CubeInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.CubeInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3864,16 +3844,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3890,16 +3871,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3917,16 +3899,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3943,16 +3926,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -3970,16 +3954,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -3996,16 +3981,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BackInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BackInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4023,16 +4009,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4049,16 +4036,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4076,16 +4064,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4102,16 +4091,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4129,16 +4119,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4155,16 +4146,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ExpoInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ExpoInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4182,16 +4174,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4208,16 +4201,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4235,16 +4229,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4261,16 +4256,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4288,16 +4284,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4314,16 +4311,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.SineInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.SineInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4341,16 +4339,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4367,16 +4366,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4394,16 +4394,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4420,16 +4421,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4447,16 +4449,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4473,16 +4476,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.ElasticInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.ElasticInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4500,16 +4504,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4526,16 +4531,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceIn(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceIn(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4553,16 +4559,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4579,16 +4586,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4606,16 +4614,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
         }
 
         
@@ -4632,16 +4641,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.x;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.x;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(XEasing.BounceInOut(startAngle, targetAngle, time), @this.eulerAngles.y, @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(XEasing.BounceInOut(startAngle, targetAngle, time), startAngles.y, startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(targetAngle, @this.eulerAngles.y, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(targetAngle, startAngles.y, startAngles.z);
 
             onCompleted();
         }
@@ -4949,16 +4959,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.Linear(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.Linear(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -4975,16 +4986,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.Linear(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.Linear(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5002,16 +5014,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5028,16 +5041,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5055,16 +5069,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5081,16 +5096,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5108,16 +5124,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5134,16 +5151,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.QuadInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.QuadInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5161,16 +5179,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5187,16 +5206,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5214,16 +5234,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5240,16 +5261,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5267,16 +5289,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5293,16 +5316,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.CubeInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.CubeInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5320,16 +5344,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5346,16 +5371,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5373,16 +5399,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5399,16 +5426,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5426,16 +5454,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5452,16 +5481,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BackInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BackInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5479,16 +5509,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5505,16 +5536,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5532,16 +5564,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5558,16 +5591,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5585,16 +5619,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5611,16 +5646,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ExpoInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ExpoInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5638,16 +5674,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5664,16 +5701,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5691,16 +5729,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5717,16 +5756,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5744,16 +5784,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5770,16 +5811,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.SineInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.SineInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5797,16 +5839,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5823,16 +5866,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5850,16 +5894,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5876,16 +5921,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5903,16 +5949,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5929,16 +5976,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.ElasticInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.ElasticInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -5956,16 +6004,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -5982,16 +6031,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceIn(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceIn(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -6009,16 +6059,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -6035,16 +6086,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -6062,16 +6114,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
         }
 
         
@@ -6088,16 +6141,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.y;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.y;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, XEasing.BounceInOut(startAngle, targetAngle, time), @this.eulerAngles.z);
+                @this.eulerAngles = new Vector3(startAngles.x, XEasing.BounceInOut(startAngle, targetAngle, time), startAngles.z);
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, targetAngle, @this.eulerAngles.z);
+            @this.eulerAngles = new Vector3(startAngles.x, targetAngle, startAngles.z);
 
             onCompleted();
         }
@@ -6405,16 +6459,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.Linear(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.Linear(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6431,16 +6486,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.Linear(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.Linear(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6458,16 +6514,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6484,16 +6541,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6511,16 +6569,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6537,16 +6596,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6564,16 +6624,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6590,16 +6651,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.QuadInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.QuadInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6617,16 +6679,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6643,16 +6706,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6670,16 +6734,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6696,16 +6761,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6723,16 +6789,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6749,16 +6816,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.CubeInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.CubeInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6776,16 +6844,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6802,16 +6871,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6829,16 +6899,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6855,16 +6926,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6882,16 +6954,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6908,16 +6981,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BackInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BackInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6935,16 +7009,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -6961,16 +7036,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -6988,16 +7064,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7014,16 +7091,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7041,16 +7119,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7067,16 +7146,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ExpoInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ExpoInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7094,16 +7174,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7120,16 +7201,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7147,16 +7229,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7173,16 +7256,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7200,16 +7284,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7226,16 +7311,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.SineInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.SineInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7253,16 +7339,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7279,16 +7366,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7306,16 +7394,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7332,16 +7421,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7359,16 +7449,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7385,16 +7476,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.ElasticInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.ElasticInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7412,16 +7504,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7438,16 +7531,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceIn(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceIn(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7465,16 +7559,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7491,16 +7586,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }
@@ -7518,16 +7614,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
         }
 
         
@@ -7544,16 +7641,17 @@ namespace Lotus.Core
         {
             float time = 0;
             float startTime = 0;
-            var startAngle = @this.eulerAngles.z;
+            var startAngles = @this.eulerAngles;
+            var startAngle = startAngles.z;
             while (time < 1)
             {
                 startTime += Time.unscaledDeltaTime;
                 time = startTime / duration;
-                @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, XEasing.BounceInOut(startAngle, targetAngle, time));
+                @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, XEasing.BounceInOut(startAngle, targetAngle, time));
                 yield return null;
             }
 
-            @this.eulerAngles = new Vector3(@this.eulerAngles.x, @this.eulerAngles.y, targetAngle);
+            @this.eulerAngles = new Vector3(startAngles.x, startAngles.y, targetAngle);
 
             onCompleted();
         }

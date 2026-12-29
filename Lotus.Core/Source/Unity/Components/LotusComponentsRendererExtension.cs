@@ -24,7 +24,7 @@ namespace Lotus.Core
         /// <returns>Статус видимости</returns>
         public static bool IsVisibleFrom(this Renderer @this, Camera camera)
         {
-            Plane[] planes = GeometryUtility.CalculateFrustumPlanes(camera);
+            var planes = GeometryUtility.CalculateFrustumPlanes(camera);
             return GeometryUtility.TestPlanesAABB(planes, @this.bounds);
         }
 

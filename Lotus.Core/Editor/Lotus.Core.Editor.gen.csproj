@@ -1,5 +1,5 @@
 <!-- Auto generated from 'D:/CODE/LotusPlatform/Lotus.Basis/Lotus.Core/Editor/Lotus.Core.Editor.asmdef' -->
-<Project Sdk="Unity.Sdk">
+<Project Sdk="Unity.Test.Sdk">
   <PropertyGroup>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
@@ -7,6 +7,7 @@
     <AssemblyName>Lotus.Core.Editor</AssemblyName>
     <RootNamespace>Lotus.Core.Editor</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsUnityTestAssembly>false</IsUnityTestAssembly>
   </PropertyGroup>
   <PropertyGroup>
     <UnityPlatformInclude>Editor</UnityPlatformInclude>
@@ -39,6 +40,8 @@
   <ItemGroup>
     <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
+    <UpmProjectReference Include="UnityEngine.TestRunner.gen.csproj" />
+    <UpmProjectReference Include="UnityEditor.TestRunner.gen.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Unity.Collections.LowLevel.ILSupport.dll" />

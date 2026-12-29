@@ -21,7 +21,7 @@ namespace Lotus.Core
         /// <param name="enabled">Статус включения компонента</param>
         public static void EnabledComponent<TComponent>(this Behaviour @this, bool enabled) where TComponent : Behaviour
         {
-            TComponent enablingComponent = @this.GetComponent<TComponent>();
+            var enablingComponent = @this.GetComponent<TComponent>();
             if (enablingComponent != null)
             {
                 enablingComponent.enabled = enabled;
@@ -37,7 +37,7 @@ namespace Lotus.Core
         /// <param name="enabled">Статус добавления/удаление компонента</param>
         public static void AutoComponent<TComponent>(this Behaviour @this, bool enabled) where TComponent : Behaviour
         {
-            TComponent component = @this.GetComponent<TComponent>();
+            var component = @this.GetComponent<TComponent>();
             if (component != null)
             {
                 if (enabled == false)

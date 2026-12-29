@@ -37,6 +37,9 @@
     <Compile Remove="Samples~\**" />
     <None Remove="Samples~\**" />
     <EmbeddedResource Remove="Samples~\**" />
+    <Compile Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
   </ItemGroup>
 
   <ItemGroup>

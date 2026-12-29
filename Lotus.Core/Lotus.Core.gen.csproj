@@ -9,26 +9,26 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**/*.cs" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;**/.*" />
+    <Compile Include="**/*.cs" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**;**/.*" />
   </ItemGroup>
   <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
-    <None Include="**/*.uxml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.uss" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.shader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.compute" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.cginc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.hlsl" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.glslinc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.template" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.raytrace" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.urtshader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.asmdef" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.txt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.xml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.fnt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.cd" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.rsp" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
-    <None Include="**/*.asmref" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**" />
+    <None Include="**/*.uxml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.uss" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.shader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.compute" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.cginc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.hlsl" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.glslinc" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.template" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.raytrace" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.urtshader" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.asmdef" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.txt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.xml" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.fnt" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.cd" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.rsp" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
+    <None Include="**/*.asmref" Exclude=".ai/**;Editor/**;Runtime/**;Samples~/**;Tests/Editor/**;Tests/Runtime/**" />
   </ItemGroup>
   <ItemGroup>
     <UpmProjectReference Include="Unity.InputSystem.gen.csproj" />
@@ -37,6 +37,7 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Unity.Collections.LowLevel.ILSupport.dll" />
+    <Reference Include="nunit.framework.dll" />
     <Reference Include="Newtonsoft.Json.dll" />
     <Reference Include="AiEditorToolsSdk.dll" />
     <Reference Include="Mono.Cecil.dll" />

@@ -170,7 +170,7 @@ namespace Lotus.Core.Serialization
         }
 
         /// <summary>
-        /// Десериализует значение или структуру <typeparamref name="T"/> (включая типы из внешних самодостаточных модулей)
+        /// Десериализует значение или структуру <typeparamref name="TValue"/> (включая типы из внешних самодостаточных модулей)
         /// через зарегистрированный в <see cref="XBinaryCodecRegistry"/> кодек без боксинга.
         /// </summary>
         /// <typeparam name="TValue">Тип значения.</typeparam>

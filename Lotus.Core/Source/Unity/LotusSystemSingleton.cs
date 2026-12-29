@@ -1,5 +1,6 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
+using System.Collections.Generic;
 
 using UnityEngine;
 
@@ -56,6 +57,46 @@ namespace Lotus.Core
     }
 
     /// <summary>
+    /// Сброс статических полей наследников <see cref="LotusSystemSingleton{TMonoBehaviour}"/>.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="RuntimeInitializeOnLoadMethodAttribute"/> нельзя объявлять в обобщённом типе,
+    /// поэтому каждый закрытый тип регистрирует свой сброс здесь.
+    /// </remarks>
+    internal static class XSystemSingletonReset
+    {
+        #region Fields
+        private static readonly List<Action> _resets = new List<Action>();
+        #endregion
+
+        #region Main methods
+        /// <summary>
+        /// Регистрация сброса статических полей закрытого типа синглтона.
+        /// </summary>
+        /// <param name="onReset">Метод сброса.</param>
+        internal static void Register(Action onReset)
+        {
+            if (onReset != null && _resets.Contains(onReset) == false)
+            {
+                _resets.Add(onReset);
+            }
+        }
+
+        /// <summary>
+        /// Сброс всех зарегистрированных синглтонов при входе в Play Mode без Domain Reload.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetAll()
+        {
+            for (var i = 0; i < _resets.Count; i++)
+            {
+                _resets[i]();
+            }
+        }
+        #endregion
+    }
+
+    /// <summary>
     /// Базовая реализация паттерна Singleton для компонентов Unity
     /// </summary>
     /// <remarks>
@@ -105,9 +146,16 @@ namespace Lotus.Core
 
         #region Static methods
         /// <summary>
-        /// Сброс статических полей при отключенном Domain Reload (Fast Enter Play Mode)
+        /// Регистрация сброса статических полей этого закрытого типа.
         /// </summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static LotusSystemSingleton()
+        {
+            XSystemSingletonReset.Register(ResetStaticState);
+        }
+
+        /// <summary>
+        /// Сброс статических полей при отключенном Domain Reload (Fast Enter Play Mode).
+        /// </summary>
         private static void ResetStaticState()
         {
             _instance = null;

@@ -38,7 +38,7 @@ namespace Lotus.Core
         /// <param name="this">Базовый компонент</param>
         public static void RemoveComponent<TComponent>(this Component @this) where TComponent : Component
         {
-            TComponent deletingComponent = @this.GetComponent<TComponent>();
+            var deletingComponent = @this.GetComponent<TComponent>();
             if (deletingComponent != null)
             {
 #if UNITY_EDITOR
@@ -73,7 +73,7 @@ namespace Lotus.Core
             TComponent addingComponent = null;
             for (var i = 0; i < @this.transform.childCount; i++)
             {
-                Transform transform = @this.transform.GetChild(i);
+                var transform = @this.transform.GetChild(i);
                 if (transform.name == childName)
                 {
                     addingComponent = transform.GetComponent<TComponent>();
@@ -105,10 +105,10 @@ namespace Lotus.Core
         public static TComponent FindComponentInChildren<TComponent>(this Component @this, string childName, bool inChildren = false) where TComponent : Component
         {
             // Поиск среди дочерних объектов
-            Transform thisTransform = @this.transform;
+            var thisTransform = @this.transform;
             for (var i = 0; i < thisTransform.childCount; i++)
             {
-                TComponent findComponent = thisTransform.GetChild(i).GetComponent<TComponent>();
+                var findComponent = thisTransform.GetChild(i).GetComponent<TComponent>();
                 if (findComponent != null && findComponent.name == childName)
                 {
                     return findComponent;
@@ -119,12 +119,12 @@ namespace Lotus.Core
             {
                 for (var ic = 0; ic < thisTransform.childCount; ic++)
                 {
-                    Transform transformChild = thisTransform.GetChild(ic).transform;
+                    var transformChild = thisTransform.GetChild(ic).transform;
                     if (transformChild != null && transformChild.childCount > 0)
                     {
                         for (var c = 0; c < transformChild.childCount; c++)
                         {
-                            TComponent findComponent = transformChild.GetChild(c).GetComponent<TComponent>();
+                            var findComponent = transformChild.GetChild(c).GetComponent<TComponent>();
                             if (findComponent != null && findComponent.name == childName)
                             {
                                 return findComponent;

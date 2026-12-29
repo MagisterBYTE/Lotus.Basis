@@ -428,6 +428,19 @@ namespace Lotus.Core
 
         #region Main methods
         /// <summary>
+        /// Получить пул типизированных аргументов сообщений.
+        /// </summary>
+        /// <typeparam name="TData">Тип полезных данных сообщения.</typeparam>
+        /// <returns>Пул или <see langword="null"/>, если сообщения этого типа ещё не отправлялись.</returns>
+        public ILotusPoolManager? GetTypedMessageArgsPool<TData>()
+        {
+            lock (_syncRoot)
+            {
+                return _typedPools.TryGetValue(typeof(TData), out var poolManager) ? poolManager : null;
+            }
+        }
+
+        /// <summary>
         /// Обработка накопленных в очереди сообщений.
         /// </summary>
         /// <remarks>

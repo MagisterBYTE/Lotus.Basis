@@ -77,7 +77,6 @@ namespace Lotus.Core
             return cosAngle >= cosAngleError;
         }
 
-
         /// <summary>
         /// Возвращение перпендикулярного вектора расположенного против часовой стрелки
         /// </summary>
@@ -88,7 +87,6 @@ namespace Lotus.Core
             return new Vector2(-@this.y, @this.x);
         }
 
-
         /// <summary>
         /// Возвращение перпендикулярного вектора расположенного по часовой стрелки
         /// </summary>
@@ -98,7 +96,6 @@ namespace Lotus.Core
         {
             return new Vector2(@this.y, -@this.x);
         }
-
 
         /// <summary>
         /// Возвращение единичного перпендикулярного вектора расположенного против часовой стрелки
@@ -111,7 +108,6 @@ namespace Lotus.Core
             return magnitude > 0f ? new Vector2(-@this.y, @this.x) / magnitude : Vector2.zero;
         }
 
-
         /// <summary>
         /// Возвращение единичного перпендикулярного вектора расположенного по часовой стрелки
         /// </summary>
@@ -122,7 +118,6 @@ namespace Lotus.Core
             var magnitude = @this.magnitude;
             return magnitude > 0f ? new Vector2(@this.y, -@this.x) / magnitude : Vector2.zero;
         }
-
 
         /// <summary>
         /// Возвращение скалярного произведения с перпендикулярным вектором
@@ -135,7 +130,6 @@ namespace Lotus.Core
             return (@this.x * vector.y) - (@this.y * vector.x);
         }
 
-
         /// <summary>
         /// Возвращение скалярного произведения с перпендикулярным вектором
         /// </summary>
@@ -146,7 +140,6 @@ namespace Lotus.Core
         {
             return (@this.x * vector.y) - (@this.y * vector.x);
         }
-
 
         /// <summary>
         /// Преобразование в целочисленный вектор
@@ -159,7 +152,6 @@ namespace Lotus.Core
         }
         #endregion
     }
-
 
     /// <summary>
     /// Статический класс реализующий методы расширения для типа <see cref="UnityEngine.Vector2Int"/>
@@ -178,7 +170,6 @@ namespace Lotus.Core
         }
         #endregion
     }
-
 
     /// <summary>
     /// Статический класс реализующий методы расширения для типа <see cref="UnityEngine.Vector3"/>
@@ -270,7 +261,6 @@ namespace Lotus.Core
         #endregion
     }
 
-
     /// <summary>
     /// Статический класс реализующий методы расширения для типа <see cref="UnityEngine.Vector3Int"/>
     /// </summary>
@@ -289,7 +279,6 @@ namespace Lotus.Core
         #endregion
     }
 
-
     /// <summary>
     /// Статический класс реализующий методы расширения для типа <see cref="UnityEngine.Vector4"/>
     /// </summary>
@@ -306,7 +295,6 @@ namespace Lotus.Core
             return XStructConverter.Format(@this.x, @this.y, @this.z, @this.w);
         }
 
-
         /// <summary>
         /// Конвертация в тип <see cref="UnityEngine.RectOffset"/>
         /// </summary>
@@ -318,7 +306,6 @@ namespace Lotus.Core
         }
         #endregion
     }
-
 
     /// <summary>
     /// Статический класс реализующий методы расширения для типа <see cref="UnityEngine.Quaternion"/>

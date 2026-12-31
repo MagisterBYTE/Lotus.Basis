@@ -336,7 +336,6 @@ namespace Lotus.Core
         }
         #endregion
     }
-
     /**@}*/
 }
 #endif

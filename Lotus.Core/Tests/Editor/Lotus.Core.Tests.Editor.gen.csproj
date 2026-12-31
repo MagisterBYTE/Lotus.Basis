@@ -42,6 +42,7 @@
   <ItemGroup>
     <UpmProjectReference Include="UnityEngine.TestRunner.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.TestRunner.gen.csproj" />
+    <UpmProjectReference Include="Unity.InputSystem.TestFramework.gen.csproj" />
     <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
   </ItemGroup>

@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.GameObjects
 {
     /// <summary>
     /// Набор PlayMode unit-тестов для подсистемы игровых объектов и компонентов Unity 7.0

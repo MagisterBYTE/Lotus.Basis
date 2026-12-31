@@ -4,6 +4,8 @@ using NUnit.Framework;
 
 using UnityEngine;
 
+using Lotus.Core.Tests;
+
 namespace Lotus.Core.Components
 {
     /// <summary>

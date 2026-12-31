@@ -6,7 +6,8 @@
         "Lotus.Core.Editor",
         "Lotus.Core.Tests.Runtime",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Unity.InputSystem.TestFramework"
     ],
     "includePlatforms": [
         "Editor"

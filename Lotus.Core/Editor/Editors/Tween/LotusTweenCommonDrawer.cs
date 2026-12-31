@@ -67,6 +67,11 @@ namespace Lotus.Editor
         /// Контент режима проигрывания
         /// </summary>
         protected static readonly GUIContent ContentWrap = new GUIContent("Wrap");
+
+        /// <summary>
+        /// Контент источника анимации
+        /// </summary>
+        protected static readonly GUIContent ContentSource = new GUIContent("Source");
         #endregion
 
         #region Unity events
@@ -80,7 +85,7 @@ namespace Lotus.Editor
         {
             if (property.isExpanded)
             {
-                return XInspectorViewParams.CONTROL_HEIGHT_SPACE * 9;
+                return XInspectorViewParams.CONTROL_HEIGHT_SPACE * 10;
             }
 
             return XInspectorViewParams.CONTROL_HEIGHT_SPACE;
@@ -102,8 +107,11 @@ namespace Lotus.Editor
                 var propertyName = property.FindPropertyRelative(nameof(CTweenInteger._name));
                 var propertyStart = property.FindPropertyRelative(nameof(CTweenInteger._startValue));
                 var propertyTarget = property.FindPropertyRelative(nameof(CTweenInteger._targetValue));
+                var propertySource = property.FindPropertyRelative(nameof(CTweenInteger._animationSource));
                 var propertyForward = property.FindPropertyRelative(nameof(CTweenInteger._curveIndexForward));
                 var propertyBackward = property.FindPropertyRelative(nameof(CTweenInteger._curveIndexBackward));
+                var propertyEasingForward = property.FindPropertyRelative(nameof(CTweenInteger._easingTypeForward));
+                var propertyEasingBackward = property.FindPropertyRelative(nameof(CTweenInteger._easingTypeBackward));
                 var propertyWrap = property.FindPropertyRelative(nameof(CTweenInteger._wrapMode));
                 var propertyIgnore = property.FindPropertyRelative(nameof(CTweenInteger._ignoreTimeScale));
                 var propertyDuration = property.FindPropertyRelative(nameof(CTweenInteger._duration));
@@ -124,34 +132,47 @@ namespace Lotus.Editor
                     EditorGUI.PropertyField(position, propertyTarget, ContentTarget, false);
 
                     position.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
-                    var rectSelected = position;
-                    rectSelected.width = position.width * 0.7f;
+                    EditorGUI.PropertyField(position, propertySource, ContentSource, false);
 
-                    var rectCurve = position;
-                    rectCurve.x = rectSelected.xMax;
-                    rectCurve.width = position.width - rectSelected.width;
-
-                    var curveStorage = LotusTweenDispatcher.CurveStorage;
-                    if (curveStorage != null)
+                    position.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
+                    if (propertySource.enumValueIndex == (int)TTweenAnimationSource.FunctionEasing)
                     {
-                        propertyForward.intValue = EditorGUI.Popup(rectSelected, "Curve Forward",
-                            propertyForward.intValue, curveStorage.ListNames);
-
-                        if (propertyForward.intValue > -1 && propertyForward.intValue < curveStorage.Curves.Count)
-                        {
-                            EditorGUI.CurveField(rectCurve, curveStorage.Curves[propertyForward.intValue].Curve);
-                        }
+                        EditorGUI.PropertyField(position, propertyEasingForward, new GUIContent("Easing Forward"), false);
 
                         position.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
-                        rectSelected.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
-                        rectCurve.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
+                        EditorGUI.PropertyField(position, propertyEasingBackward, new GUIContent("Easing Backward"), false);
+                    }
+                    else
+                    {
+                        var rectSelected = position;
+                        rectSelected.width = position.width * 0.7f;
 
-                        propertyBackward.intValue = EditorGUI.Popup(rectSelected, "Curve Backward",
-                            propertyBackward.intValue, curveStorage.ListNames);
+                        var rectCurve = position;
+                        rectCurve.x = rectSelected.xMax;
+                        rectCurve.width = position.width - rectSelected.width;
 
-                        if (propertyBackward.intValue > -1 && propertyBackward.intValue < curveStorage.Curves.Count)
+                        var curveStorage = LotusTweenDispatcher.CurveStorage;
+                        if (curveStorage != null)
                         {
-                            EditorGUI.CurveField(rectCurve, curveStorage.Curves[propertyBackward.intValue].Curve);
+                            propertyForward.intValue = EditorGUI.Popup(rectSelected, "Curve Forward",
+                                propertyForward.intValue, curveStorage.ListNames);
+
+                            if (propertyForward.intValue > -1 && propertyForward.intValue < curveStorage.Curves.Count)
+                            {
+                                EditorGUI.CurveField(rectCurve, curveStorage.Curves[propertyForward.intValue].Curve);
+                            }
+
+                            position.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
+                            rectSelected.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
+                            rectCurve.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
+
+                            propertyBackward.intValue = EditorGUI.Popup(rectSelected, "Curve Backward",
+                                propertyBackward.intValue, curveStorage.ListNames);
+
+                            if (propertyBackward.intValue > -1 && propertyBackward.intValue < curveStorage.Curves.Count)
+                            {
+                                EditorGUI.CurveField(rectCurve, curveStorage.Curves[propertyBackward.intValue].Curve);
+                            }
                         }
                     }
 
@@ -187,36 +208,59 @@ namespace Lotus.Editor
         {
             var curveStorage = LotusTweenDispatcher.CurveStorage;
 
-            if (drawParam.IsFlagSet(TTweenDrawParam.CurveForward) && curveStorage != null)
+            if (drawParam.IsFlagSet(TTweenDrawParam.CurveForward) || drawParam.IsFlagSet(TTweenDrawParam.CurveBackward))
             {
                 GUILayout.Space(2.0f);
-                GUILayout.BeginHorizontal();
-                {
-                    tween._curveIndexForward = EditorGUILayout.Popup("Curve Forward", tween._curveIndexForward,
-                        curveStorage.ListNames);
-
-                    if (tween._curveIndexForward > -1 && tween._curveIndexForward < curveStorage.Curves.Count)
-                    {
-                        EditorGUILayout.CurveField(curveStorage.Curves[tween._curveIndexForward].Curve);
-                    }
-                }
-                GUILayout.EndHorizontal();
+                tween.AnimationSource = XEditorInspector.PropertyEnum("Animation Source", tween.AnimationSource);
             }
 
-            if (drawParam.IsFlagSet(TTweenDrawParam.CurveBackward) && curveStorage != null)
+            if (tween.AnimationSource == TTweenAnimationSource.FunctionEasing)
             {
-                GUILayout.Space(2.0f);
-                GUILayout.BeginHorizontal();
+                if (drawParam.IsFlagSet(TTweenDrawParam.CurveForward))
                 {
-                    tween._curveIndexBackward = EditorGUILayout.Popup("Curve Backward", tween._curveIndexBackward,
-                        curveStorage.ListNames);
-
-                    if (tween._curveIndexBackward > -1 && tween._curveIndexBackward < curveStorage.Curves.Count)
-                    {
-                        EditorGUILayout.CurveField(curveStorage.Curves[tween._curveIndexBackward].Curve);
-                    }
+                    GUILayout.Space(2.0f);
+                    tween.EasingTypeForward = XEditorInspector.PropertyEnum("Easing Forward", tween.EasingTypeForward);
                 }
-                GUILayout.EndHorizontal();
+
+                if (drawParam.IsFlagSet(TTweenDrawParam.CurveBackward))
+                {
+                    GUILayout.Space(2.0f);
+                    tween.EasingTypeBackward = XEditorInspector.PropertyEnum("Easing Backward", tween.EasingTypeBackward);
+                }
+            }
+            else
+            {
+                if (drawParam.IsFlagSet(TTweenDrawParam.CurveForward) && curveStorage != null)
+                {
+                    GUILayout.Space(2.0f);
+                    GUILayout.BeginHorizontal();
+                    {
+                        tween._curveIndexForward = EditorGUILayout.Popup("Curve Forward", tween._curveIndexForward,
+                            curveStorage.ListNames);
+
+                        if (tween._curveIndexForward > -1 && tween._curveIndexForward < curveStorage.Curves.Count)
+                        {
+                            EditorGUILayout.CurveField(curveStorage.Curves[tween._curveIndexForward].Curve);
+                        }
+                    }
+                    GUILayout.EndHorizontal();
+                }
+
+                if (drawParam.IsFlagSet(TTweenDrawParam.CurveBackward) && curveStorage != null)
+                {
+                    GUILayout.Space(2.0f);
+                    GUILayout.BeginHorizontal();
+                    {
+                        tween._curveIndexBackward = EditorGUILayout.Popup("Curve Backward", tween._curveIndexBackward,
+                            curveStorage.ListNames);
+
+                        if (tween._curveIndexBackward > -1 && tween._curveIndexBackward < curveStorage.Curves.Count)
+                        {
+                            EditorGUILayout.CurveField(curveStorage.Curves[tween._curveIndexBackward].Curve);
+                        }
+                    }
+                    GUILayout.EndHorizontal();
+                }
             }
 
             if (drawParam.IsFlagSet(TTweenDrawParam.WrapMode))

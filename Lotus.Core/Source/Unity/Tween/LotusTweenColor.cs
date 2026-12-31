@@ -13,7 +13,7 @@ namespace Lotus.Core
     /// Компонент для хранения и управления анимацией цветового значения
     /// </summary>
     /// <remarks>
-    /// Реализация компонента для хранения (используется хранилища анимационных кривых) и управления анимацией
+    /// Реализация компонента для хранения (анимационные кривые или функции плавности) и управления анимацией
     /// цветового значения
     /// </remarks>
     [Serializable]
@@ -68,6 +68,33 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Источник данных по проигрыванию анимации
+        /// </summary>
+        public TTweenAnimationSource AnimationSource
+        {
+            get { return _tweenColor.AnimationSource; }
+            set { _tweenColor.AnimationSource = value; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации вперед
+        /// </summary>
+        public TEasingType EasingTypeForward
+        {
+            get { return _tweenColor.EasingTypeForward; }
+            set { _tweenColor.EasingTypeForward = value; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации назад
+        /// </summary>
+        public TEasingType EasingTypeBackward
+        {
+            get { return _tweenColor.EasingTypeBackward; }
+            set { _tweenColor.EasingTypeBackward = value; }
+        }
+
+        /// <summary>
         /// Режим проигрывания анимации
         /// </summary>
         public TTweenWrapMode WrapMode
@@ -83,16 +110,6 @@ namespace Lotus.Core
         {
             get { return _tweenColor.Duration; }
             set { _tweenColor.Duration = value; }
-        }
-
-        /// <summary>
-        /// Время в течение которого должно измениться значение переменной от начального к конечной
-        /// </summary>
-        [Obsolete("Используйте Duration")]
-        public float TimeAnimation
-        {
-            get { return Duration; }
-            set { Duration = value; }
         }
 
         /// <summary>

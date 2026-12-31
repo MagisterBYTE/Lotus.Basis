@@ -11,7 +11,8 @@ namespace Lotus.Core
      * \ingroup Core
      * \brief Подсистема предназначена для анимации различных параметров посредством анимационных кривых или
         функций плавности. Данная подсистема специально предназначена для типовой анимации различных параметров
-        (трансформации, цвета, спрайта) с поддержкой различных режимов посредством анимационных кривых.
+        (трансформации, цвета, спрайта) с поддержкой различных режимов посредством анимационных кривых
+        или функций плавности.
      * \details
         //## Возможности/особенности
         1. Полноценное управления различными режимами воспроизведения анимации
@@ -20,8 +21,8 @@ namespace Lotus.Core
 
         //## Описание
         Подсистема анимации обеспечивает плавное изменение величины строго определенного типа по определенному правилу.
-        В большинстве случаев в качестве правила (источника) выступает анимационная кривая.
-        Использование в качестве правила (источника) функции запланировано на будущие выпуски.
+        В качестве правила (источника) может выступать анимационная кривая или функция плавности
+        из подсистемы \ref CoreEasing.
 
         //## Использование хранилища кривых
         Для централизованного доступа, хранения и представления анимационных кривых используется
@@ -46,15 +47,11 @@ namespace Lotus.Core
     /// <summary>
     /// Источник данных по проигрыванию анимации
     /// </summary>
-    /// <remarks>
-    /// Воспроизведение всегда идёт по анимационной кривой. Значение FunctionEasing не реализовано
-    /// </remarks>
     public enum TTweenAnimationSource
     {
         /// <summary>
         /// Функция плавности
         /// </summary>
-        [Obsolete("Функции плавности не реализованы. Используйте AnimationCurve")]
         FunctionEasing,
 
         /// <summary>
@@ -156,12 +153,17 @@ namespace Lotus.Core
     /// </summary>
     /// <typeparam name="TAnimatableType">Тип анимационного значения</typeparam>
     [Serializable]
-    public class TweenGenericObject<TAnimatableType> : ILotusTweenValue
+    public class TweenGenericObject<TAnimatableType> : ILotusTweenValue, ISerializationCallbackReceiver
     {
         #region Fields
         // Основные параметры
         [SerializeField]
         internal string _name;
+        [SerializeField]
+        internal TTweenAnimationSource _animationSource = TTweenAnimationSource.AnimationCurve;
+        [SerializeField]
+        [HideInInspector]
+        internal bool _animationSourceAssigned;
         [SerializeField]
         internal TTweenWrapMode _wrapMode;
         [NonSerialized]
@@ -200,6 +202,10 @@ namespace Lotus.Core
         internal int _curveIndexForward;
         [SerializeField]
         internal int _curveIndexBackward;
+        [SerializeField]
+        internal TEasingType _easingTypeForward;
+        [SerializeField]
+        internal TEasingType _easingTypeBackward;
         [NonSerialized]
         internal int _currentIndexForward = -1;
 
@@ -247,6 +253,19 @@ namespace Lotus.Core
         {
             get { return _targetValue; }
             set { _targetValue = value; }
+        }
+
+        /// <summary>
+        /// Источник данных по проигрыванию анимации
+        /// </summary>
+        public TTweenAnimationSource AnimationSource
+        {
+            get { return _animationSource; }
+            set
+            {
+                _animationSource = value;
+                _animationSourceAssigned = true;
+            }
         }
 
         /// <summary>
@@ -320,6 +339,11 @@ namespace Lotus.Core
         {
             get
             {
+                if (_animationSource == TTweenAnimationSource.FunctionEasing)
+                {
+                    return _easingTypeForward.ToString();
+                }
+
                 return LotusTweenDispatcher.CurveStorage.Curves[_curveIndexForward].Name;
             }
         }
@@ -357,6 +381,24 @@ namespace Lotus.Core
         public int CurveIndexBackward
         {
             get { return _curveIndexBackward; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации вперед
+        /// </summary>
+        public TEasingType EasingTypeForward
+        {
+            get { return _easingTypeForward; }
+            set { _easingTypeForward = value; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации назад
+        /// </summary>
+        public TEasingType EasingTypeBackward
+        {
+            get { return _easingTypeBackward; }
+            set { _easingTypeBackward = value; }
         }
 
         /// <summary>
@@ -403,6 +445,28 @@ namespace Lotus.Core
         {
             _name = string.Empty;
             _correctTime = 1f;
+            _animationSource = TTweenAnimationSource.AnimationCurve;
+        }
+        #endregion
+
+        #region Serialization
+        /// <summary>
+        /// Подготовка данных перед сериализацией
+        /// </summary>
+        public void OnBeforeSerialize()
+        {
+            _animationSourceAssigned = true;
+        }
+
+        /// <summary>
+        /// Восстановление данных после десериализации
+        /// </summary>
+        public void OnAfterDeserialize()
+        {
+            if (_animationSourceAssigned == false)
+            {
+                _animationSource = TTweenAnimationSource.AnimationCurve;
+            }
         }
         #endregion
 
@@ -417,7 +481,7 @@ namespace Lotus.Core
                 _currentIndexForward = _curveIndexForward;
             }
 
-            _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_currentIndexForward);
+            _correctTime = GetCorrectTime(_currentIndexForward);
             _currentTime = 0;
             _value = _startValue;
             _isForward = true;
@@ -429,7 +493,7 @@ namespace Lotus.Core
             {
                 _isForward = false;
                 _value = _targetValue;
-                _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexBackward);
+                _correctTime = GetCorrectTime(_curveIndexBackward);
             }
         }
 
@@ -460,16 +524,16 @@ namespace Lotus.Core
 
                 if (_isForward)
                 {
-                    // Получаем значение на кривой по соответствующему нормализованному времени
+                    // Получаем значение источника по соответствующему нормализованному времени
                     _normalizeTime = _currentTime / _correctTime;
-                    _deltaTime = LotusTweenDispatcher.CurveStorage.Evaluate(_currentIndexForward, _normalizeTime);
+                    _deltaTime = EvaluateAnimation(_currentIndexForward, _easingTypeForward, _normalizeTime);
                 }
                 else
                 {
-                    // Получаем значение на кривой по соответствующему нормализованному времени
-                    var backTime = LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexBackward);
+                    // Получаем значение источника по соответствующему нормализованному времени
+                    var backTime = GetAnimationTimeLength(_curveIndexBackward);
                     _normalizeTime = backTime - (_currentTime / _correctTime);
-                    _deltaTime = LotusTweenDispatcher.CurveStorage.Evaluate(_curveIndexBackward, _normalizeTime);
+                    _deltaTime = EvaluateAnimation(_curveIndexBackward, _easingTypeBackward, _normalizeTime);
                 }
 
                 return true;
@@ -523,13 +587,13 @@ namespace Lotus.Core
                                 _isForward = false;
                                 _value = _targetValue;
                                 _currentTime = 0;
-                                _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexForward);
+                                _correctTime = GetCorrectTime(_curveIndexForward);
                             }
                             else
                             {
                                 _preEnd = true;
                                 _value = _startValue;
-                                _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexBackward);
+                                _correctTime = GetCorrectTime(_curveIndexBackward);
                             }
                         }
                         break;
@@ -540,7 +604,7 @@ namespace Lotus.Core
                                 _isForward = false;
                                 _value = _targetValue;
                                 _currentTime = 0;
-                                _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexForward);
+                                _correctTime = GetCorrectTime(_curveIndexForward);
                             }
                             else
                             {
@@ -558,7 +622,7 @@ namespace Lotus.Core
 
                                 _currentCountLoop++;
 
-                                _correctTime = _duration / LotusTweenDispatcher.CurveStorage.GetTimeCurve(_curveIndexBackward);
+                                _correctTime = GetCorrectTime(_curveIndexBackward);
                             }
                         }
                         break;
@@ -583,6 +647,7 @@ namespace Lotus.Core
         /// <param name="curveName">Имя анимационной кривой</param>
         public void SetCurveForwardIndex(string curveName)
         {
+            AnimationSource = TTweenAnimationSource.AnimationCurve;
             _curveIndexForward = LotusTweenDispatcher.CurveStorage.GetIndexCurve(curveName);
         }
 
@@ -592,7 +657,99 @@ namespace Lotus.Core
         /// <param name="curveName">Имя анимационной кривой</param>
         public void SetCurveBackwardIndex(string curveName)
         {
+            AnimationSource = TTweenAnimationSource.AnimationCurve;
             _curveIndexBackward = LotusTweenDispatcher.CurveStorage.GetIndexCurve(curveName);
+        }
+
+        /// <summary>
+        /// Установка функции плавности для анимации вперед
+        /// </summary>
+        /// <param name="easingType">Тип функции плавности</param>
+        public void SetEasingForward(TEasingType easingType)
+        {
+            AnimationSource = TTweenAnimationSource.FunctionEasing;
+            _easingTypeForward = easingType;
+        }
+
+        /// <summary>
+        /// Установка функции плавности для анимации назад
+        /// </summary>
+        /// <param name="easingType">Тип функции плавности</param>
+        public void SetEasingBackward(TEasingType easingType)
+        {
+            AnimationSource = TTweenAnimationSource.FunctionEasing;
+            _easingTypeBackward = easingType;
+        }
+
+        /// <summary>
+        /// Длина времени источника анимации
+        /// </summary>
+        /// <param name="curveIndex">Индекс анимационной кривой</param>
+        /// <returns>Длина времени. Для функции плавности всегда 1</returns>
+        protected float GetAnimationTimeLength(int curveIndex)
+        {
+            if (_animationSource == TTweenAnimationSource.FunctionEasing)
+            {
+                return 1f;
+            }
+
+            return LotusTweenDispatcher.CurveStorage.GetTimeCurve(curveIndex);
+        }
+
+        /// <summary>
+        /// Скорректированная длительность анимации с учётом длины источника
+        /// </summary>
+        /// <param name="curveIndex">Индекс анимационной кривой</param>
+        /// <returns>Скорректированная длительность</returns>
+        protected float GetCorrectTime(int curveIndex)
+        {
+            return _duration / GetAnimationTimeLength(curveIndex);
+        }
+
+        /// <summary>
+        /// Вычисление процента прохождения анимации по текущему источнику
+        /// </summary>
+        /// <param name="curveIndex">Индекс анимационной кривой</param>
+        /// <param name="easingType">Тип функции плавности</param>
+        /// <param name="time">Нормализованное время</param>
+        /// <returns>Процент прохождения в частях</returns>
+        protected float EvaluateAnimation(int curveIndex, TEasingType easingType, float time)
+        {
+            if (_animationSource == TTweenAnimationSource.FunctionEasing)
+            {
+                return EvaluateEasing(easingType, time);
+            }
+
+            return LotusTweenDispatcher.CurveStorage.Evaluate(curveIndex, time);
+        }
+
+        /// <summary>
+        /// Вычисление значения функции плавности в диапазоне от 0 до 1
+        /// </summary>
+        /// <param name="easingType">Тип функции плавности</param>
+        /// <param name="time">Нормализованное время</param>
+        /// <returns>Значение функции плавности</returns>
+        protected static float EvaluateEasing(TEasingType easingType, float time)
+        {
+            switch (easingType)
+            {
+                case TEasingType.BounceIn:
+                    {
+                        return XEasing.BounceIn(0f, 1f, time);
+                    }
+                case TEasingType.BounceOut:
+                    {
+                        return XEasing.BounceOut(0f, 1f, time);
+                    }
+                case TEasingType.BounceInOut:
+                    {
+                        return XEasing.BounceInOut(0f, 1f, time);
+                    }
+                default:
+                    {
+                        return XEasing.Interpolation(0f, 1f, time, easingType);
+                    }
+            }
         }
 
         /// <summary>

@@ -13,7 +13,7 @@ namespace Lotus.Core
     /// Компонент для хранения и управления анимацией значением двухмерного вектора
     /// </summary>
     /// <remarks>
-    /// Реализация компонента для хранения (используется хранилища анимационных кривых) и управления анимацией
+    /// Реализация компонента для хранения (анимационные кривые или функции плавности) и управления анимацией
     /// двухмерного вектора
     /// </remarks>
     [Serializable]
@@ -75,6 +75,33 @@ namespace Lotus.Core
         {
             get { return _tweenVector2D.TargetValue; }
             set { _tweenVector2D.TargetValue = value; }
+        }
+
+        /// <summary>
+        /// Источник данных по проигрыванию анимации
+        /// </summary>
+        public TTweenAnimationSource AnimationSource
+        {
+            get { return _tweenVector2D.AnimationSource; }
+            set { _tweenVector2D.AnimationSource = value; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации вперед
+        /// </summary>
+        public TEasingType EasingTypeForward
+        {
+            get { return _tweenVector2D.EasingTypeForward; }
+            set { _tweenVector2D.EasingTypeForward = value; }
+        }
+
+        /// <summary>
+        /// Функция плавности для анимации назад
+        /// </summary>
+        public TEasingType EasingTypeBackward
+        {
+            get { return _tweenVector2D.EasingTypeBackward; }
+            set { _tweenVector2D.EasingTypeBackward = value; }
         }
 
         /// <summary>

@@ -21,12 +21,10 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
-        //[LotusColumn(48)]
         [LotusDisplayName(nameof(Name))]
         internal string _name;
 
         [SerializeField]
-        //[LotusColumn(48)]
         [LotusDisplayName(nameof(Curve))]
         internal AnimationCurve _curve;
 
@@ -170,7 +168,6 @@ namespace Lotus.Core
         #endregion
     }
 
-
     /// <summary>
     /// Хранилище (ресурс) анимационных кривых
     /// </summary>
@@ -187,8 +184,8 @@ namespace Lotus.Core
         [LotusHeaderGroupBox("Curve Data")]
         [SerializeField]
         [LotusDisplayName("Curves")]
-        //[LotusReorderable]
-        //[LotusInLine]
+        [LotusReorderable]
+        [LotusInLine]
         internal List<CTweenCurveData> _curves;
         #endregion
 

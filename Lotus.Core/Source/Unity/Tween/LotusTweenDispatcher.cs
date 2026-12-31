@@ -12,7 +12,7 @@ namespace Lotus.Core
     /// </summary>
     [Serializable]
     public class LotusTweenDispatcher : LotusSystemSingleton<LotusTweenDispatcher>, ISerializationCallbackReceiver,
-        ILotusSingleton, ILotusMessageHandler
+        ILotusMessageHandler
     {
         #region Static properties
         /// <summary>
@@ -33,13 +33,6 @@ namespace Lotus.Core
         #endregion
 
         #region Fields
-        // Системные параметры
-        [SerializeField]
-        internal bool _isMainInstance;
-        [SerializeField]
-        internal TSingletonDestroyMode _destroyMode;
-        [SerializeField]
-        internal bool _isDontDestroy;
         [SerializeField]
         internal string _groupMessage = "Tween";
 
@@ -48,41 +41,6 @@ namespace Lotus.Core
         internal LotusTweenCurveStorage _curveStorage;
         [SerializeField]
         internal LotusTweenSpriteStorage _spriteStorage;
-        #endregion
-
-        #region ILotusSingleton properties
-        //
-        // ОСНОВНЫЕ ПАРАМЕТРЫ
-        //
-        /// <summary>
-        /// Статус основного экземпляра
-        /// </summary>
-        public bool IsMainInstance
-        {
-            get { return _isMainInstance; }
-            set { _isMainInstance = value; }
-        }
-
-        /// <summary>
-        /// Статус удаления игрового объекта
-        /// </summary>
-        /// <remarks>
-        /// При дублировании будет удалятся либо непосредственного игровой объект либо только компонент
-        /// </remarks>
-        public TSingletonDestroyMode DestroyMode
-        {
-            get { return _destroyMode; }
-            set { _destroyMode = value; }
-        }
-
-        /// <summary>
-        /// Не удалять объект когда загружается новая сцена
-        /// </summary>
-        public bool IsDontDestroy
-        {
-            get { return _isDontDestroy; }
-            set { _isDontDestroy = value; }
-        }
         #endregion
 
         #region ILotusMessageHandler properties

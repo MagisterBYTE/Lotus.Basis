@@ -19,7 +19,7 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
-        //[LotusColumn(35)]
+        [LotusColumn(35)]
         internal string _name;
 
         [SerializeField]
@@ -31,7 +31,7 @@ namespace Lotus.Core
         internal List<Rect> _uvRects;
 
         [SerializeField]
-        //[LotusColumn(25)]
+        [LotusColumn(25)]
         internal float _timeAnimation;
 
         // Данные в режиме редактора
@@ -118,14 +118,12 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
-        //[LotusInspector(nameof(Name))]
         internal string _name;
 
         [SerializeField]
         [LotusDisplayName("SpritesData")]
-        //[LotusReorderable(DrawItemMethodName = nameof(OnDrawItem), HeightItemMethodName = nameof(OnHeightItem))]
-        //[LotusInLine]
-        //[LotusInspector]
+        [LotusReorderable(DrawItemMethodName = nameof(OnDrawItem), HeightItemMethodName = nameof(OnHeightItem))]
+        [LotusInLine]
         internal CTweenListSpriteData _sprites;
         #endregion
 

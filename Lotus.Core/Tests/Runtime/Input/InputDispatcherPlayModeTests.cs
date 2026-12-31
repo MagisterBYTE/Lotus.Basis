@@ -156,7 +156,7 @@ namespace Lotus.Core.Inputs
             XInputDispatcher.RegisterPointerDown(recorder);
             XInputDispatcher.RegisterPointerUp(recorder);
 
-            BeginTouch(0, new Vector2(120f, 150f), touchId: 1);
+            BeginTouch(1, new Vector2(120f, 150f));
             XInputDispatcher.OnUpdate();
 
             Assert.AreEqual(1, recorder.Events.Count);
@@ -165,7 +165,7 @@ namespace Lotus.Core.Inputs
 
             yield return null;
 
-            MoveTouch(0, new Vector2(180f, 200f), touchId: 1);
+            MoveTouch(1, new Vector2(180f, 200f));
             XInputDispatcher.OnUpdate();
 
             Assert.AreEqual(180f, XInputDispatcher.PositionPointer.x, 0.01f);
@@ -173,7 +173,7 @@ namespace Lotus.Core.Inputs
 
             yield return null;
 
-            EndTouch(0, new Vector2(180f, 200f), touchId: 1);
+            EndTouch(1, new Vector2(180f, 200f));
             XInputDispatcher.OnUpdate();
 
             Assert.AreEqual(2, recorder.Events.Count);

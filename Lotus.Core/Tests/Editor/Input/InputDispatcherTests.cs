@@ -189,8 +189,8 @@ namespace Lotus.Core.Inputs
             XInputDispatcher.RegisterPointerDown(recorder);
             XInputDispatcher.RegisterPointerUp(recorder);
 
-            BeginTouch(0, new Vector2(50f, 60f), touchId: 1);
-            BeginTouch(1, new Vector2(200f, 250f), touchId: 2);
+            BeginTouch(1, new Vector2(50f, 60f));
+            BeginTouch(2, new Vector2(200f, 250f));
 
             XInputDispatcher.OnUpdate();
 
@@ -201,8 +201,8 @@ namespace Lotus.Core.Inputs
             Assert.AreEqual(0, recorder.Events[0].PointerId);
             Assert.AreEqual(1, recorder.Events[1].PointerId);
 
-            EndTouch(0, new Vector2(50f, 60f), touchId: 1);
-            EndTouch(1, new Vector2(200f, 250f), touchId: 2);
+            EndTouch(1, new Vector2(50f, 60f));
+            EndTouch(2, new Vector2(200f, 250f));
             XInputDispatcher.OnUpdate();
         }
         #endregion

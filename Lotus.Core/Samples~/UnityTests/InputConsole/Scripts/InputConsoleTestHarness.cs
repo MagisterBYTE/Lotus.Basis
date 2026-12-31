@@ -53,20 +53,20 @@ namespace Lotus.Core.UnityTests
             Status = $"ptr={XInputDispatcher.PositionPointer} delta={XInputDispatcher.DeltaPointer} moves={_moveCount} last={_lastEvent}";
         }
 
-        public void PointerDown(int pointerId)
+        public void PointerDown(in TPointerEventData eventData)
         {
-            _lastEvent = $"Down#{pointerId}";
+            _lastEvent = $"Down#{eventData.PointerId}";
         }
 
-        public void PointerMove(int pointerId)
+        public void PointerMove(in TPointerEventData eventData)
         {
             _moveCount++;
-            _lastEvent = $"Move#{pointerId}";
+            _lastEvent = $"Move#{eventData.PointerId}";
         }
 
-        public void PointerUp(int pointerId)
+        public void PointerUp(in TPointerEventData eventData)
         {
-            _lastEvent = $"Up#{pointerId}";
+            _lastEvent = $"Up#{eventData.PointerId}";
         }
     }
 }

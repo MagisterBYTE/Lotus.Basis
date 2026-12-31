@@ -37,16 +37,9 @@
     <ProjectReference Include="../../Lotus.Core.gen.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="Unity.InputSystem">
-      <HintPath>..\..\..\..\Lotus.Unity\Project7000\Library\MSBuild\obj\989ea929\Debug\ref\Unity.InputSystem.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.InputSystem.TestFramework">
-      <HintPath>..\..\..\..\Lotus.Unity\Project7000\Library\MSBuild\obj\248cc68c\Debug\ref\Unity.InputSystem.TestFramework.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
     <UpmProjectReference Include="UnityEngine.TestRunner.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.TestRunner.gen.csproj" />
+    <UpmProjectReference Include="Unity.InputSystem.gen.csproj" />
     <UpmProjectReference Include="Unity.InputSystem.TestFramework.gen.csproj" />
     <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />

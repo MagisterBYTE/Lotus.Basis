@@ -7,7 +7,6 @@ namespace Lotus.Core.Serialization
     /** \addtogroup CoreSerialization
      * @{
      */
-
     /// <summary>
     /// Компонент сцены с постоянным идентификатором для снимков и связывания ссылок.
     /// </summary>

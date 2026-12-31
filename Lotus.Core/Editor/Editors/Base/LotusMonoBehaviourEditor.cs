@@ -11,7 +11,7 @@ namespace Lotus.Editor
     /// </summary>
     [CustomEditor(typeof(MonoBehaviour), true, isFallback = true)]
     [CanEditMultipleObjects]
-    public class LotusInspectorMonoBehaviourEditor : LotusInspectorBaseEditor
+    public class InspectorMonoBehaviourEditor : InspectorBaseEditor
     {
     }
     /**@}*/

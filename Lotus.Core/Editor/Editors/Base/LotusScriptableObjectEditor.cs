@@ -11,7 +11,7 @@ namespace Lotus.Editor
     /// </summary>
     [CustomEditor(typeof(ScriptableObject), true, isFallback = true)]
     [CanEditMultipleObjects]
-    public class LotusInspectorScriptableObjectEditor : LotusInspectorBaseEditor
+    public class InspectorScriptableObjectEditor : InspectorBaseEditor
     {
     }
     /**@}*/

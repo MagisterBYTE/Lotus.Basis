@@ -732,7 +732,7 @@ namespace Lotus.Core
             {
                 foreach (var sprite in sortedSprites)
                 {
-                    var tilePath = Path.Combine(directory, sprite.name + ".asset").Replace('\', '/');
+                    var tilePath = Path.Combine(directory, sprite.name + ".asset").Replace('\\', '/');
 
                     if (File.Exists(tilePath))
                     {
@@ -758,6 +758,7 @@ namespace Lotus.Core
             return createdCount;
         }
 
+#if LOTUS_TILEMAP_EXTRAS
         /// <summary>
         /// Создаёт один общий AnimatedTile, собирая все нарезанные спрайты из списка текстур
         /// </summary>
@@ -798,7 +799,7 @@ namespace Lotus.Core
             var firstTexture = validTextures[0];
             var firstTexPath = AssetDatabase.GetAssetPath(firstTexture);
             var directory = Path.GetDirectoryName(firstTexPath) ?? "Assets";
-            var tilePath = Path.Combine(directory, firstTexture.name + "_Anim_Tile.asset").Replace('\', '/');
+            var tilePath = Path.Combine(directory, firstTexture.name + "_Anim_Tile.asset").Replace('\\', '/');
 
             if (File.Exists(tilePath))
             {
@@ -880,6 +881,7 @@ namespace Lotus.Core
             Debug.Log($"[XSprite] Массовая генерация завершена! Создано анимированных тайлов: {createdCount}");
             return createdCount;
         }
+#endif
         #endregion
 
         #region Private Editor methods

@@ -12,7 +12,6 @@ namespace Lotus.Editor
 {
     /** \addtogroup CoreUnityEditor
     *@{*/
-
     /// <summary>
     /// Управляемый список для расширенного управления элементами коллекций
     /// </summary>
@@ -395,7 +394,7 @@ namespace Lotus.Editor
             //
             // Ascending/descending
             //
-            Rect rectButtonSortDescending = Rect.zero;
+            var rectButtonSortDescending = Rect.zero;
             rectButtonSortDescending.x = position.xMax;
             if (_reorderAttribute.SortDescendingMethodName.IsExists())
             {
@@ -409,7 +408,7 @@ namespace Lotus.Editor
                 }
             }
 
-            Rect rectButtonSortAscending = Rect.zero;
+            var rectButtonSortAscending = Rect.zero;
             rectButtonSortAscending.y = position.y;
             rectButtonSortAscending.width = widthDefault;
             rectButtonSortAscending.height = _list.headerHeight - 2;
@@ -436,7 +435,7 @@ namespace Lotus.Editor
             {
                 XEditorInspector.PrepareContent(_property);
 
-                Rect rect = UnityEditor.EditorGUILayout.BeginHorizontal();
+                var rect = UnityEditor.EditorGUILayout.BeginHorizontal();
                 {
                     // Рисуем фон простым прямоугольником
                     GUI.Box(rect, string.Empty);
@@ -500,7 +499,7 @@ namespace Lotus.Editor
 
                 if (_reorderAttribute != null && _reorderAttribute.TitleFieldName.IsExists())
                 {
-                    UnityEditor.SerializedProperty innerProperty = item.FindPropertyRelative(_reorderAttribute.TitleFieldName);
+                    var innerProperty = item.FindPropertyRelative(_reorderAttribute.TitleFieldName);
                     if (innerProperty != null && innerProperty.propertyType == UnityEditor.SerializedPropertyType.String)
                     {
                         if (innerProperty.stringValue.IsExists())
@@ -543,7 +542,7 @@ namespace Lotus.Editor
         {
             UnityEditor.EditorGUI.BeginChangeCheck();
             {
-                List<UnityEditor.SerializedProperty> childs = item.GetChildrenProperties();
+                var childs = item.GetChildrenProperties();
 
                 // Получаем информацию о столбцах
                 if (_columnsAttribute == null)
@@ -551,7 +550,7 @@ namespace Lotus.Editor
                     _columnsAttribute = new List<LotusColumnAttribute>();
                     for (var i = 0; i < childs.Count; i++)
                     {
-                        LotusColumnAttribute columnAttribute = XEditorCachedData.GetAttribute<LotusColumnAttribute>(childs[i]);
+                        var columnAttribute = XEditorCachedData.GetAttribute<LotusColumnAttribute>(childs[i]);
                         _columnsAttribute.Add(columnAttribute);
                     }
                 }
@@ -567,7 +566,7 @@ namespace Lotus.Editor
                 // На первом элементе отображаем заголовки
                 if (index == 0)
                 {
-                    Rect rectHeader = position;
+                    var rectHeader = position;
                     rectHeader.x += indexWidth;
                     rectHeader.height = XInspectorViewParams.CONTROL_HEIGHT_SPACE;
                     for (var i = 0; i < childs.Count; i++)
@@ -588,7 +587,7 @@ namespace Lotus.Editor
                 }
 
                 // Выводим индекс
-                Rect rectIndex = position;
+                var rectIndex = position;
 
                 // При нулевом индексе корректируем высоту
                 if (index == 0)
@@ -813,7 +812,7 @@ namespace Lotus.Editor
                 try
                 {
                     _serializedObject.Update();
-                    UnityEditor.SerializedProperty property = _serializedObject.FindProperty(_propertyPath);
+                    var property = _serializedObject.FindProperty(_propertyPath);
                     if (property != null)
                     {
                         var index = property.arraySize;
@@ -861,8 +860,8 @@ namespace Lotus.Editor
             {
                 XEditorInspector.PrepareContent(_property);
                 position.x += 12;
-                Vector2 size = UnityEditor.EditorStyles.label.CalcSize(XEditorInspector.Content);
-                Rect rectLabel = position;
+                var size = UnityEditor.EditorStyles.label.CalcSize(XEditorInspector.Content);
+                var rectLabel = position;
                 rectLabel.width = size.x + 2;
 
                 if (_onContentHeader != null)
@@ -931,7 +930,7 @@ namespace Lotus.Editor
                         if (_isDrawInline)
                         {
                             var maxHeight = XInspectorViewParams.CONTROL_HEIGHT_SPACE;
-                            List<UnityEditor.SerializedProperty> childs = item.GetChildrenProperties();
+                            var childs = item.GetChildrenProperties();
 
                             for (var i = 0; i < childs.Count; i++)
                             {

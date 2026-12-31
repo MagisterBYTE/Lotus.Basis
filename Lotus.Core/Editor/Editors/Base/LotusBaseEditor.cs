@@ -16,7 +16,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Базовый редактор для редактирования свойств в инспекторе объектов
     /// </summary>
-    public class LotusInspectorBaseEditor : UnityEditor.Editor, IDisposable
+    public class InspectorBaseEditor : UnityEditor.Editor, IDisposable
     {
         #region Fields
         protected Dictionary<string, CReorderableList> _reorderableLists;

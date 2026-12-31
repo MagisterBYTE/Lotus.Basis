@@ -12,7 +12,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Элемент для отображения дерева для редактора Unity
     /// </summary>
-    public class CTreeViewControl : TreeViewControlBase<CollectionViewObject,
+    public class TreeViewControl : TreeViewControlBase<CollectionViewObject,
         ViewModelObject, object>
     {
         #region Fields
@@ -25,7 +25,7 @@ namespace Lotus.Editor
         /// <summary>
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями
         /// </summary>
-        public CTreeViewControl()
+        public TreeViewControl()
             : base(new CollectionViewObject())
         {
         }
@@ -34,7 +34,7 @@ namespace Lotus.Editor
         /// Конструктор инициализирует объект класса указанными параметрами
         /// </summary>
         /// <param name="data">Данные корневого узла</param>
-        public CTreeViewControl(object data)
+        public TreeViewControl(object data)
             : base(new CollectionViewObject(), data)
         {
         }

@@ -8,8 +8,8 @@ using Lotus.Core;
 
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 
+using UnityEngine;
 namespace Lotus.Editor
 {
     /** \addtogroup CoreUnityEditor
@@ -42,52 +42,68 @@ namespace Lotus.Editor
         /// <returns>Статус скрипта</returns>
         public static bool IsScript(this SerializedProperty property)
         {
-            return property.name.Equals("m_Script") &&
-                property.type.Equals("PPtr<MonoScript>") &&
-                property.propertyType == SerializedPropertyType.ObjectReference &&
-                property.propertyPath.Equals("m_Script");
+            if (property == null)
+            {
+                return false;
+            }
+
+            return property.name.Equals("m_Script", StringComparison.Ordinal) &&
+                   property.type.Equals("PPtr<MonoScript>", StringComparison.Ordinal) &&
+                   property.propertyType == SerializedPropertyType.ObjectReference &&
+                   property.propertyPath.Equals("m_Script", StringComparison.Ordinal);
         }
 
         /// <summary>
         /// Проверка на свойство первого/корневого уровня
         /// </summary>
         /// <remarks>
-        /// Первый/корневой уровень означает что свойство объявлено непосредственно в компоненте
+        /// Первый/корневой уровень означает, что свойство объявлено непосредственно в компоненте
         /// </remarks>
         /// <param name="property">Сериализируемое свойство</param>
         /// <returns>Статус свойства первого/корневого уровня</returns>
         public static bool IsRoot(this SerializedProperty property)
         {
-            var index = property.propertyPath.IndexOf(XCharHelper.Dot);
-            return index == -1;
+            if (property == null || string.IsNullOrEmpty(property.propertyPath))
+            {
+                return false;
+            }
+
+            return property.propertyPath.IndexOf('.') == -1;
         }
 
         /// <summary>
-        /// Получение объекта которому принадлежит указанное сериализуемое свойство
+        /// Получение объекта, которому принадлежит указанное сериализуемое свойство
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <returns>Объект</returns>
         public static object GetInstance(this SerializedProperty property)
         {
-            return property.serializedObject.targetObject;
+            return property?.serializedObject?.targetObject;
         }
 
         /// <summary>
-        /// Получение поля данных которое формирует указанное сериализуемое свойство
+        /// Получение поля данных, которое формирует указанное сериализуемое свойство
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <returns>Поле данных свойства</returns>
         public static FieldInfo GetFieldInfo(this SerializedProperty property)
         {
+            if (property == null || property.serializedObject == null)
+            {
+                return null;
+            }
+
             object instance = property.serializedObject.targetObject;
+            if (instance == null)
+            {
+                return null;
+            }
+
             FieldInfo fieldInfo = null;
 
             if (property.IsRoot())
             {
-                if (instance != null)
-                {
-                    fieldInfo = XReflection.GetField(instance, property.propertyPath);
-                }
+                fieldInfo = XReflection.GetField(instance, property.propertyPath);
             }
             else
             {
@@ -96,11 +112,15 @@ namespace Lotus.Editor
 
                 for (var i = 0; i < elements.Length; i++)
                 {
-                    var element = elements[i];
+                    if (instance == null)
+                    {
+                        break;
+                    }
 
+                    var element = elements[i];
                     if (element.Contains("["))
                     {
-                        var elementName = element.Substring(0, element.IndexOf("["));
+                        var elementName = element.Substring(0, element.IndexOf('['));
                         var index = element.ExtractNumberLast();
                         instance = XReflection.GetFieldValue(instance, elementName, index, out fieldInfo);
                     }
@@ -121,140 +141,125 @@ namespace Lotus.Editor
         /// <returns>Строковое значение</returns>
         public static string AsString(this SerializedProperty property)
         {
-            var result = "";
+            if (property == null)
+            {
+                return string.Empty;
+            }
+
+            var result = string.Empty;
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Generic:
-                    break;
-                case SerializedPropertyType.Integer:
-                    {
-                        result = property.intValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Boolean:
-                    {
-                        result = property.boolValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Float:
-                    {
-                        result = property.floatValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.String:
-                    {
-                        result = property.stringValue;
-                    }
-                    break;
-                case SerializedPropertyType.Color:
-                    {
-                        result = property.colorValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.ObjectReference:
-                    {
-                        if (property.objectReferenceValue != null)
-                        {
-                            result = property.objectReferenceValue.name;
-                        }
-                    }
-                    break;
-                case SerializedPropertyType.LayerMask:
-                    {
-                        result = LayerMask.LayerToName(property.intValue);
-                    }
-                    break;
-                case SerializedPropertyType.Enum:
-                    {
-                        result = property.enumDisplayNames[property.enumValueIndex];
-                    }
-                    break;
-                case SerializedPropertyType.Vector2:
-                    {
-                        result = property.vector2Value.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Vector3:
-                    {
-                        result = property.vector3Value.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Vector4:
-                    {
-                        result = property.vector4Value.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Rect:
-                    {
-                        result = property.rectValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.ArraySize:
-                    {
-                        result = property.arraySize.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Character:
-                    {
-                        result = property.stringValue;
-                    }
-                    break;
-                case SerializedPropertyType.AnimationCurve:
-                    {
-                        result = property.animationCurveValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Bounds:
-                    {
-                        result = property.boundsValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.Gradient:
-                    {
-                        result = property.gradientValue != null ? property.gradientValue.ToString() : string.Empty;
-                    }
-                    break;
-                case SerializedPropertyType.Quaternion:
-                    {
-                        result = property.quaternionValue.ToString();
-                    }
-                    break;
-                case SerializedPropertyType.ExposedReference:
-                    {
-                        if (property.objectReferenceValue != null)
-                        {
-                            result = property.objectReferenceValue.name;
-                        }
-                    }
-                    break;
                 case SerializedPropertyType.FixedBufferSize:
                     break;
+
+                case SerializedPropertyType.Integer:
+                    result = property.type == "long" ? property.longValue.ToString() : property.intValue.ToString();
+                    break;
+
+                case SerializedPropertyType.Boolean:
+                    result = property.boolValue.ToString();
+                    break;
+
+                case SerializedPropertyType.Float:
+                    result = property.type == "double" ? property.doubleValue.ToString() : property.floatValue.ToString();
+                    break;
+
+                case SerializedPropertyType.String:
+                case SerializedPropertyType.Character:
+                    result = property.stringValue;
+                    break;
+
+                case SerializedPropertyType.Color:
+                    result = property.colorValue.ToString();
+                    break;
+
+                case SerializedPropertyType.ObjectReference:
+                case SerializedPropertyType.ExposedReference:
+                    if (property.objectReferenceValue != null)
+                    {
+                        result = property.objectReferenceValue.name;
+                    }
+                    break;
+
+                case SerializedPropertyType.LayerMask:
+                    result = LayerMask.LayerToName(property.intValue);
+                    break;
+
+                case SerializedPropertyType.RenderingLayerMask:
+                    result = property.uintValue.ToString();
+                    break;
+
+                case SerializedPropertyType.Enum:
+                    var index = property.enumValueIndex;
+                    if (index >= 0 && index < property.enumDisplayNames.Length)
+                    {
+                        result = property.enumDisplayNames[index];
+                    }
+                    else
+                    {
+                        result = property.enumValueFlag.ToString();
+                    }
+                    break;
+
+                case SerializedPropertyType.Vector2:
+                    result = property.vector2Value.ToString();
+                    break;
+
+                case SerializedPropertyType.Vector3:
+                    result = property.vector3Value.ToString();
+                    break;
+
+                case SerializedPropertyType.Vector4:
+                    result = property.vector4Value.ToString();
+                    break;
+
+                case SerializedPropertyType.Rect:
+                    result = property.rectValue.ToString();
+                    break;
+
+                case SerializedPropertyType.ArraySize:
+                    result = property.arraySize.ToString();
+                    break;
+
+                case SerializedPropertyType.AnimationCurve:
+                    result = property.animationCurveValue != null ? property.animationCurveValue.ToString() : string.Empty;
+                    break;
+
+                case SerializedPropertyType.Bounds:
+                    result = property.boundsValue.ToString();
+                    break;
+
+                case SerializedPropertyType.Gradient:
+                    result = property.gradientValue != null ? property.gradientValue.ToString() : string.Empty;
+                    break;
+
+                case SerializedPropertyType.Quaternion:
+                    result = property.quaternionValue.ToString();
+                    break;
+
                 case SerializedPropertyType.Vector2Int:
-                    {
-                        result = property.vector2IntValue.ToString();
-                    }
+                    result = property.vector2IntValue.ToString();
                     break;
+
                 case SerializedPropertyType.Vector3Int:
-                    {
-                        result = property.vector3IntValue.ToString();
-                    }
+                    result = property.vector3IntValue.ToString();
                     break;
+
                 case SerializedPropertyType.RectInt:
-                    {
-                        result = property.rectIntValue.ToString();
-                    }
+                    result = property.rectIntValue.ToString();
                     break;
+
                 case SerializedPropertyType.BoundsInt:
-                    {
-                        result = property.boundsIntValue.ToString();
-                    }
+                    result = property.boundsIntValue.ToString();
                     break;
+
+                case SerializedPropertyType.Hash128:
+                    result = property.hash128Value.ToString();
+                    break;
+
                 case SerializedPropertyType.ManagedReference:
-                    {
-                        result = property.managedReferenceFullTypename;
-                    }
-                    break;
-                default:
+                    result = property.managedReferenceFullTypename;
                     break;
             }
 
@@ -268,44 +273,74 @@ namespace Lotus.Editor
         /// <returns>Список дочерних свойств</returns>
         public static List<SerializedProperty> GetChildrenProperties(this SerializedProperty property)
         {
+            var result = new List<SerializedProperty>();
+            if (property == null)
+            {
+                return result;
+            }
             var prop = property.Copy();
             var depth = prop.depth;
-            var result = new List<SerializedProperty>();
-
             var enter = true;
             while (prop.NextVisible(enter) && prop.depth > depth)
             {
                 result.Add(prop.Copy());
                 enter = false;
             }
-
             return result;
         }
 
         /// <summary>
-        /// Сохранение сериализуемого свойства
+        /// Сохранение сериализуемого свойства с поддержкой мультивыделения, сцен, Prefab Stage и ассетов
         /// </summary>
-        /// <remarks>
-        /// Помечает объект и сцену как изменённые для возможности сохранить данные на диск
-        /// </remarks>
         /// <param name="property">Сериализируемое свойство</param>
         public static void Save(this SerializedProperty property)
         {
-            EditorUtility.SetDirty(property.serializedObject.targetObject);
-            if (!EditorApplication.isPlaying && property.serializedObject.targetObject is Component component)
+            if (property?.serializedObject == null)
             {
-                EditorSceneManager.MarkSceneDirty(component.gameObject.scene);
+                return;
+            }
+            var targets = property.serializedObject.targetObjects;
+            if (targets == null || targets.Length == 0)
+            {
+                return;
+            }
+            for (var i = 0; i < targets.Length; i++)
+            {
+                var target = targets[i];
+                if (target == null)
+                {
+                    continue;
+                }
+                EditorUtility.SetDirty(target);
+                if (EditorApplication.isPlaying || EditorUtility.IsPersistent(target))
+                {
+                    continue;
+                }
+                if (target is Component component)
+                {
+                    var prefabStage = PrefabStageUtility.GetPrefabStage(component.gameObject);
+                    if (prefabStage != null)
+                    {
+                        EditorSceneManager.MarkSceneDirty(prefabStage.scene);
+                        continue;
+                    }
+                    var scene = component.gameObject.scene;
+                    if (scene.IsValid())
+                    {
+                        EditorSceneManager.MarkSceneDirty(scene);
+                    }
+                }
             }
         }
         #endregion
-
+        
         #region Invoke methods
         /// <summary>
         /// Вызов метода из родительского свойства или текущего свойства
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <param name="methodName">Имя метода</param>
-        /// <returns>Результат выполнения метода</returns>
+        /// <returns>Результат вызова метода</returns>
         public static object Invoke(this SerializedProperty property, string methodName)
         {
             var parent = property.GetParentValue<object>();
@@ -313,23 +348,21 @@ namespace Lotus.Editor
             {
                 return XReflection.InvokeMethod(parent, methodName);
             }
-
             var value = property.GetValue<object>();
-            if (XReflection.ContainsMethod(value, methodName))
+            if (value != null && XReflection.ContainsMethod(value, methodName))
             {
                 return XReflection.InvokeMethod(value, methodName);
             }
-
             return null;
         }
-
+        
         /// <summary>
-        /// Вызов метода из родительского свойства или текущего свойства
+        /// Вызов метода из родительского свойства или текущего свойства с одним аргументом
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <param name="methodName">Имя метода</param>
         /// <param name="arg">Аргумент метода</param>
-        /// <returns>Результат выполнения метода</returns>
+        /// <returns>Результат вызова метода</returns>
         public static object Invoke(this SerializedProperty property, string methodName, object arg)
         {
             var parent = property.GetParentValue<object>();
@@ -337,24 +370,22 @@ namespace Lotus.Editor
             {
                 return XReflection.InvokeMethod(parent, methodName, arg);
             }
-
             var value = property.GetValue<object>();
-            if (XReflection.ContainsMethod(value, methodName))
+            if (value != null && XReflection.ContainsMethod(value, methodName))
             {
                 return XReflection.InvokeMethod(value, methodName, arg);
             }
-
             return null;
         }
 
         /// <summary>
-        /// Вызов метода из родительского свойства или текущего свойства
+        /// Вызов метода из родительского свойства или текущего свойства с двумя аргументами
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <param name="methodName">Имя метода</param>
         /// <param name="arg1">Первый аргумент метода</param>
         /// <param name="arg2">Второй аргумент метода</param>
-        /// <returns>Результат выполнения метода</returns>
+        /// <returns>Результат вызова метода</returns>
         public static object Invoke(this SerializedProperty property, string methodName, object arg1, object arg2)
         {
             var parent = property.GetParentValue<object>();
@@ -362,41 +393,40 @@ namespace Lotus.Editor
             {
                 return XReflection.InvokeMethod(parent, methodName, arg1, arg2);
             }
-
             var value = property.GetValue<object>();
-            if (XReflection.ContainsMethod(value, methodName))
+            if (value != null && XReflection.ContainsMethod(value, methodName))
             {
                 return XReflection.InvokeMethod(value, methodName, arg1, arg2);
             }
-
             return null;
         }
         #endregion
 
         #region Value methods
         /// <summary>
-        /// Получение значения сериализуемого свойства
+        /// Получение значения сериализуемого свойства через рефлексию
         /// </summary>
-        /// <remarks>
-        /// http://answers.unity3d.com/questions/425012/get-the-instance-the-serializedproperty-belongs-to.html
-        /// </remarks>
-        /// <typeparam name="TValue">Тип значения свойства</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
         /// <returns>Значение сериализуемого свойства</returns>
         public static TValue GetValue<TValue>(this SerializedProperty property)
         {
+            if (property?.serializedObject == null)
+            {
+                return default;
+            }
             object instance = property.serializedObject.targetObject;
-
             var path = property.propertyPath.Replace(NAME_SUFFIX_ARRAY, "[");
             var elements = path.Split('.');
-
             for (var i = 0; i < elements.Length; i++)
             {
+                if (instance == null)
+                {
+                    return default;
+                }
                 var element = elements[i];
-
                 if (element.Contains("["))
                 {
-                    var elementName = element.Substring(0, element.IndexOf("["));
+                    var elementName = element.Substring(0, element.IndexOf('['));
                     var index = element.ExtractNumberLast();
                     instance = XReflection.GetFieldValue(instance, elementName, index);
                 }
@@ -405,15 +435,9 @@ namespace Lotus.Editor
                     instance = XReflection.GetFieldValue(instance, element);
                 }
             }
-
-            if (instance is TValue value)
-            {
-                return value;
-            }
-
-            return default;
+            return instance is TValue value ? value : default;
         }
-
+        
         /// <summary>
         /// Получение значения сериализуемого свойства напрямую без использования рефлексии
         /// </summary>
@@ -421,163 +445,63 @@ namespace Lotus.Editor
         /// <returns>Значение сериализуемого свойства</returns>
         public static object GetValueDirect(this SerializedProperty property)
         {
-            object result = null;
-            switch (property.propertyType)
+            if (property == null)
             {
-                case SerializedPropertyType.Generic:
-                    break;
-                case SerializedPropertyType.Integer:
-                    {
-                        result = property.type == "long" ? property.longValue : property.intValue;
-                    }
-                    break;
-                case SerializedPropertyType.Boolean:
-                    {
-                        result = property.boolValue;
-                    }
-                    break;
-                case SerializedPropertyType.Float:
-                    {
-                        result = property.type == "double" ? property.doubleValue : property.floatValue;
-                    }
-                    break;
-                case SerializedPropertyType.String:
-                    {
-                        result = property.stringValue;
-                    }
-                    break;
-                case SerializedPropertyType.Color:
-                    {
-                        result = property.colorValue;
-                    }
-                    break;
-                case SerializedPropertyType.ObjectReference:
-                    {
-                        if (property.objectReferenceValue != null)
-                        {
-                            result = property.objectReferenceValue;
-                        }
-                    }
-                    break;
-                case SerializedPropertyType.LayerMask:
-                    {
-                        result = property.intValue;
-                    }
-                    break;
-                case SerializedPropertyType.Enum:
-                    {
-                        result = property.enumValueIndex;
-                    }
-                    break;
-                case SerializedPropertyType.Vector2:
-                    {
-                        result = property.vector2Value;
-                    }
-                    break;
-                case SerializedPropertyType.Vector3:
-                    {
-                        result = property.vector3Value;
-                    }
-                    break;
-                case SerializedPropertyType.Vector4:
-                    {
-                        result = property.vector4Value;
-                    }
-                    break;
-                case SerializedPropertyType.Rect:
-                    {
-                        result = property.rectValue;
-                    }
-                    break;
-                case SerializedPropertyType.ArraySize:
-                    {
-                        result = property.arraySize;
-                    }
-                    break;
-                case SerializedPropertyType.Character:
-                    {
-                        result = property.stringValue;
-                    }
-                    break;
-                case SerializedPropertyType.AnimationCurve:
-                    {
-                        result = property.animationCurveValue;
-                    }
-                    break;
-                case SerializedPropertyType.Bounds:
-                    {
-                        result = property.boundsValue;
-                    }
-                    break;
-                case SerializedPropertyType.Gradient:
-                    {
-                        result = property.gradientValue;
-                    }
-                    break;
-                case SerializedPropertyType.Quaternion:
-                    {
-                        result = property.quaternionValue;
-                    }
-                    break;
-                case SerializedPropertyType.ExposedReference:
-                    {
-                        if (property.objectReferenceValue != null)
-                        {
-                            result = property.objectReferenceValue;
-                        }
-                    }
-                    break;
-                case SerializedPropertyType.FixedBufferSize:
-                    break;
-                case SerializedPropertyType.Vector2Int:
-                    {
-                        result = property.vector2IntValue;
-                    }
-                    break;
-                case SerializedPropertyType.Vector3Int:
-                    {
-                        result = property.vector3IntValue;
-                    }
-                    break;
-                case SerializedPropertyType.RectInt:
-                    {
-                        result = property.rectIntValue;
-                    }
-                    break;
-                case SerializedPropertyType.BoundsInt:
-                    {
-                        result = property.boundsIntValue;
-                    }
-                    break;
-                case SerializedPropertyType.ManagedReference:
-                    {
-                        result = property.managedReferenceValue;
-                    }
-                    break;
-                default:
-                    break;
+                return null;
             }
-
-            return result;
+            return property.propertyType switch
+            {
+                SerializedPropertyType.Integer => property.type == "long" ? property.longValue : property.intValue,
+                SerializedPropertyType.Boolean => property.boolValue,
+                SerializedPropertyType.Float => property.type == "double" ? property.doubleValue : property.floatValue,
+                SerializedPropertyType.String or SerializedPropertyType.Character => property.stringValue,
+                SerializedPropertyType.Color => property.colorValue,
+                SerializedPropertyType.ObjectReference => property.objectReferenceValue,
+                SerializedPropertyType.ExposedReference => property.exposedReferenceValue,
+                SerializedPropertyType.LayerMask or SerializedPropertyType.RenderingLayerMask => property.uintValue,
+                SerializedPropertyType.Enum => property.enumValueFlag,
+                SerializedPropertyType.Vector2 => property.vector2Value,
+                SerializedPropertyType.Vector3 => property.vector3Value,
+                SerializedPropertyType.Vector4 => property.vector4Value,
+                SerializedPropertyType.Rect => property.rectValue,
+                SerializedPropertyType.ArraySize => property.arraySize,
+                SerializedPropertyType.AnimationCurve => property.animationCurveValue,
+                SerializedPropertyType.Bounds => property.boundsValue,
+                SerializedPropertyType.Gradient => property.gradientValue,
+                SerializedPropertyType.Quaternion => property.quaternionValue,
+                SerializedPropertyType.Vector2Int => property.vector2IntValue,
+                SerializedPropertyType.Vector3Int => property.vector3IntValue,
+                SerializedPropertyType.RectInt => property.rectIntValue,
+                SerializedPropertyType.BoundsInt => property.boundsIntValue,
+                SerializedPropertyType.Hash128 => property.hash128Value,
+                SerializedPropertyType.ManagedReference => property.managedReferenceValue,
+                _ => null
+            };
         }
-
+        
         /// <summary>
-        /// Установка значения сериализуемого свойства
+        /// Установка значения сериализуемого свойства через рефлексию
         /// </summary>
-        /// <typeparam name="TValue">Тип значения свойства</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
         /// <param name="value">Значение сериализуемого свойства</param>
         public static void SetValue<TValue>(this SerializedProperty property, TValue value)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             object instance = property.serializedObject.targetObject;
             var path = property.propertyPath.Replace(NAME_SUFFIX_ARRAY, "[");
-
             var elements = path.Split('.');
             foreach (var element in elements.Take(elements.Length - 1))
             {
+                if (instance == null)
+                {
+                    return;
+                }
                 if (element.Contains("["))
                 {
-                    var elementName = element.Substring(0, element.IndexOf("["));
+                    var elementName = element.Substring(0, element.IndexOf('['));
                     var index = element.ExtractNumberLast();
                     instance = XReflection.GetFieldValue(instance, elementName, index);
                 }
@@ -586,19 +510,16 @@ namespace Lotus.Editor
                     instance = XReflection.GetFieldValue(instance, element);
                 }
             }
-
             if (ReferenceEquals(instance, null))
             {
                 return;
             }
-
             try
             {
                 var element = elements.Last();
-
                 if (element.Contains("["))
                 {
-                    var elementName = element.Substring(0, element.IndexOf("["));
+                    var elementName = element.Substring(0, element.IndexOf('['));
                     var index = element.ExtractNumberLast();
                     XReflection.SetFieldValue(instance, elementName, value, index);
                 }
@@ -609,388 +530,318 @@ namespace Lotus.Editor
             }
             catch
             {
-                return;
+                // Игнорируем несовместимые поля
             }
         }
-
+        
         /// <summary>
         /// Установить значение сериализуемого свойства напрямую без использования рефлексии
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="value">Значение</param>
+        /// <param name="value">Значение сериализуемого свойства</param>
         public static void SetValueDirect(this SerializedProperty property, object value)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             property.serializedObject.Update();
             switch (property.propertyType)
             {
-                case SerializedPropertyType.Generic:
-                    break;
                 case SerializedPropertyType.Integer:
+                    if (property.type == "long")
                     {
-                        if (property.type == "long")
-                        {
-                            property.longValue = Convert.ToInt64(value);
-                        }
-                        else
-                        {
-                            property.intValue = Convert.ToInt32(value);
-                        }
+                        property.longValue = Convert.ToInt64(value);
+                    }
+                    else
+                    {
+                        property.intValue = Convert.ToInt32(value);
                     }
                     break;
                 case SerializedPropertyType.Boolean:
-                    {
-                        property.boolValue = Convert.ToBoolean(value);
-                    }
+                    property.boolValue = Convert.ToBoolean(value);
                     break;
                 case SerializedPropertyType.Float:
+                    if (property.type == "double")
                     {
-                        if (property.type == "double")
-                        {
-                            property.doubleValue = Convert.ToDouble(value);
-                        }
-                        else
-                        {
-                            property.floatValue = Convert.ToSingle(value);
-                        }
+                        property.doubleValue = Convert.ToDouble(value);
+                    }
+                    else
+                    {
+                        property.floatValue = Convert.ToSingle(value);
                     }
                     break;
                 case SerializedPropertyType.String:
-                    {
-                        property.stringValue = Convert.ToString(value);
-                    }
+                    property.stringValue = Convert.ToString(value);
                     break;
                 case SerializedPropertyType.Color:
-                    {
-                        property.colorValue = XUnityColor.ToColor(value);
-                    }
+                    property.colorValue = XUnityColor.ToColor(value);
                     break;
                 case SerializedPropertyType.ObjectReference:
-                    {
-                        if (value is UnityEngine.Object unityObject)
-                        {
-                            property.objectReferenceValue = unityObject;
-                        }
-                    }
+                    property.objectReferenceValue = value as UnityEngine.Object;
+                    break;
+                case SerializedPropertyType.ExposedReference:
+                    property.exposedReferenceValue = value as UnityEngine.Object;
                     break;
                 case SerializedPropertyType.LayerMask:
-                    {
-                        property.intValue = XUnityLayerMask.ToLayerMask(value);
-                    }
+                    property.intValue = XUnityLayerMask.ToLayerMask(value);
+                    break;
+                case SerializedPropertyType.RenderingLayerMask:
+                    property.uintValue = Convert.ToUInt32(value);
                     break;
                 case SerializedPropertyType.Enum:
-                    {
-                        property.SetEnumValue(value);
-                    }
+                    property.SetEnumValue(value);
                     break;
                 case SerializedPropertyType.Vector2:
-                    {
-                        property.vector2Value = XUnityVector2.ToVector(value);
-                    }
+                    property.vector2Value = XUnityVector2.ToVector(value);
                     break;
                 case SerializedPropertyType.Vector3:
-                    {
-                        property.vector3Value = XUnityVector3.ToVector(value);
-                    }
+                    property.vector3Value = XUnityVector3.ToVector(value);
                     break;
                 case SerializedPropertyType.Vector4:
-                    {
-                        property.vector4Value = XUnityVector4.ToVector(value);
-                    }
+                    property.vector4Value = XUnityVector4.ToVector(value);
                     break;
                 case SerializedPropertyType.Rect:
-                    {
-                        property.rectValue = XUnityRect.ToRect(value);
-                    }
-                    break;
-                case SerializedPropertyType.ArraySize:
-                    break;
-                case SerializedPropertyType.Character:
+                    property.rectValue = XUnityRect.ToRect(value);
                     break;
                 case SerializedPropertyType.AnimationCurve:
+                    if (value is AnimationCurve animationCurve)
                     {
-                        if (value is AnimationCurve animationCurve)
-                        {
-                            property.animationCurveValue = animationCurve;
-                        }
+                        property.animationCurveValue = animationCurve;
                     }
                     break;
                 case SerializedPropertyType.Bounds:
-                    {
-                        property.boundsValue = XUnityBounds.ToBounds(value);
-                    }
+                    property.boundsValue = XUnityBounds.ToBounds(value);
                     break;
                 case SerializedPropertyType.Gradient:
+                    if (value is Gradient gradient)
                     {
-                        if (value is Gradient gradient)
-                        {
-                            property.gradientValue = gradient;
-                        }
+                        property.gradientValue = gradient;
                     }
                     break;
                 case SerializedPropertyType.Quaternion:
-                    {
-                        property.quaternionValue = XUnityQuaternion.ToQuaternion(value);
-                    }
-                    break;
-                case SerializedPropertyType.ExposedReference:
-                    {
-                        property.exposedReferenceValue = (UnityEngine.Object)value;
-                    }
-                    break;
-                case SerializedPropertyType.FixedBufferSize:
+                    property.quaternionValue = XUnityQuaternion.ToQuaternion(value);
                     break;
                 case SerializedPropertyType.Vector2Int:
-                    {
-                        property.vector2IntValue = XUnityVector2Int.ToVector(value);
-                    }
+                    property.vector2IntValue = XUnityVector2Int.ToVector(value);
                     break;
                 case SerializedPropertyType.Vector3Int:
-                    {
-                        property.vector3IntValue = XUnityVector3Int.ToVector(value);
-                    }
+                    property.vector3IntValue = XUnityVector3Int.ToVector(value);
                     break;
                 case SerializedPropertyType.RectInt:
-                    {
-                        property.rectIntValue = XUnityRectInt.ToRect(value);
-                    }
+                    property.rectIntValue = XUnityRectInt.ToRect(value);
                     break;
                 case SerializedPropertyType.BoundsInt:
+                    property.boundsIntValue = XUnityBoundsInt.ToBounds(value);
+                    break;
+                case SerializedPropertyType.Hash128:
+                    if (value is Hash128 hash)
                     {
-                        property.boundsIntValue = XUnityBoundsInt.ToBounds(value);
+                        property.hash128Value = hash;
+                    }
+                    else if (value is string hashString)
+                    {
+                        property.hash128Value = Hash128.Parse(hashString);
                     }
                     break;
                 case SerializedPropertyType.ManagedReference:
-                    {
-                        property.managedReferenceValue = value;
-                    }
-                    break;
-                default:
+                    property.managedReferenceValue = value;
                     break;
             }
-
-            property.serializedObject.ApplyModifiedProperties();
+            if (property.serializedObject.ApplyModifiedProperties())
+            {
+                property.Save();
+            }
         }
-
+        
         /// <summary>
         /// Ограничение значения сериализуемого свойства по максимуму
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="maxValue">Максимальное значение</param>
+        /// <param name="maxValue">Значение максимума</param>
         public static void SetValueDirectMaximum(this SerializedProperty property, object maxValue)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             property.serializedObject.Update();
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
+                    if (property.type == "long")
                     {
-                        if (property.type == "long")
-                        {
-                            var max = Convert.ToInt64(maxValue);
-                            if (property.longValue > max)
-                            {
-                                property.longValue = max;
-                            }
-                        }
-                        else
-                        {
-                            var max = Convert.ToInt32(maxValue);
-                            if (property.intValue > max)
-                            {
-                                property.intValue = max;
-                            }
-                        }
+                        var max = Convert.ToInt64(maxValue);
+                        if (property.longValue > max) property.longValue = max;
+                    }
+                    else
+                    {
+                        var max = Convert.ToInt32(maxValue);
+                        if (property.intValue > max) property.intValue = max;
                     }
                     break;
                 case SerializedPropertyType.Float:
+                    if (property.type == "double")
                     {
-                        if (property.type == "double")
-                        {
-                            var max = Convert.ToDouble(maxValue);
-                            if (property.doubleValue > max)
-                            {
-                                property.doubleValue = max;
-                            }
-                        }
-                        else
-                        {
-                            var max = Convert.ToSingle(maxValue);
-                            if (property.floatValue > max)
-                            {
-                                property.floatValue = max;
-                            }
-                        }
+                        var max = Convert.ToDouble(maxValue);
+                        if (property.doubleValue > max) property.doubleValue = max;
+                    }
+                    else
+                    {
+                        var max = Convert.ToSingle(maxValue);
+                        if (property.floatValue > max) property.floatValue = max;
                     }
                     break;
-                default:
-                    break;
             }
-
-            property.serializedObject.ApplyModifiedProperties();
+            if (property.serializedObject.ApplyModifiedProperties())
+            {
+                property.Save();
+            }
         }
-
+        
         /// <summary>
         /// Ограничение значения сериализуемого свойства по минимуму
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="minValue">Минимальное значение</param>
+        /// <param name="minValue">Значение минимума</param>
         public static void SetValueDirectMinimum(this SerializedProperty property, object minValue)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             property.serializedObject.Update();
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
+                    if (property.type == "long")
                     {
-                        if (property.type == "long")
-                        {
-                            var min = Convert.ToInt64(minValue);
-                            if (property.longValue < min)
-                            {
-                                property.longValue = min;
-                            }
-                        }
-                        else
-                        {
-                            var min = Convert.ToInt32(minValue);
-                            if (property.intValue < min)
-                            {
-                                property.intValue = min;
-                            }
-                        }
+                        var min = Convert.ToInt64(minValue);
+                        if (property.longValue < min) property.longValue = min;
+                    }
+                    else
+                    {
+                        var min = Convert.ToInt32(minValue);
+                        if (property.intValue < min) property.intValue = min;
                     }
                     break;
                 case SerializedPropertyType.Float:
+                    if (property.type == "double")
                     {
-                        if (property.type == "double")
-                        {
-                            var min = Convert.ToDouble(minValue);
-                            if (property.doubleValue < min)
-                            {
-                                property.doubleValue = min;
-                            }
-                        }
-                        else
-                        {
-                            var min = Convert.ToSingle(minValue);
-                            if (property.floatValue < min)
-                            {
-                                property.floatValue = min;
-                            }
-                        }
+                        var min = Convert.ToDouble(minValue);
+                        if (property.doubleValue < min) property.doubleValue = min;
+                    }
+                    else
+                    {
+                        var min = Convert.ToSingle(minValue);
+                        if (property.floatValue < min) property.floatValue = min;
                     }
                     break;
-                default:
-                    break;
             }
-
-            property.serializedObject.ApplyModifiedProperties();
+            if (property.serializedObject.ApplyModifiedProperties())
+            {
+                property.Save();
+            }
         }
-
+        
         /// <summary>
-        /// Изменения значения сериализуемого свойства (прибавление)
+        /// Изменение значения сериализуемого свойства (прибавление)
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="deltaValue">Шаг приращения</param>
+        /// <param name="deltaValue">Значение прибавления</param>
         public static void SetValueDirectAdd(this SerializedProperty property, object deltaValue)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             property.serializedObject.Update();
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
+                    if (property.type == "long")
                     {
-                        if (property.type == "long")
-                        {
-                            property.longValue += Convert.ToInt64(deltaValue);
-                        }
-                        else
-                        {
-                            property.intValue += Convert.ToInt32(deltaValue);
-                        }
+                        property.longValue += Convert.ToInt64(deltaValue);
+                    }
+                    else
+                    {
+                        property.intValue += Convert.ToInt32(deltaValue);
                     }
                     break;
                 case SerializedPropertyType.Float:
+                    if (property.type == "double")
                     {
-                        if (property.type == "double")
-                        {
-                            property.doubleValue += Convert.ToDouble(deltaValue);
-                        }
-                        else
-                        {
-                            property.floatValue += Convert.ToSingle(deltaValue);
-                        }
+                        property.doubleValue += Convert.ToDouble(deltaValue);
+                    }
+                    else
+                    {
+                        property.floatValue += Convert.ToSingle(deltaValue);
                     }
                     break;
-                default:
-                    break;
             }
-
-            property.serializedObject.ApplyModifiedProperties();
+            if (property.serializedObject.ApplyModifiedProperties())
+            {
+                property.Save();
+            }
         }
-
+        
         /// <summary>
-        /// Изменения значения сериализуемого свойства (уменьшение)
+        /// Изменение значения сериализуемого свойства (уменьшение)
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="deltaValue">Шаг приращения</param>
+        /// <param name="deltaValue">Значение уменьшения</param>
         public static void SetValueDirectSubtract(this SerializedProperty property, object deltaValue)
         {
+            if (property?.serializedObject == null)
+            {
+                return;
+            }
             property.serializedObject.Update();
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
+                    if (property.type == "long")
                     {
-                        if (property.type == "long")
-                        {
-                            property.longValue -= Convert.ToInt64(deltaValue);
-                        }
-                        else
-                        {
-                            property.intValue -= Convert.ToInt32(deltaValue);
-                        }
+                        property.longValue -= Convert.ToInt64(deltaValue);
+                    }
+                    else
+                    {
+                        property.intValue -= Convert.ToInt32(deltaValue);
                     }
                     break;
                 case SerializedPropertyType.Float:
+                    if (property.type == "double")
                     {
-                        if (property.type == "double")
-                        {
-                            property.doubleValue -= Convert.ToDouble(deltaValue);
-                        }
-                        else
-                        {
-                            property.floatValue -= Convert.ToSingle(deltaValue);
-                        }
+                        property.doubleValue -= Convert.ToDouble(deltaValue);
+                    }
+                    else
+                    {
+                        property.floatValue -= Convert.ToSingle(deltaValue);
                     }
                     break;
-                default:
-                    break;
             }
-
-            property.serializedObject.ApplyModifiedProperties();
-        }
-
-        /// <summary>
-        /// Изменения значения сериализуемого свойства (уменьшение)
-        /// </summary>
-        /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="deltaValue">Шаг приращения</param>
-        [Obsolete("Опечатка в имени. Используйте SetValueDirectSubtract")]
-        public static void SetValueDirectSubstract(this SerializedProperty property, object deltaValue)
-        {
-            property.SetValueDirectSubtract(deltaValue);
+            if (property.serializedObject.ApplyModifiedProperties())
+            {
+                property.Save();
+            }
         }
         #endregion
-
+        
         #region Enum methods
         /// <summary>
         /// Установить значение сериализуемого свойства указанного типа перечисления
         /// </summary>
-        /// <typeparam name="TEnum">Тип перечисления</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="value">Значение</param>
+        /// <param name="value">Значение сериализуемого свойства</param>
         public static void SetEnumValue<TEnum>(this SerializedProperty property, TEnum value) where TEnum : struct
         {
+            if (property == null)
+            {
+                return;
+            }
             if (property.propertyType == SerializedPropertyType.Enum)
             {
-                property.intValue = Convert.ToInt32(value);
+                property.enumValueFlag = Convert.ToInt32(value);
             }
             else
             {
@@ -1002,9 +853,13 @@ namespace Lotus.Editor
         /// Установить значение сериализуемого свойства перечислением
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="value">Значение</param>
+        /// <param name="value">Значение сериализуемого свойства</param>
         public static void SetEnumValue(this SerializedProperty property, Enum value)
         {
+            if (property == null)
+            {
+                return;
+            }
             if (property.propertyType == SerializedPropertyType.Enum)
             {
                 if (value == null)
@@ -1013,7 +868,7 @@ namespace Lotus.Editor
                 }
                 else
                 {
-                    property.intValue = Convert.ToInt32(value);
+                    property.enumValueFlag = Convert.ToInt32(value);
                 }
             }
             else
@@ -1026,9 +881,13 @@ namespace Lotus.Editor
         /// Установить значение сериализуемого свойства базовым объектом
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="value">Значение</param>
+        /// <param name="value">Значение сериализуемого свойства</param>
         public static void SetEnumValue(this SerializedProperty property, object value)
         {
+            if (property == null)
+            {
+                return;
+            }
             if (property.propertyType == SerializedPropertyType.Enum)
             {
                 if (value == null)
@@ -1037,7 +896,7 @@ namespace Lotus.Editor
                 }
                 else
                 {
-                    property.intValue = Convert.ToInt32(value);
+                    property.enumValueFlag = Convert.ToInt32(value);
                 }
             }
             else
@@ -1049,23 +908,25 @@ namespace Lotus.Editor
         /// <summary>
         /// Получить значение сериализуемого свойства указанного типа перечисления
         /// </summary>
-        /// <typeparam name="TEnum">Тип перечисления</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Значение</returns>
+        /// <returns>Значение сериализуемого свойства</returns>
         public static TEnum GetEnumValue<TEnum>(this SerializedProperty property) where TEnum : struct, Enum
         {
+            if (property == null)
+            {
+                return default;
+            }
             if (property.propertyType == SerializedPropertyType.Enum)
             {
                 try
                 {
-                    return XEnumConverter.ToEnum<TEnum>(property.intValue);
+                    return XEnumConverter.ToEnum<TEnum>(property.enumValueFlag);
                 }
                 catch
                 {
                     return default;
                 }
             }
-
             Debug.LogErrorFormat("SerializedProperty <{0}> is not an enumeration type", property.name);
             return default;
         }
@@ -1075,27 +936,29 @@ namespace Lotus.Editor
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
         /// <param name="enumType">Тип перечисления</param>
-        /// <returns>Значение</returns>
+        /// <returns>Значение сериализуемого свойства</returns>
         public static Enum GetEnumValue(this SerializedProperty property, Type enumType)
         {
+            if (property == null || enumType == null)
+            {
+                return null;
+            }
             if (!enumType.IsEnum)
             {
                 Debug.LogErrorFormat("Type <{0}> must be an enumerated type", enumType.Name);
                 return null;
             }
-
             if (property.propertyType == SerializedPropertyType.Enum)
             {
                 try
                 {
-                    return XEnumConverter.ToEnumOfType(enumType, property.intValue);
+                    return XEnumConverter.ToEnumOfType(enumType, property.enumValueFlag);
                 }
                 catch
                 {
-                    return Enum.GetValues(enumType).Cast<Enum>().First();
+                    return Enum.GetValues(enumType).Cast<Enum>().FirstOrDefault();
                 }
             }
-
             Debug.LogErrorFormat("SerializedProperty <{0}> is not an enumeration type", property.name);
             return null;
         }
@@ -1106,16 +969,15 @@ namespace Lotus.Editor
         /// Получение пути родительского свойства
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Путь к родительскому свойству</returns>
+        /// <returns>Путь родительского свойства</returns>
         public static string GetParentPath(this SerializedProperty property)
         {
-            var lastDot = property.propertyPath.LastIndexOf('.');
-            if (lastDot == -1)
+            if (property == null || string.IsNullOrEmpty(property.propertyPath))
             {
-                return "";
+                return string.Empty;
             }
-
-            return property.propertyPath.Substring(0, lastDot);
+            var lastDot = property.propertyPath.LastIndexOf('.');
+            return lastDot == -1 ? string.Empty : property.propertyPath.Substring(0, lastDot);
         }
 
         /// <summary>
@@ -1125,34 +987,42 @@ namespace Lotus.Editor
         /// <returns>Родительское свойство</returns>
         public static SerializedProperty GetParentProperty(this SerializedProperty property)
         {
+            if (property?.serializedObject == null)
+            {
+                return null;
+            }
             var lastDot = property.propertyPath.LastIndexOf('.');
             if (lastDot == -1)
             {
                 return property;
             }
-
             var parentPath = property.propertyPath.Substring(0, lastDot);
             return property.serializedObject.FindProperty(parentPath);
         }
-
+        
         /// <summary>
         /// Получение значения родительского свойства или непосредственно компонента сериализуемого свойства
         /// </summary>
-        /// <typeparam name="TValue">Тип значения свойства</typeparam>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Значение родительского свойства сериализуемого свойства</returns>
+        /// <returns>Значение родительского свойства или непосредственно компонента сериализуемого свойства</returns>
         public static TValue GetParentValue<TValue>(this SerializedProperty property)
         {
+            if (property?.serializedObject == null)
+            {
+                return default;
+            }
             object instance = property.serializedObject.targetObject;
-
             var path = property.propertyPath.Replace(NAME_SUFFIX_ARRAY, "[");
             var elements = path.Split('.');
-
             foreach (var element in elements.Take(elements.Length - 1))
             {
+                if (instance == null)
+                {
+                    return default;
+                }
                 if (element.Contains("["))
                 {
-                    var elementName = element.Substring(0, element.IndexOf("["));
+                    var elementName = element.Substring(0, element.IndexOf('['));
                     var index = element.ExtractNumberLast();
                     instance = XReflection.GetFieldValue(instance, elementName, index);
                 }
@@ -1161,27 +1031,37 @@ namespace Lotus.Editor
                     instance = XReflection.GetFieldValue(instance, element);
                 }
             }
-
-            return (TValue)instance;
+            return instance is TValue value ? value : default;
         }
         #endregion
-
+        
         #region Editor prefs methods
         /// <summary>
-        /// Получение имени свойства привязанного к конкретному компоненту (игровому объекту)
+        /// Получение имени свойства, привязанного к конкретному компоненту в текущей сессии (EntityId)
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Уникальное имя</returns>
+        /// <returns>Имя свойства</returns>
         public static string GetHashNameInstance(this SerializedProperty property)
         {
-            return property.propertyPath + "_" + property.serializedObject.targetObject.GetEntityId().ToString();
+            return $"{property.propertyPath}_{property.serializedObject.targetObject.GetEntityId()}";
         }
 
         /// <summary>
-        /// Получение имени свойства привязанного к типу
+        /// Получение стабильного глобального имени свойства, сохраняющегося между перезапусками редактора (GlobalObjectId)
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Уникальное имя</returns>
+        /// <returns>Имя свойства</returns>
+        public static string GetGlobalHashName(this SerializedProperty property)
+        {
+            var globalId = GlobalObjectId.GetGlobalObjectIdSlow(property.serializedObject.targetObject);
+            return $"{property.propertyPath}_{globalId}";
+        }
+
+        /// <summary>
+        /// Получение имени свойства, привязанного к типу
+        /// </summary>
+        /// <param name="property">Сериализируемое свойство</param>
+        /// <returns>Имя свойства</returns>
         public static string GetHashNameType(this SerializedProperty property)
         {
             var typeName = property.serializedObject.targetObject.GetType().FullName;
@@ -1190,28 +1070,27 @@ namespace Lotus.Editor
                 var propertyPath = property.propertyPath.Replace(NAME_SUFFIX_ARRAY, "[");
                 return typeName + '.' + propertyPath.RemoveAllBetweenSymbolWithSymbols('[', ']');
             }
-
             return typeName + '.' + property.propertyPath;
         }
 
         /// <summary>
-        /// Сохранение значения по имени свойства привязанного к конкретному компоненту (игровому объекту)
+        /// Сохранение булева значения в EditorPrefs по имени свойства
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="prefix">Префикс имени</param>
-        /// <param name="value">Значение</param>
+        /// <param name="prefix">Префикс имени свойства</param>
+        /// <param name="value">Значение булева свойства</param>
         public static void SaveBoolEditor(this SerializedProperty property, string prefix, bool value)
         {
             EditorPrefs.SetBool(property.GetHashNameInstance() + prefix, value);
         }
 
         /// <summary>
-        /// Загрузка значения по имени свойства привязанного к конкретному компоненту (игровому объекту)
+        /// Загрузка булева значения из EditorPrefs по имени свойства
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <param name="prefix">Префикс имени</param>
+        /// <param name="prefix">Префикс имени свойства</param>
         /// <param name="defaultValue">Значение по умолчанию</param>
-        /// <returns>Значение</returns>
+        /// <returns>Значение булева свойства</returns>
         public static bool LoadEditorBool(this SerializedProperty property, string prefix, bool defaultValue = true)
         {
             return EditorPrefs.GetBool(property.GetHashNameInstance() + prefix, defaultValue);
@@ -1220,80 +1099,69 @@ namespace Lotus.Editor
 
         #region Collection methods
         /// <summary>
-        /// Проверка свойства на тип коллекции
+        /// Проверка свойства на тип коллекции (стандартные и коллекции системы Lotus)
         /// </summary>
-        /// <remarks>
-        /// К коллекциям относятся как стандартные коллекции так и коллекции системы Lotus
-        /// </remarks>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Статус коллекции свойства</returns>
+        /// <returns>true, если свойство является коллекцией, иначе false</returns>
         public static bool IsCollection(this SerializedProperty property)
         {
+            if (property == null)
+            {
+                return false;
+            }
             if (property.isArray && property.propertyType != SerializedPropertyType.String)
             {
                 return true;
             }
-
-            if (property.propertyType == SerializedPropertyType.Generic)
-            {
-                if (property.FindPropertyRelative(NAME_LOTUS_ARRAY) != null)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return property.propertyType == SerializedPropertyType.Generic &&
+            property.FindPropertyRelative(NAME_LOTUS_ARRAY) != null;
         }
 
         /// <summary>
         /// Проверка на элемент коллекции
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Статус элемент коллекции</returns>
+        /// <returns>true, если свойство является элементом коллекции, иначе false</returns>
         public static bool IsElementCollection(this SerializedProperty property)
         {
-            return property.propertyPath[property.propertyPath.Length - 1] == ']';
+            return property != null &&
+            !string.IsNullOrEmpty(property.propertyPath) &&
+            property.propertyPath.EndsWith("]", StringComparison.Ordinal);
         }
 
         /// <summary>
         /// Проверка свойства на тип стандартной коллекции: Array или List
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Статус коллекции свойства</returns>
+        /// <returns>true, если свойство является стандартной коллекцией, иначе false</returns>
         public static bool IsStandardCollection(this SerializedProperty property)
         {
-            return property.isArray && property.propertyType != SerializedPropertyType.String;
+            return property != null && property.isArray && property.propertyType != SerializedPropertyType.String;
         }
 
         /// <summary>
-        /// Проверка свойства на тип коллекции Lotus: производные коллекции от <see cref="ListArray{TItem}"/>
+        /// Проверка свойства на тип коллекции Lotus: производные коллекции от
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Статус коллекции свойства</returns>
+        /// <returns>true, если свойство является коллекцией Lotus, иначе false</returns>
         public static bool IsLotusCollection(this SerializedProperty property)
         {
-            if (property.propertyType == SerializedPropertyType.Generic)
-            {
-                if (property.FindPropertyRelative(NAME_LOTUS_ARRAY) != null)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return property != null &&
+            property.propertyType == SerializedPropertyType.Generic &&
+            property.FindPropertyRelative(NAME_LOTUS_ARRAY) != null;
         }
 
         /// <summary>
         /// Получение сериализуемого свойства внутреннего массива данных от коллекции Lotus
         /// </summary>
         /// <param name="property">Сериализируемое свойство</param>
-        /// <returns>Сериализируемое свойство внутреннего массива данных</returns>
+        /// <returns>Сериализируемое свойство внутреннего массива данных от коллекции Lotus</returns>
         public static SerializedProperty GetLotusInnerCollection(this SerializedProperty property)
         {
-            return property.FindPropertyRelative(NAME_LOTUS_ARRAY);
+            return property?.FindPropertyRelative(NAME_LOTUS_ARRAY);
         }
         #endregion
-
+        
         #region Attribute methods
         /// <summary>
         /// Получение атрибута
@@ -1303,7 +1171,12 @@ namespace Lotus.Editor
         /// <returns>Атрибут</returns>
         public static TAttribute GetAttribute<TAttribute>(this SerializedProperty property) where TAttribute : Attribute
         {
-            return XEditorCachedData.GetMember(property).GetAttribute<TAttribute>();
+            if (property == null)
+            {
+                return null;
+            }
+
+            return XEditorCachedData.GetMember(property)?.GetAttribute<TAttribute>();
         }
         #endregion
     }

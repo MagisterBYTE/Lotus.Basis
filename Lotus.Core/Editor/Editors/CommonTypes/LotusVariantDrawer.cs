@@ -14,7 +14,7 @@ namespace Lotus.Editor
     /// Редактор для рисования параметров универсального типа данных
     /// </summary>
     [CustomPropertyDrawer(typeof(CVariant))]
-    public class LotusVariantDrawer : PropertyDrawer
+    public class VariantDrawer : PropertyDrawer
     {
         #region Constants
         /// <summary>

@@ -12,7 +12,7 @@ namespace Lotus.Editor
     /// Редактор для рисования свойства типа BoolObserved
     /// </summary>
     [CustomPropertyDrawer(typeof(BoolObserved))]
-    public class LotusBoolObservedDrawer : PropertyDrawer
+    public class BoolObservedDrawer : PropertyDrawer
     {
         #region Unity events
         /// <summary>
@@ -51,7 +51,7 @@ namespace Lotus.Editor
     /// Редактор для рисования свойства типа IntObserved
     /// </summary>
     [CustomPropertyDrawer(typeof(IntObserved))]
-    public class LotusIntObservedDrawer : PropertyDrawer
+    public class IntObservedDrawer : PropertyDrawer
     {
         #region Unity events
         /// <summary>
@@ -90,7 +90,7 @@ namespace Lotus.Editor
     /// Редактор для рисования свойства типа SingleObserved
     /// </summary>
     [CustomPropertyDrawer(typeof(SingleObserved))]
-    public class LotusSingleObservedDrawer : PropertyDrawer
+    public class SingleObservedDrawer : PropertyDrawer
     {
         #region Unity events
         /// <summary>
@@ -129,7 +129,7 @@ namespace Lotus.Editor
     /// Редактор для рисования свойства типа StringObserved
     /// </summary>
     [CustomPropertyDrawer(typeof(StringObserved))]
-    public class LotusStringObservedDrawer : PropertyDrawer
+    public class StringObservedDrawer : PropertyDrawer
     {
         #region Unity events
         /// <summary>

@@ -214,7 +214,7 @@ namespace Lotus.Editor
             EditorGUILayout.BeginHorizontal();
             {
                 EditorGUI.indentLevel++;
-                LotusVariantDrawer.DrawLayoutVariant(FirstArgumentName, FirstArgument);
+                VariantDrawer.DrawLayoutVariant(FirstArgumentName, FirstArgument);
                 EditorGUI.indentLevel--;
 
                 //if (MethodAttribute is LotusMethodArgFileAttribute)
@@ -370,7 +370,7 @@ namespace Lotus.Editor
             EditorGUILayout.BeginHorizontal();
             {
                 EditorGUI.indentLevel++;
-                LotusVariantDrawer.DrawLayoutVariant(SecondArgumentName, SecondArgument);
+                VariantDrawer.DrawLayoutVariant(SecondArgumentName, SecondArgument);
                 EditorGUI.indentLevel--;
             }
             EditorGUILayout.EndHorizontal();

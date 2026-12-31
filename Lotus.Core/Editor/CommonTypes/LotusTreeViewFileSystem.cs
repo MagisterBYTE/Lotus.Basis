@@ -12,7 +12,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Элемент для отображения дерева файловой системы для редактора Unity
     /// </summary>
-    public class CTreeViewFileSystem : TreeViewControlBase<FileSystemCollectionViewModel,
+    public class TreeViewFileSystem : TreeViewControlBase<FileSystemCollectionViewModel,
         FileSystemViewModel, ILotusFileSystemEntity>
     {
         #region Fields
@@ -43,7 +43,7 @@ namespace Lotus.Editor
         /// <summary>
         /// Конструктор по умолчанию инициализирует объект класса предустановленными значениями
         /// </summary>
-        public CTreeViewFileSystem()
+        public TreeViewFileSystem()
             : base(new FileSystemCollectionViewModel())
         {
         }
@@ -52,7 +52,7 @@ namespace Lotus.Editor
         /// Конструктор инициализирует объект класса указанными параметрами
         /// </summary>
         /// <param name="data">Данные корневого узла</param>
-        public CTreeViewFileSystem(ILotusFileSystemEntity data)
+        public TreeViewFileSystem(ILotusFileSystemEntity data)
             : base(new FileSystemCollectionViewModel(), data)
         {
         }

@@ -30,6 +30,11 @@ namespace Lotus.Core
     public enum TLogType
     {
         /// <summary>
+        /// Полная трассировка сообщения
+        /// </summary>
+        Trace,
+
+        /// <summary>
         /// Информационное сообщение.
         /// </summary>
         Info,

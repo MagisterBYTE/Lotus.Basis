@@ -21,6 +21,12 @@ namespace Lotus.Core
         ILotusViewModelHierarchy CreateViewModelHierarchy(object model, ILotusViewModelHierarchy? parent);
 
         /// <summary>
+        /// Посещение каждого элемента ViewModel с указанным предикатом.
+        /// </summary>
+        /// <param name="match">Предикат.</param>
+        void Visit(Predicate<ILotusViewModelHierarchy> match);
+
+        /// <summary>
         /// Проверка возможности перемещения или копирования группы элементов ViewModel.
         /// </summary>
         /// <param name="sources">Список перемещаемых элементов.</param>

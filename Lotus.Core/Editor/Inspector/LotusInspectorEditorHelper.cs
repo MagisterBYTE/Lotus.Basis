@@ -291,7 +291,7 @@ namespace Lotus.Editor
             if (property != null)
             {
                 // Есть атрибут имени
-                LotusDisplayNameAttribute name = property.GetAttribute<LotusDisplayNameAttribute>();
+                var name = property.GetAttribute<LotusDisplayNameAttribute>();
                 if (name != null)
                 {
                     Content.text = name.Name;
@@ -303,7 +303,7 @@ namespace Lotus.Editor
                 }
 
                 // Есть атрибут подсказки
-                TooltipAttribute tooltip = property.GetAttribute<TooltipAttribute>();
+                var tooltip = property.GetAttribute<TooltipAttribute>();
                 if (tooltip != null)
                 {
                     Content.tooltip = tooltip.tooltip;
@@ -358,11 +358,11 @@ namespace Lotus.Editor
         /// <param name="textAnchor">Выравнивание текста</param>
         public static void DrawSection(GUIContent content, Color colorText, TextAnchor textAnchor = TextAnchor.MiddleCenter)
         {
-            GUIStyle style = EditorStyles.boldLabel;
+            var style = EditorStyles.boldLabel;
 
             // Старые параметры
-            Color oldColor = style.normal.textColor;
-            TextAnchor oldAnchor = style.alignment;
+            var oldColor = style.normal.textColor;
+            var oldAnchor = style.alignment;
             style.fontSize++;
 
             // Новые параметры
@@ -420,11 +420,11 @@ namespace Lotus.Editor
         /// <param name="textAnchor">Выравнивание текста</param>
         public static void DrawSectionBox(GUIContent content, Color colorText, TextAnchor textAnchor = TextAnchor.MiddleCenter)
         {
-            GUIStyle style = EditorStyles.boldLabel;
+            var style = EditorStyles.boldLabel;
 
             // Старые параметры
-            Color oldColor = style.normal.textColor;
-            TextAnchor oldAnchor = style.alignment;
+            var oldColor = style.normal.textColor;
+            var oldAnchor = style.alignment;
             style.fontSize++;
 
             // Новые параметры
@@ -432,7 +432,7 @@ namespace Lotus.Editor
             style.alignment = textAnchor;
 
             // Рисуем
-            Rect position = EditorGUILayout.BeginHorizontal();
+            var position = EditorGUILayout.BeginHorizontal();
             {
                 //GUILayout.Space(-OffsetFoldoutOne);
                 GUILayout.Box(GUIContent.none, EditorStyles.helpBox, GUILayout.Height(XInspectorViewParams.HEADER_HEIGHT + EditorGUIUtility.standardVerticalSpacing));
@@ -479,7 +479,7 @@ namespace Lotus.Editor
 
             if (Event.current.type == EventType.MouseDown)
             {
-                Rect mouseRect = GUILayoutUtility.GetLastRect();
+                var mouseRect = GUILayoutUtility.GetLastRect();
                 if (mouseRect.Contains(Event.current.mousePosition))
                 {
                     opened = !opened;
@@ -518,7 +518,7 @@ namespace Lotus.Editor
             ContentHeader.text = result;
             DrawSectionBox(ContentHeader, textAnchor);
 
-            Rect mouseRect = GUILayoutUtility.GetLastRect();
+            var mouseRect = GUILayoutUtility.GetLastRect();
 
             if (opened)
             {
@@ -630,11 +630,11 @@ namespace Lotus.Editor
         /// <param name="textAnchor">Выравнивание текста</param>
         public static void DrawGroup(GUIContent content, Color colorText, int indent, TextAnchor textAnchor = TextAnchor.MiddleLeft)
         {
-            GUIStyle style = EditorStyles.boldLabel;
+            var style = EditorStyles.boldLabel;
 
             // Старые параметры
-            Color oldColor = style.normal.textColor;
-            TextAnchor oldAnchor = style.alignment;
+            var oldColor = style.normal.textColor;
+            var oldAnchor = style.alignment;
 
             // Новые параметры
             style.normal.textColor = colorText;
@@ -689,18 +689,18 @@ namespace Lotus.Editor
         /// <param name="textAnchor">Выравнивание текста</param>
         public static void DrawGroupBox(string text, Color colorText, int indent, TextAnchor textAnchor = TextAnchor.MiddleCenter)
         {
-            GUIStyle style = EditorStyles.boldLabel;
+            var style = EditorStyles.boldLabel;
 
             // Старые параметры
-            Color oldColor = style.normal.textColor;
-            TextAnchor oldAnchor = style.alignment;
+            var oldColor = style.normal.textColor;
+            var oldAnchor = style.alignment;
 
             // Новые параметры
             style.normal.textColor = colorText;
             style.alignment = textAnchor;
 
             // Рисуем
-            Rect position = EditorGUILayout.BeginHorizontal();
+            var position = EditorGUILayout.BeginHorizontal();
             {
                 if (indent > 0)
                 {
@@ -748,7 +748,7 @@ namespace Lotus.Editor
 
             if (Event.current.type == EventType.MouseDown)
             {
-                Rect mouseRect = GUILayoutUtility.GetLastRect();
+                var mouseRect = GUILayoutUtility.GetLastRect();
                 if (mouseRect.Contains(Event.current.mousePosition))
                 {
                     opened = !opened;
@@ -786,7 +786,7 @@ namespace Lotus.Editor
 
             DrawGroupBox(result, textAnchor);
 
-            Rect mouseRect = GUILayoutUtility.GetLastRect();
+            var mouseRect = GUILayoutUtility.GetLastRect();
 
             if (opened)
             {
@@ -879,7 +879,7 @@ namespace Lotus.Editor
 
             DrawGroupBox(result, XEditorStyles.ColorHeaderGroup, indent, textAnchor);
 
-            Rect mouseRect = GUILayoutUtility.GetLastRect();
+            var mouseRect = GUILayoutUtility.GetLastRect();
 
             if (opened)
             {
@@ -1214,11 +1214,11 @@ namespace Lotus.Editor
         /// <returns>Измененное значение свойства</returns>
         public static bool PropertyBooleanAsGroup(string name, bool value)
         {
-            GUIStyle style = EditorStyles.label;
+            var style = EditorStyles.label;
 
             // Старые параметры
-            Color oldColor = style.normal.textColor;
-            Font oldFont = style.font;
+            var oldColor = style.normal.textColor;
+            var oldFont = style.font;
 
             // Новые параметры
             style.normal.textColor = XEditorStyles.ColorHeaderGroup;
@@ -1593,7 +1593,7 @@ namespace Lotus.Editor
         /// <param name="property">Сериализируемое свойство</param>
         public static void DrawDecorateAttributes(SerializedProperty property)
         {
-            CCachedMember cachedData = XEditorCachedData.GetMember(property);
+            var cachedData = XEditorCachedData.GetMember(property);
             DrawDecorateAttributes(cachedData);
         }
 
@@ -1603,7 +1603,7 @@ namespace Lotus.Editor
         /// <param name="memberInfo">Метаданные члена данных</param>
         public static void DrawDecorateAttributes(MemberInfo memberInfo)
         {
-            CCachedMember cachedData = XEditorCachedData.GetMember(memberInfo);
+            var cachedData = XEditorCachedData.GetMember(memberInfo);
             DrawDecorateAttributes(cachedData);
         }
 
@@ -1614,21 +1614,21 @@ namespace Lotus.Editor
         public static void DrawDecorateAttributes(CCachedMember cachedData)
         {
             // Space
-            SpaceAttribute spaceAttribute = cachedData.GetAttribute<SpaceAttribute>();
+            var spaceAttribute = cachedData.GetAttribute<SpaceAttribute>();
             if (spaceAttribute != null)
             {
                 GUILayout.Space(spaceAttribute.height);
             }
 
             // Header
-            HeaderAttribute headerAttribute = cachedData.GetAttribute<HeaderAttribute>();
+            var headerAttribute = cachedData.GetAttribute<HeaderAttribute>();
             if (headerAttribute != null)
             {
                 GUILayout.Label(headerAttribute.header, EditorStyles.boldLabel);
             }
 
             // HeaderSection
-            LotusHeaderSectionAttribute headerSectionAttribute = cachedData.GetAttribute<LotusHeaderSectionAttribute>();
+            var headerSectionAttribute = cachedData.GetAttribute<LotusHeaderSectionAttribute>();
             if (headerSectionAttribute != null)
             {
                 XEditorInspector.DrawSection(headerSectionAttribute.Name, headerSectionAttribute.TextColor,
@@ -1636,7 +1636,7 @@ namespace Lotus.Editor
             }
 
             // HeaderSectionBox
-            LotusHeaderSectionBoxAttribute headerSectionBoxAttribute = cachedData.GetAttribute<LotusHeaderSectionBoxAttribute>();
+            var headerSectionBoxAttribute = cachedData.GetAttribute<LotusHeaderSectionBoxAttribute>();
             if (headerSectionBoxAttribute != null)
             {
                 XEditorInspector.DrawSectionBox(headerSectionBoxAttribute.Name, headerSectionBoxAttribute.TextColor,
@@ -1644,7 +1644,7 @@ namespace Lotus.Editor
             }
 
             // HeaderGroup
-            LotusHeaderGroupAttribute headerGroupAttribute = cachedData.GetAttribute<LotusHeaderGroupAttribute>();
+            var headerGroupAttribute = cachedData.GetAttribute<LotusHeaderGroupAttribute>();
             if (headerGroupAttribute != null)
             {
                 if (headerGroupAttribute.TextColor == XColors.Zero)
@@ -1659,7 +1659,7 @@ namespace Lotus.Editor
             }
 
             // HeaderGroup
-            LotusHeaderGroupBoxAttribute headerGroupBoxAttribute = cachedData.GetAttribute<LotusHeaderGroupBoxAttribute>();
+            var headerGroupBoxAttribute = cachedData.GetAttribute<LotusHeaderGroupBoxAttribute>();
             if (headerGroupBoxAttribute != null)
             {
                 if (headerGroupBoxAttribute.TextColor == XColors.Zero)

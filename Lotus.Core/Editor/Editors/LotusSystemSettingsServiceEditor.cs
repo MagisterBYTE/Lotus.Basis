@@ -181,10 +181,10 @@ namespace Lotus.Editor
                         UpdateDesignScreenSizeText();
                     }
 
-                    XEditorGameView.ApplyCustomSize(TGameViewSizeType.AspectRatio,
-                        EditorUserBuildSettings.activeBuildTarget,
-                        _systemSettingsService.DesignWidth, _systemSettingsService.DesignHeight,
-                        _designScreenSizeText);
+                    //XEditorGameView.ApplyCustomSize(TGameViewSizeType.AspectRatio,
+                    //    EditorUserBuildSettings.activeBuildTarget,
+                    //    _systemSettingsService.DesignWidth, _systemSettingsService.DesignHeight,
+                    //    _designScreenSizeText);
                 }
             }
             GUILayout.EndHorizontal();

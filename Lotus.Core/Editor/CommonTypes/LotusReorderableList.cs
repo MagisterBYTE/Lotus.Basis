@@ -320,6 +320,8 @@ namespace Lotus.Editor
             _list.drawElementCallback = OnDrawItemDefault;
             _list.elementHeightCallback = OnHeightItemDefault;
 
+            _columnsAttribute = null;
+
             if (_property != null)
             {
                 _reorderAttribute = _property.GetAttribute<LotusReorderableAttribute>();
@@ -482,6 +484,141 @@ namespace Lotus.Editor
         }
 
         /// <summary>
+        /// Получение объекта элемента коллекции по индексу
+        /// </summary>
+        /// <param name="index">Индекс элемента</param>
+        /// <returns>Объект элемента или null</returns>
+        private object GetItemObject(int index)
+        {
+            var collection = Collection;
+            if (collection == null || index < 0 || index >= collection.Count)
+            {
+                return null;
+            }
+
+            return collection[index];
+        }
+
+        /// <summary>
+        /// Получение отображаемого имени объекта, если тип поддерживает <see cref="ILotusSupportViewInspector"/>
+        /// </summary>
+        /// <param name="index">Индекс элемента</param>
+        /// <returns>Имя объекта или null</returns>
+        private string GetInspectorObjectName(int index)
+        {
+            if (GetItemObject(index) is ILotusSupportViewInspector view && view.InspectorObjectName.IsExists())
+            {
+                return view.InspectorObjectName;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Формирование заголовка элемента списка
+        /// </summary>
+        /// <param name="item">Сериализируемое свойство</param>
+        /// <param name="index">Индекс элемента</param>
+        /// <returns>Текст заголовка</returns>
+        private string GetItemTitle(UnityEditor.SerializedProperty item, int index)
+        {
+            var inspectorObjectName = GetInspectorObjectName(index);
+            if (inspectorObjectName.IsExists())
+            {
+                return index.ToString() + " " + inspectorObjectName;
+            }
+
+            var title = "Item " + index.ToString();
+
+            if (item.propertyType == UnityEditor.SerializedPropertyType.Generic &&
+                _reorderAttribute != null &&
+                _reorderAttribute.TitleFieldName.IsExists())
+            {
+                var innerProperty = item.FindPropertyRelative(_reorderAttribute.TitleFieldName);
+                if (innerProperty != null &&
+                    innerProperty.propertyType == UnityEditor.SerializedPropertyType.String &&
+                    innerProperty.stringValue.IsExists())
+                {
+                    title = innerProperty.stringValue + '[' + index.ToString() + ']';
+                }
+            }
+
+            return title;
+        }
+
+        /// <summary>
+        /// Подготовка атрибутов колонок для inline-отрисовки
+        /// </summary>
+        /// <param name="childs">Дочерние свойства элемента</param>
+        private void EnsureColumnsAttribute(List<UnityEditor.SerializedProperty> childs)
+        {
+            if (_columnsAttribute != null)
+            {
+                return;
+            }
+
+            _columnsAttribute = new List<LotusColumnAttribute>();
+            var hasColumn = false;
+            for (var i = 0; i < childs.Count; i++)
+            {
+                var columnAttribute = XEditorCachedData.GetAttribute<LotusColumnAttribute>(childs[i]);
+                _columnsAttribute.Add(columnAttribute);
+                if (columnAttribute != null)
+                {
+                    hasColumn = true;
+                }
+            }
+
+            // Если колонки не заданы, равномерно распределяем видимые дочерние поля
+            if (hasColumn == false && childs.Count > 0)
+            {
+                var equalPercent = 100f / childs.Count;
+                for (var i = 0; i < childs.Count; i++)
+                {
+                    _columnsAttribute[i] = new LotusColumnAttribute(equalPercent);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ширина префикса inline-элемента: индекс и InspectorObjectName
+        /// </summary>
+        /// <returns>Ширина префикса</returns>
+        private float GetInlinePrefixWidth()
+        {
+            float indexWidth = 12;
+            if (CountItems > 9)
+            {
+                indexWidth = 16;
+            }
+
+            float nameWidth = 0;
+            var collection = Collection;
+            if (collection != null)
+            {
+                for (var i = 0; i < collection.Count; i++)
+                {
+                    var inspectorObjectName = GetInspectorObjectName(i);
+                    if (inspectorObjectName.IsExists())
+                    {
+                        var size = UnityEditor.EditorStyles.label.CalcSize(new GUIContent(inspectorObjectName));
+                        if (size.x > nameWidth)
+                        {
+                            nameWidth = size.x;
+                        }
+                    }
+                }
+            }
+
+            if (nameWidth > 0)
+            {
+                return indexWidth + 4 + nameWidth + 4;
+            }
+
+            return indexWidth;
+        }
+
+        /// <summary>
         /// Рисование элемента по умолчанию
         /// </summary>
         /// <param name="item">Сериализируемое свойство</param>
@@ -494,25 +631,9 @@ namespace Lotus.Editor
             {
                 position.xMin += 8;
                 position.y += 2;
-
-                _contentItem.text = "Item " + index.ToString();
-
-                if (_reorderAttribute != null && _reorderAttribute.TitleFieldName.IsExists())
-                {
-                    var innerProperty = item.FindPropertyRelative(_reorderAttribute.TitleFieldName);
-                    if (innerProperty != null && innerProperty.propertyType == UnityEditor.SerializedPropertyType.String)
-                    {
-                        if (innerProperty.stringValue.IsExists())
-                        {
-                            _contentItem.text = innerProperty.stringValue + '[' + index.ToString() + ']';
-                        }
-                    }
-                }
             }
-            else
-            {
-                _contentItem.text = "Item " + index.ToString();
-            }
+
+            _contentItem.text = GetItemTitle(item, index);
 
             UnityEditor.EditorGUI.BeginChangeCheck();
             {
@@ -543,31 +664,17 @@ namespace Lotus.Editor
             UnityEditor.EditorGUI.BeginChangeCheck();
             {
                 var childs = item.GetChildrenProperties();
+                EnsureColumnsAttribute(childs);
 
-                // Получаем информацию о столбцах
-                if (_columnsAttribute == null)
-                {
-                    _columnsAttribute = new List<LotusColumnAttribute>();
-                    for (var i = 0; i < childs.Count; i++)
-                    {
-                        var columnAttribute = XEditorCachedData.GetAttribute<LotusColumnAttribute>(childs[i]);
-                        _columnsAttribute.Add(columnAttribute);
-                    }
-                }
-
-                // Считать будем от ширины с минусом по единицы на каждую колонку и минус ширина для вывода индекса
-                float indexWidth = 12;
-                if (CountItems > 9)
-                {
-                    indexWidth = 16;
-                }
-                var totalWidth = position.width - childs.Count - indexWidth;
+                // Считать будем от ширины с минусом по единицы на каждую колонку и минус ширина префикса
+                var prefixWidth = GetInlinePrefixWidth();
+                var totalWidth = position.width - childs.Count - prefixWidth;
 
                 // На первом элементе отображаем заголовки
                 if (index == 0)
                 {
                     var rectHeader = position;
-                    rectHeader.x += indexWidth;
+                    rectHeader.x += prefixWidth;
                     rectHeader.height = XInspectorViewParams.CONTROL_HEIGHT_SPACE;
                     for (var i = 0; i < childs.Count; i++)
                     {
@@ -586,7 +693,7 @@ namespace Lotus.Editor
                     position.y += XInspectorViewParams.CONTROL_HEIGHT_SPACE;
                 }
 
-                // Выводим индекс
+                // Выводим индекс и имя объекта
                 var rectIndex = position;
 
                 // При нулевом индексе корректируем высоту
@@ -595,9 +702,16 @@ namespace Lotus.Editor
                     rectIndex.y -= XInspectorViewParams.CONTROL_HEIGHT_SPACE / 2;
                 }
 
-                rectIndex.width = indexWidth;
-                UnityEditor.EditorGUI.LabelField(rectIndex, index.ToString());
-                position.x += indexWidth;
+                rectIndex.width = prefixWidth;
+                var prefix = index.ToString();
+                var inspectorObjectName = GetInspectorObjectName(index);
+                if (inspectorObjectName.IsExists())
+                {
+                    prefix = prefix + " " + inspectorObjectName;
+                }
+
+                UnityEditor.EditorGUI.LabelField(rectIndex, prefix);
+                position.x += prefixWidth;
 
                 for (var i = 0; i < childs.Count; i++)
                 {
@@ -633,6 +747,7 @@ namespace Lotus.Editor
         public void Reset(UnityEditor.SerializedProperty property)
         {
             _property = property;
+            _collection = null;
 
             // Это обычная коллекция Array или List
             if (property.IsStandardCollection())

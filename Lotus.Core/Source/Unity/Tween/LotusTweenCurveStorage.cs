@@ -16,18 +16,20 @@ namespace Lotus.Core
     /// Класс для хранения анимационной кривой
     /// </summary>
     [Serializable]
-    public class CTweenCurveData
+    public class CTweenCurveData : ILotusSupportViewInspector
     {
         #region Fields
         // Основные параметры
         [SerializeField]
         [JsonIgnore]
         [LotusDisplayName(nameof(Name))]
+        [LotusColumn(35)]
         internal string _name;
 
         [SerializeField]
         [JsonIgnore]
         [LotusDisplayName(nameof(Curve))]
+        [LotusColumn(60)]
         internal AnimationCurve _curve;
 
         // Данные в режиме редактора
@@ -65,6 +67,22 @@ namespace Lotus.Core
         public float TimeLength
         {
             get { return _curve[_curve.length - 1].time; }
+        }
+
+        /// <summary>
+        /// Отображаемое имя типа в инспекторе свойств.
+        /// </summary>
+        public string InspectorTypeName
+        {
+            get { return nameof(CTweenCurveData); }
+        }
+
+        /// <summary>
+        /// Отображаемое имя объекта в инспекторе свойств.
+        /// </summary>
+        public string InspectorObjectName
+        {
+            get { return string.IsNullOrEmpty(_name) ? InspectorTypeName : _name; }
         }
         #endregion
 

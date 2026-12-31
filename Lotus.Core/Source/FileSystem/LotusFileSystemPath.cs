@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 
 namespace Lotus.Core
 {
@@ -402,6 +403,80 @@ namespace Lotus.Core
             return Path.GetFullPath(path)
                 .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
                 .TrimEnd(Path.DirectorySeparatorChar);
+        }
+
+        /// <summary>
+        /// Форматирование пути файла для отображения: один путь или список путей из трассировки.
+        /// </summary>
+        /// <param name="filePath">Исходный путь или список путей, разделённых переводом строки.</param>
+        /// <returns>Путь вида Folder/File.cs либо исходное имя, если папки нет.</returns>
+        public static string FormatDisplayedFilePath(string? filePath)
+        {
+            if (string.IsNullOrEmpty(filePath))
+            {
+                return string.Empty;
+            }
+
+            if (filePath.IndexOf('\n') < 0 && filePath.IndexOf('\r') < 0)
+            {
+                return ToShortFilePath(filePath);
+            }
+
+            var normalized = filePath.Replace("\r\n", "\n").Replace('\r', '\n');
+            var lines = normalized.Split('\n');
+            var builder = new StringBuilder(normalized.Length);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append('\n');
+                }
+
+                builder.Append(ToShortFilePath(lines[i]));
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// Сокращение полного пути до имени файла и родительской папки.
+        /// </summary>
+        /// <param name="filePath">Полный или частичный путь к файлу.</param>
+        /// <returns>Строка вида Folder/File.cs либо исходное имя, если папки нет.</returns>
+        public static string ToShortFilePath(string? filePath)
+        {
+            if (string.IsNullOrEmpty(filePath))
+            {
+                return string.Empty;
+            }
+
+            var trimmed = filePath.Trim().Replace('\\', '/');
+            if (trimmed.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            var slashIndex = trimmed.LastIndexOf('/');
+            if (slashIndex < 0)
+            {
+                return trimmed;
+            }
+
+            var fileName = trimmed.Substring(slashIndex + 1);
+            if (string.IsNullOrEmpty(fileName))
+            {
+                return trimmed;
+            }
+
+            var directory = trimmed.Substring(0, slashIndex);
+            var folderSlashIndex = directory.LastIndexOf('/');
+            var folderName = folderSlashIndex < 0 ? directory : directory.Substring(folderSlashIndex + 1);
+            if (string.IsNullOrEmpty(folderName))
+            {
+                return fileName;
+            }
+
+            return folderName + "/" + fileName;
         }
 
         /// <summary>

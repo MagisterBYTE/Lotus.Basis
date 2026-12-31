@@ -1,5 +1,6 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 using UnityEngine;
@@ -15,60 +16,135 @@ namespace Lotus.Core
     {
         #region Main methods
         /// <summary>
-        /// Проверка на статус префаба игрового объекта
+        /// Проверка, является ли игровой объект префабом-ассетом или частью открытого Prefab Stage
         /// </summary>
         /// <param name="this">Игровой объект</param>
         /// <returns>Статус префаба игрового объекта</returns>
         public static bool IsPrefab(this GameObject @this)
         {
-            return @this.scene.name == null;
+            if (@this == null)
+            {
+                return false;
+            }
+
+            if (!@this.scene.IsValid())
+            {
+                return true;
+            }
+
+#if UNITY_EDITOR
+            var prefabStage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+            if (prefabStage != null && prefabStage.IsPartOfPrefabContents(@this))
+            {
+                return true;
+            }
+#endif
+            return false;
         }
 
-
         /// <summary>
-        /// Получение полного пути игрового объект в иерархии игровых объектов
+        /// Проверка, является ли игровой объект валидным объектом сцены (не скрытым и не префабом)
         /// </summary>
         /// <param name="this">Игровой объект</param>
-        /// <returns>Полный путь</returns>
+        /// <returns>Статус валидности объекта сцены</returns>
+        public static bool IsValidSceneObject(this GameObject @this)
+        {
+            if (@this == null)
+            {
+                return false;
+            }
+
+            if ((@this.hideFlags & (HideFlags.NotEditable | HideFlags.HideAndDontSave)) != 0)
+            {
+                return false;
+            }
+
+            return !@this.IsPrefab();
+        }
+
+        /// <summary>
+        /// Получение полного пути игрового объекта в иерархии сцены
+        /// </summary>
+        /// <param name="this">Игровой объект</param>
+        /// <returns>Полный путь в формате "Root/Child/Target"</returns>
         public static string GetPathScene(this GameObject @this)
         {
-            var path = new StringBuilder(40);
-            while (@this.transform.parent != null)
+            if (@this == null)
             {
-                @this = @this.transform.parent.gameObject;
-                if (@this.transform.parent != null)
-                {
-                    path.Insert(0, @this.name);
-                    path.Insert(0, "/");
-                }
-                else
-                {
-                    path.Insert(0, @this.name);
-                }
+                return string.Empty;
+            }
+
+            var current = @this.transform;
+            if (current.parent == null)
+            {
+                return current.name;
+            }
+
+            var path = new StringBuilder(64);
+            path.Append(current.name);
+
+            while (current.parent != null)
+            {
+                current = current.parent;
+                path.Insert(0, '/');
+                path.Insert(0, current.name);
             }
 
             return path.ToString();
         }
 
+        /// <summary>
+        /// Получение полного пути игрового объекта в иерархии сцены с ведущим слешем
+        /// </summary>
+        /// <param name="this">Игровой объект</param>
+        /// <returns>Полный путь в формате "/Root/Child/Target"</returns>
+        public static string GetFullPathScene(this GameObject @this)
+        {
+            if (@this == null)
+            {
+                return string.Empty;
+            }
+
+            return "/" + @this.GetPathScene();
+        }
 
         /// <summary>
-        /// Гарантирование обеспечение компонента (который может быть только один на игровом объекте)
+        /// Гарантированное получение или добавление компонента на игровой объект
         /// </summary>
         /// <param name="this">Игровой объект</param>
         /// <param name="typeComponent">Тип компонента</param>
         /// <returns>Добавленный или существующий компонент</returns>
         public static Component EnsureComponent(this GameObject @this, Type typeComponent)
         {
-#if UNITY_EDITOR
+            if (@this == null || typeComponent == null)
+            {
+                return null;
+            }
+
+            if (!@this.TryGetComponent(typeComponent, out var component))
+            {
+                component = @this.AddComponent(typeComponent);
+            }
+
+            return component;
+        }
+
+        /// <summary>
+        /// Гарантированное получение или добавление компонента на игровой объект
+        /// </summary>
+        /// <typeparam name="TComponent">Тип компонента</typeparam>
+        /// <param name="this">Игровой объект</param>
+        /// <returns>Добавленный или существующий компонент</returns>
+        public static TComponent EnsureComponent<TComponent>(this GameObject @this) where TComponent : Component
+        {
             if (@this == null)
             {
                 return null;
             }
-#endif
-            Component component = @this.GetComponent(typeComponent);
-            if (component == null)
+
+            if (!@this.TryGetComponent<TComponent>(out var component))
             {
-                component = @this.AddComponent(typeComponent);
+                component = @this.AddComponent<TComponent>();
             }
 
             return component;
@@ -77,40 +153,61 @@ namespace Lotus.Core
 
         #region Search methods
         /// <summary>
-        /// Поиск игрового среди дочерних объектов по указанному имени
+        /// Поиск дочернего игрового объекта по имени (на первом уровне или рекурсивно по всей иерархии)
         /// </summary>
         /// <param name="this">Игровой объект</param>
         /// <param name="childName">Имя дочернего игрового объекта</param>
-        /// <param name="inChildren">Дополнительный поиск среди дочерних объектов второго уровня</param>
+        /// <param name="recursive">Искать рекурсивно во всех вложенных дочерних объектах</param>
         /// <returns>Найденный игровой объект или null</returns>
-        public static GameObject FindInChildren(this GameObject @this, string childName, bool inChildren = false)
+        public static GameObject FindInChildren(this GameObject @this, string childName, bool recursive = false)
         {
-            // Поиск среди дочерних объектов
-            Transform thisTransform = @this.transform;
-            for (var i = 0; i < thisTransform.childCount; i++)
+            if (@this == null || string.IsNullOrEmpty(childName))
             {
-                Transform tran = thisTransform.GetChild(i);
-                if (tran != null && tran.name == childName)
+                return null;
+            }
+
+            var rootTransform = @this.transform;
+            var childCount = rootTransform.childCount;
+
+            for (var i = 0; i < childCount; i++)
+            {
+                var child = rootTransform.GetChild(i);
+                if (child.name == childName)
                 {
-                    return tran.gameObject;
+                    return child.gameObject;
                 }
             }
 
-            if (inChildren)
+            if (!recursive)
             {
-                for (var ic = 0; ic < thisTransform.childCount; ic++)
+                return null;
+            }
+
+            var stack = new Stack<Transform>(childCount);
+            for (var i = childCount - 1; i >= 0; i--)
+            {
+                var child = rootTransform.GetChild(i);
+                if (child.childCount > 0)
                 {
-                    Transform transformChild = thisTransform.GetChild(ic).transform;
-                    if (transformChild != null && transformChild.childCount > 0)
+                    stack.Push(child);
+                }
+            }
+
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                var count = current.childCount;
+                for (var i = 0; i < count; i++)
+                {
+                    var child = current.GetChild(i);
+                    if (child.name == childName)
                     {
-                        for (var c = 0; c < transformChild.childCount; c++)
-                        {
-                            Transform tran = transformChild.GetChild(c);
-                            if (tran != null && tran.name == childName)
-                            {
-                                return tran.gameObject;
-                            }
-                        }
+                        return child.gameObject;
+                    }
+
+                    if (child.childCount > 0)
+                    {
+                        stack.Push(child);
                     }
                 }
             }

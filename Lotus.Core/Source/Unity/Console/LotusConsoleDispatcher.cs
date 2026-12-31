@@ -90,6 +90,8 @@ namespace Lotus.Core
         [NoAutoStaticsCleanup]
         internal static bool _showTrace;
         [NoAutoStaticsCleanup]
+        internal static bool _shortPath = true;
+        [NoAutoStaticsCleanup]
         internal static bool _autoScroll = true;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
@@ -209,6 +211,15 @@ namespace Lotus.Core
         }
 
         /// <summary>
+        /// Показывать в колонке FilePath только имя файла и папку, в которой он расположен
+        /// </summary>
+        public static bool ShortPath
+        {
+            get { return _shortPath; }
+            set { _shortPath = value; }
+        }
+
+        /// <summary>
         /// Автоматически прокручивать список вниз при появлении новых сообщений
         /// </summary>
         public static bool AutoScroll
@@ -248,6 +259,7 @@ namespace Lotus.Core
             _isCollapsed = false;
             _isOpened = false;
             _showTrace = false;
+            _shortPath = true;
             _autoScroll = true;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
@@ -694,6 +706,7 @@ namespace Lotus.Core
             _showWarning = DrawFilterToggle(ref x, bar, _showWarning, "Warnings");
             _showError = DrawFilterToggle(ref x, bar, _showError, "Errors");
             _showTrace = DrawFilterToggle(ref x, bar, _showTrace, "Trace");
+            _shortPath = DrawFilterToggle(ref x, bar, _shortPath, "ShortPath");
             _autoScroll = DrawFilterToggle(ref x, bar, _autoScroll, "AutoScroll");
         }
 
@@ -889,7 +902,7 @@ namespace Lotus.Core
 
                         GUI.color = Color.white;
                         GUILayout.Label(msg.MemberName, _itemStyle, GUILayout.Width(wMember));
-                        GUILayout.Label(msg.FilePath, _itemStyle, GUILayout.Width(wFile));
+                        GUILayout.Label(_shortPath ? XFilePath.FormatDisplayedFilePath(msg.FilePath) : (msg.FilePath ?? string.Empty), _itemStyle, GUILayout.Width(wFile));
                     }
                     GUILayout.EndHorizontal();
                 }

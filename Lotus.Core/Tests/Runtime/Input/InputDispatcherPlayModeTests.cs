@@ -107,11 +107,15 @@ namespace Lotus.Core.Inputs
             Assert.IsTrue(XInputDispatcher.IsPointerOverUI());
 
             Press(_mouse.leftButton);
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             Assert.AreEqual(1, recorder.Events.Count);
             Assert.IsTrue(recorder.Events[0].IsOverUI);
 
             Release(_mouse.leftButton);
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             recorder.Events.Clear();
 
@@ -123,11 +127,15 @@ namespace Lotus.Core.Inputs
             Assert.IsFalse(XInputDispatcher.IsPointerOverUI());
 
             Press(_mouse.leftButton);
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             Assert.AreEqual(1, recorder.Events.Count);
             Assert.IsFalse(recorder.Events[0].IsOverUI);
 
             Release(_mouse.leftButton);
+            yield return null;
+
             XInputDispatcher.OnUpdate();
         }
 
@@ -135,12 +143,16 @@ namespace Lotus.Core.Inputs
         public IEnumerator OnUpdate_And_OnLateUpdate_ComputeFrameDeltaAcrossFrames()
         {
             Set(_mouse.position, new Vector2(50f, 50f));
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             XInputDispatcher.OnLateUpdate();
 
             yield return null;
 
             Set(_mouse.position, new Vector2(130f, 90f));
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             XInputDispatcher.OnLateUpdate();
 
@@ -184,12 +196,16 @@ namespace Lotus.Core.Inputs
         public IEnumerator IsInputEnabled_ToggleDuringRuntime_ResetsDeltaAndBlocksInput()
         {
             Set(_mouse.position, new Vector2(10f, 10f));
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             XInputDispatcher.OnLateUpdate();
 
             yield return null;
 
             Set(_mouse.position, new Vector2(60f, 60f));
+            yield return null;
+
             XInputDispatcher.OnUpdate();
             XInputDispatcher.OnLateUpdate();
             Assert.IsTrue(XInputDispatcher.IsDeltaMove);
@@ -197,12 +213,12 @@ namespace Lotus.Core.Inputs
             // Блокируем ввод (например, открыто окно паузы/консоли)
             XInputDispatcher.IsInputEnabled = false;
             Press(_keyboard.spaceKey);
+            yield return null;
+
             XInputDispatcher.OnUpdate();
 
             Assert.AreEqual(Vector2.zero, XInputDispatcher.DeltaPointer);
             Assert.IsFalse(XInputDispatcher.GetKey(KeyCode.Space));
-
-            yield return null;
 
             // Возвращаем ввод
             XInputDispatcher.IsInputEnabled = true;
@@ -210,6 +226,7 @@ namespace Lotus.Core.Inputs
             Assert.IsTrue(XInputDispatcher.GetKey(KeyCode.Space));
 
             Release(_keyboard.spaceKey);
+            yield return null;
         }
     }
 }

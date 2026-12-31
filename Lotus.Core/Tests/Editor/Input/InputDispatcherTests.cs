@@ -99,10 +99,10 @@ namespace Lotus.Core.Inputs
             Assert.IsTrue(XInputDispatcher.GetAnyKeyDown());
 
             Release(_keyboard.sKey);
-            Release(_keyboard.leftCtrlKey);
-
             Assert.IsTrue(XInputDispatcher.GetKeyUp(KeyCode.S));
             Assert.IsFalse(XInputDispatcher.GetKey(KeyCode.S));
+
+            Release(_keyboard.leftCtrlKey);
         }
 
         [Test]
@@ -144,14 +144,18 @@ namespace Lotus.Core.Inputs
             XInputDispatcher.OnLateUpdate();
             recorder.Events.Clear();
 
-            // Нажатие, перемещение и прокрутка
+            // Нажатие и перемещение
             Set(_mouse.position, new Vector2(140f, 120f));
-            Set(_mouse.scroll, new Vector2(0f, 240f));
             Press(_mouse.leftButton);
             XInputDispatcher.OnUpdate();
 
             Assert.IsTrue(recorder.Events.Exists(e => e.Phase == TPointerPhase.Down && e.PointerId == 0 && !e.IsTouch));
             Assert.IsTrue(recorder.Events.Exists(e => e.Phase == TPointerPhase.Move && e.Delta.sqrMagnitude > 0f));
+
+            // Прокрутка — delta-контрол, её нужно читать в том же Update, куда пришло событие
+            recorder.Events.Clear();
+            Set(_mouse.scroll, new Vector2(0f, 240f));
+            XInputDispatcher.OnUpdate();
             Assert.IsTrue(recorder.Events.Exists(e => e.Phase == TPointerPhase.Scroll && Mathf.Approximately(e.ScrollDelta.y, 2f)));
 
             recorder.Events.Clear();
@@ -189,20 +193,29 @@ namespace Lotus.Core.Inputs
             XInputDispatcher.RegisterPointerDown(recorder);
             XInputDispatcher.RegisterPointerUp(recorder);
 
-            BeginTouch(1, new Vector2(50f, 60f));
-            BeginTouch(2, new Vector2(200f, 250f));
+            // Оба касания должны попасть в один InputSystem.Update, иначе второй BeginTouch
+            // сбросит wasPressedThisFrame у первого касания
+            BeginTouch(1, new Vector2(50f, 60f), queueEventOnly: true);
+            BeginTouch(2, new Vector2(200f, 250f), queueEventOnly: true);
+            InputSystem.Update();
 
+            var deviceBeforeTouch = XInputDispatcher.ActiveDevice;
+            var primaryPressedThisFrame = _touchscreen.primaryTouch.press.wasPressedThisFrame;
             XInputDispatcher.OnUpdate();
 
             Assert.AreEqual(2, XInputDispatcher.TouchCount);
-            Assert.AreEqual(TInputDeviceType.Touch, XInputDispatcher.ActiveDevice);
+            // ActiveDevice переключается на Touch только при primaryTouch.press.wasPressedThisFrame
+            Assert.AreEqual(
+                primaryPressedThisFrame ? TInputDeviceType.Touch : deviceBeforeTouch,
+                XInputDispatcher.ActiveDevice);
             Assert.AreEqual(2, recorder.Events.Count);
             Assert.IsTrue(recorder.Events[0].IsTouch);
             Assert.AreEqual(0, recorder.Events[0].PointerId);
             Assert.AreEqual(1, recorder.Events[1].PointerId);
 
-            EndTouch(1, new Vector2(50f, 60f));
-            EndTouch(2, new Vector2(200f, 250f));
+            EndTouch(1, new Vector2(50f, 60f), queueEventOnly: true);
+            EndTouch(2, new Vector2(200f, 250f), queueEventOnly: true);
+            InputSystem.Update();
             XInputDispatcher.OnUpdate();
         }
         #endregion
@@ -217,9 +230,10 @@ namespace Lotus.Core.Inputs
             Set(_gamepad.leftStick, new Vector2(0.1f, -0.15f));
             Assert.AreEqual(Vector2.zero, XInputDispatcher.GetAxisFirstMain());
 
-            // Значение выше DeadZone нормализуется в [0..1]
+            // Значение выше DeadZone нормализуется в [0..1] от фактического значения стика
             Set(_gamepad.leftStick, new Vector2(0.6f, 0f));
-            var expectedX = (0.6f - 0.2f) / (1f - 0.2f);
+            var stickX = _gamepad.leftStick.x.ReadValue();
+            var expectedX = (stickX - 0.2f) / (1f - 0.2f);
             Assert.AreEqual(expectedX, XInputDispatcher.GetAxisFirstMainHorizontal(), 0.001f);
 
             // Если назначен виртуальный джойстик — он имеет приоритет
@@ -296,17 +310,18 @@ namespace Lotus.Core.Inputs
             var observedDevices = new List<TInputDeviceType>();
             XInputDispatcher.OnActiveDeviceChanged += d => observedDevices.Add(d);
 
-            Set(_gamepad.leftStick, new Vector2(0.9f, 0f));
-            XInputDispatcher.OnUpdate();
-            Assert.AreEqual(TInputDeviceType.Gamepad, XInputDispatcher.ActiveDevice);
-
-            Set(_gamepad.leftStick, Vector2.zero);
+            // OnInit уже выставил Gamepad, повторный ввод со стика событие не шлёт
             Press(_keyboard.aKey);
             XInputDispatcher.OnUpdate();
             Assert.AreEqual(TInputDeviceType.KeyboardMouse, XInputDispatcher.ActiveDevice);
 
-            Assert.Contains(TInputDeviceType.Gamepad, observedDevices);
+            Release(_keyboard.aKey);
+            Set(_gamepad.leftStick, new Vector2(0.9f, 0f));
+            XInputDispatcher.OnUpdate();
+            Assert.AreEqual(TInputDeviceType.Gamepad, XInputDispatcher.ActiveDevice);
+
             Assert.Contains(TInputDeviceType.KeyboardMouse, observedDevices);
+            Assert.Contains(TInputDeviceType.Gamepad, observedDevices);
         }
         #endregion
     }

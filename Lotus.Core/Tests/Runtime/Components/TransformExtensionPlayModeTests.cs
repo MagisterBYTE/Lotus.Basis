@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Components
 {
     /// <summary>
     /// Тесты анимаций <see cref="XTransformExtension"/> в игровом режиме.

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Components
 {
     /// <summary>
     /// Интерфейс для проверки поиска интерфейсов на компонентах.

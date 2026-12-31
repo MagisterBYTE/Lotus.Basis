@@ -5,7 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Components
 {
     /// <summary>
     /// Тесты <see cref="XComponentDispatcher"/> в игровом режиме.

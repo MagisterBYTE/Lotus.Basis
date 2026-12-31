@@ -5,7 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.CommonTypes
 {
     /// <summary>
     /// Тесты <see cref="ContainerComponent{TItem}"/> в режиме редактора.

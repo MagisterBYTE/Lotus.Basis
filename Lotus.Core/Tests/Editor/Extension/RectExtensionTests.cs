@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 using UnityEngine;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Extension
 {
     /// <summary>
     /// Тесты <see cref="XUnityRectExtension"/> и <see cref="XUnityRectIntExtension"/>.

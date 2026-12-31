@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Components
 {
     /// <summary>
     /// Тесты <see cref="XTransformExtension"/> в режиме редактора.

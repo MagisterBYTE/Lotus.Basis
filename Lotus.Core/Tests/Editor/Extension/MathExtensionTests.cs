@@ -5,7 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Extension
 {
     /// <summary>
     /// Тесты расширений векторов и кватерниона.

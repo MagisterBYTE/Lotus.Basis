@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 using UnityEngine;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.GameObject
 {
     /// <summary>
     /// Набор EditMode unit-тестов для подсистемы игровых объектов и компонентов Unity 7.0

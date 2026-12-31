@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 using UnityEngine;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Extension
 {
     /// <summary>
     /// Тесты расширений <see cref="RectOffset"/>, <see cref="Bounds"/>, <see cref="BoundsInt"/> и <see cref="LayerMask"/>.

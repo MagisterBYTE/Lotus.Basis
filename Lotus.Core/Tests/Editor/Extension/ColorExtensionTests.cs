@@ -3,7 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Extension
 {
     /// <summary>
     /// Тесты <see cref="XUnityColorExtension"/> и <see cref="XUnityColor32Extension"/>.

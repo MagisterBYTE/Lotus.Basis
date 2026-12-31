@@ -8,7 +8,7 @@ using UnityEngine;
 
 using Object = UnityEngine.Object;
 
-namespace Lotus.Core.Tests
+namespace Lotus.Core.Extension
 {
     /// <summary>
     /// Тесты <see cref="XXmlStreamUnityExtension"/>.

@@ -1,7 +1,7 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
 using System.Collections.Generic;
-using System.Xml;
+using System.Text.Json.Serialization;
 
 using Lotus.Core.Inspector;
 using Lotus.Core.Serialization;
@@ -21,16 +21,19 @@ namespace Lotus.Core
         #region Fields
         // Основные параметры
         [SerializeField]
+        [JsonIgnore]
         [LotusDisplayName(nameof(Name))]
         internal string _name;
 
         [SerializeField]
+        [JsonIgnore]
         [LotusDisplayName(nameof(Curve))]
         internal AnimationCurve _curve;
 
         // Данные в режиме редактора
 #if UNITY_EDITOR
         [SerializeField]
+        [JsonIgnore]
         [HideInInspector]
         internal bool _expanded;
 #endif
@@ -58,6 +61,7 @@ namespace Lotus.Core
         /// <summary>
         /// Длина времени (по умолчанию равна 1)
         /// </summary>
+        [JsonIgnore]
         public float TimeLength
         {
             get { return _curve[_curve.length - 1].time; }
@@ -74,98 +78,6 @@ namespace Lotus.Core
             _curve = AnimationCurve.Linear(0, 0, 1, 1);
         }
         #endregion
-
-        #region Xml methods
-        /// <summary>
-        /// Запись данных анимационной кривой в формате элемента XML
-        /// </summary>
-        /// <param name="writer">Средство записи данных формата XML</param>
-        public void WriteToXml(XmlWriter writer)
-        {
-#if UNITY_EDITOR
-            writer.WriteStartAttribute("Name");
-            writer.WriteValue(_name);
-            writer.WriteEndAttribute();
-
-            writer.WriteStartAttribute("PostWrapMode");
-            writer.WriteValue(_curve.postWrapMode.ToString());
-            writer.WriteEndAttribute();
-
-            writer.WriteStartAttribute("PreWrapMode");
-            writer.WriteValue(_curve.preWrapMode.ToString());
-            writer.WriteEndAttribute();
-
-            writer.WriteStartAttribute("CountKeys");
-            writer.WriteValue(_curve.keys.Length.ToString());
-            writer.WriteEndAttribute();
-
-            for (var i = 0; i < _curve.keys.Length; i++)
-            {
-                writer.WriteStartElement("Key");
-
-                writer.WriteStartAttribute("InTangent");
-                writer.WriteValue(_curve.keys[i].inTangent);
-                writer.WriteEndAttribute();
-
-                writer.WriteStartAttribute("OutTangent");
-                writer.WriteValue(_curve.keys[i].outTangent);
-                writer.WriteEndAttribute();
-
-                writer.WriteStartAttribute("Time");
-                writer.WriteValue(_curve.keys[i].time);
-                writer.WriteEndAttribute();
-
-                writer.WriteStartAttribute("Value");
-                writer.WriteValue(_curve.keys[i].value);
-                writer.WriteEndAttribute();
-
-                writer.WriteEndElement();
-            }
-#endif
-        }
-
-        /// <summary>
-        /// Чтение данных анимационной кривой в формате элемента XML
-        /// </summary>
-        /// <param name="reader">Средство чтении данных формата XML</param>
-        public void ReadFromXml(XmlReader reader)
-        {
-            Name = reader.ReadStringFromAttribute("Name", "NoName");
-            _curve.postWrapMode = reader.ReadEnumFromAttribute<WrapMode>("PostWrapMode");
-            _curve.preWrapMode = reader.ReadEnumFromAttribute<WrapMode>("PreWrapMode");
-            var countKey = reader.ReadIntegerFromAttribute("CountKeys", 1);
-
-            var keys = new List<Keyframe>();
-            var indexKey = 0;
-            while (reader.Read())
-            {
-                if (reader.NodeType == XmlNodeType.Element)
-                {
-                    if (reader.Name == "Key")
-                    {
-                        var key = new Keyframe();
-                        key.inTangent = reader.ReadSingleFromAttribute("InTangent");
-                        key.outTangent = reader.ReadSingleFromAttribute("OutTangent");
-                        key.time = reader.ReadSingleFromAttribute("Time");
-                        key.value = reader.ReadSingleFromAttribute("Value");
-                        keys.Add(key);
-                        indexKey++;
-
-                        if (indexKey == countKey)
-                        {
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-            }
-
-            _curve.keys = keys.ToArray();
-        }
-        #endregion
     }
 
     /// <summary>
@@ -173,13 +85,84 @@ namespace Lotus.Core
     /// </summary>
     /// <remarks>
     /// Ресурс представляет методы добавления, удаления анимационных кривых, доступ к кривой по индексу, вычисление
-    /// значения кривой по ключу времени, а также методы по сохранению данных всех анимационных кривых в файл и
+    /// значения кривой по ключу времени, а также методы по сохранению данных всех анимационных кривых в файл JSON и
     /// последующей загрузки
     /// </remarks>
     [Serializable]
+    [CreateAssetMenu(fileName = TWEEN_CURVE_STORAGE_NAME, menuName = "Lotus/Core/Tween Curve Storage")]
     [LotusDescriptionType("Хранилище(ресурс) анимационных кривых")]
     public class LotusTweenCurveStorage : ScriptableObject, ILotusResourceable
     {
+        #region Constants
+        /// <summary>
+        /// Системное имя хранилища анимационных кривых
+        /// </summary>
+        public const string TWEEN_CURVE_STORAGE_NAME = "TweenCurveStorage";
+        #endregion
+
+        #region Static fields
+        internal static LotusTweenCurveStorage _instance;
+        internal static bool _jsonConvertersReady;
+        #endregion
+
+        #region Static properties
+        /// <summary>
+        /// Системный экземпляр хранилища анимационных кривых
+        /// </summary>
+        /// <remarks>
+        /// Если ассет не найден в папке Resources, создается временный экземпляр в памяти
+        /// с набором кривых по функциям плавности.
+        /// </remarks>
+        public static LotusTweenCurveStorage Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    var path = XCoreSettings.ResourcesTween + TWEEN_CURVE_STORAGE_NAME;
+                    _instance = Resources.Load<LotusTweenCurveStorage>(path);
+
+                    if (_instance == null)
+                    {
+                        Debug.LogWarningFormat(
+                            "[LotusTweenCurveStorage] Системное хранилище не найдено по пути 'Resources/{0}'. Используется временный экземпляр в памяти.",
+                            path);
+
+                        _instance = CreateInstance<LotusTweenCurveStorage>();
+                        _instance.hideFlags = HideFlags.HideAndDontSave;
+                        _instance.Create();
+                    }
+                    else
+                    {
+                        _instance.Init();
+                    }
+                }
+
+                return _instance;
+            }
+        }
+
+        /// <summary>
+        /// Статус наличия загруженного экземпляра хранилища
+        /// </summary>
+        public static bool IsCreatedInstance
+        {
+            get { return _instance != null; }
+        }
+        #endregion
+
+        #region Static methods
+        /// <summary>
+        /// Сброс статической ссылки при отключенном Domain Reload (Fast Enter Play Mode)
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _instance = null;
+            _jsonConvertersReady = false;
+        }
+        #endregion
+
         #region Fields
         [LotusHeaderGroupBox("Curve Data")]
         [SerializeField]
@@ -236,6 +219,11 @@ namespace Lotus.Core
             {
                 _curves = new List<CTweenCurveData>();
             }
+
+            if (_curves.Count == 0)
+            {
+                FillDefaultEasingCurves();
+            }
         }
 
         /// <summary>
@@ -243,6 +231,10 @@ namespace Lotus.Core
         /// </summary>
         public void Init()
         {
+            if (_curves == null)
+            {
+                _curves = new List<CTweenCurveData>();
+            }
         }
 
         /// <summary>
@@ -257,6 +249,31 @@ namespace Lotus.Core
         #endregion
 
         #region Main methods
+        /// <summary>
+        /// Заполнение хранилища кривыми, соответствующими функциям плавности
+        /// </summary>
+        [LotusMethodCall("Fill default easing curves")]
+        public void FillDefaultEasingCurves()
+        {
+            if (_curves == null)
+            {
+                _curves = new List<CTweenCurveData>();
+            }
+
+            _curves.Clear();
+
+            var easingTypes = (TEasingType[])Enum.GetValues(typeof(TEasingType));
+            for (var i = 0; i < easingTypes.Length; i++)
+            {
+                var curveData = new CTweenCurveData
+                {
+                    Name = easingTypes[i].ToString(),
+                    Curve = CreateCurveFromEasing(easingTypes[i])
+                };
+                _curves.Add(curveData);
+            }
+        }
+
         /// <summary>
         /// Добавление новой анимационной кривой для хранения
         /// </summary>
@@ -359,45 +376,244 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Сохранение списка анимационных кривых в отдельный файл
+        /// Сохранение списка анимационных кривых в отдельный файл JSON
         /// </summary>
         /// <param name="fileName">Имя файла</param>
         [LotusHeaderGroupBox("Curve Manager")]
-        //[LotusMethodArgFile(DisplayName = "Save to file XML", Extension = "XML")]
+        [LotusMethodCall("Save to file JSON")]
+        [LotusMethodArgFile("json", TWEEN_CURVE_STORAGE_NAME)]
         public void Save(string fileName)
         {
-            if (fileName.IsExists())
+            if (string.IsNullOrEmpty(fileName))
             {
-                SerializationDispatcher.SaveToFile(fileName, _curves);
+                return;
             }
+
+            EnsureJsonConverters();
+            SerializationDispatcher.SaveToFile(NormalizeJsonPath(fileName), _curves);
         }
 
         /// <summary>
-        /// Загрузка новых анимационных кривых из текстового ресурса
+        /// Загрузка новых анимационных кривых из текстового ресурса JSON
         /// </summary>
-        /// <param name="fileAsset">Текстовый ресурс - данные в формате XML</param>
-        [Obsolete("Загрузка из XML не реализована. Используйте Save / ручное заполнение Curves")]
-        [LotusMethodCall("Load new from file XML")]
+        /// <param name="fileAsset">Текстовый ресурс - данные в формате JSON</param>
+        [LotusMethodCall("Load new from JSON")]
         public void LoadNew(TextAsset fileAsset)
         {
-            if (fileAsset != null)
+            if (fileAsset == null)
             {
-                //_curves = XSerializationDispatcher.LoadFrom<CTweenCurveData>(fileAsset.text);
+                return;
+            }
+
+            var loaded = LoadCurvesFromJson(fileAsset.text);
+            if (loaded != null)
+            {
+                _curves = loaded;
             }
         }
 
         /// <summary>
-        /// Загрузка(добавление) анимационных кривых из текстового ресурса
+        /// Загрузка новых анимационных кривых из файла JSON
         /// </summary>
-        /// <param name="fileAsset">Текстовый ресурс - данные в формате XML</param>
-        [Obsolete("Загрузка из XML не реализована. Используйте Save / ручное заполнение Curves")]
-        [LotusMethodCall("Load add from file XML")]
+        /// <param name="fileName">Имя файла</param>
+        [LotusMethodCall("Load new from file JSON")]
+        [LotusMethodArgFile("json", TWEEN_CURVE_STORAGE_NAME)]
+        public void LoadNew(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || fileName.IsExists() == false)
+            {
+                return;
+            }
+
+            EnsureJsonConverters();
+            var loaded = SerializationDispatcher.LoadFromFile<List<CTweenCurveData>>(NormalizeJsonPath(fileName));
+            if (loaded != null)
+            {
+                _curves = loaded;
+            }
+        }
+
+        /// <summary>
+        /// Загрузка(добавление) анимационных кривых из текстового ресурса JSON
+        /// </summary>
+        /// <param name="fileAsset">Текстовый ресурс - данные в формате JSON</param>
+        [LotusMethodCall("Load add from JSON")]
         public void LoadAdd(TextAsset fileAsset)
         {
-            if (fileAsset != null)
+            if (fileAsset == null)
             {
-                //_curves.AddRange(XSerializationDispatcher.LoadListFromStringXml<CTweenCurveData>(fileAsset.text));
+                return;
             }
+
+            var loaded = LoadCurvesFromJson(fileAsset.text);
+            if (loaded != null)
+            {
+                if (_curves == null)
+                {
+                    _curves = new List<CTweenCurveData>();
+                }
+
+                _curves.AddRange(loaded);
+            }
+        }
+
+        /// <summary>
+        /// Загрузка(добавление) анимационных кривых из файла JSON
+        /// </summary>
+        /// <param name="fileName">Имя файла</param>
+        [LotusMethodCall("Load add from file JSON")]
+        [LotusMethodArgFile("json", TWEEN_CURVE_STORAGE_NAME)]
+        public void LoadAdd(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || fileName.IsExists() == false)
+            {
+                return;
+            }
+
+            EnsureJsonConverters();
+            var loaded = SerializationDispatcher.LoadFromFile<List<CTweenCurveData>>(NormalizeJsonPath(fileName));
+            if (loaded == null)
+            {
+                return;
+            }
+
+            if (_curves == null)
+            {
+                _curves = new List<CTweenCurveData>();
+            }
+
+            _curves.AddRange(loaded);
+        }
+        #endregion
+
+        #region Private methods
+        private static void EnsureJsonConverters()
+        {
+            if (_jsonConvertersReady)
+            {
+                return;
+            }
+
+            SerializationDispatcher.Json.AddUnityConverters(compactStrings: false);
+            _jsonConvertersReady = true;
+        }
+
+        private static string NormalizeJsonPath(string fileName)
+        {
+            if (fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                return fileName;
+            }
+
+            return fileName + ".json";
+        }
+
+        private static List<CTweenCurveData> LoadCurvesFromJson(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return null;
+            }
+
+            EnsureJsonConverters();
+            return SerializationDispatcher.Json.DeserializeFromString<List<CTweenCurveData>>(json);
+        }
+
+        private static AnimationCurve CreateCurveFromEasing(TEasingType easingType)
+        {
+            var sampleCount = GetSampleCount(easingType);
+            var keys = new Keyframe[sampleCount];
+
+            for (var i = 0; i < sampleCount; i++)
+            {
+                var time = sampleCount == 1 ? 0f : (float)i / (sampleCount - 1);
+                keys[i] = new Keyframe(time, EvaluateEasing(easingType, time));
+            }
+
+            for (var i = 0; i < sampleCount; i++)
+            {
+                var tangent = CalculateTangent(keys, i);
+                keys[i].inTangent = tangent;
+                keys[i].outTangent = tangent;
+            }
+
+            var curve = new AnimationCurve(keys)
+            {
+                preWrapMode = WrapMode.ClampForever,
+                postWrapMode = WrapMode.ClampForever
+            };
+            return curve;
+        }
+
+        private static int GetSampleCount(TEasingType easingType)
+        {
+            switch (easingType)
+            {
+                case TEasingType.Linear:
+                    {
+                        return 2;
+                    }
+                case TEasingType.BackIn:
+                case TEasingType.BackOut:
+                case TEasingType.BackInOut:
+                case TEasingType.ElasticIn:
+                case TEasingType.ElasticOut:
+                case TEasingType.ElasticInOut:
+                case TEasingType.BounceIn:
+                case TEasingType.BounceOut:
+                case TEasingType.BounceInOut:
+                    {
+                        return 33;
+                    }
+                default:
+                    {
+                        return 17;
+                    }
+            }
+        }
+
+        private static float EvaluateEasing(TEasingType easingType, float time)
+        {
+            switch (easingType)
+            {
+                case TEasingType.BounceIn:
+                    {
+                        return XEasing.BounceIn(0f, 1f, time);
+                    }
+                case TEasingType.BounceOut:
+                    {
+                        return XEasing.BounceOut(0f, 1f, time);
+                    }
+                case TEasingType.BounceInOut:
+                    {
+                        return XEasing.BounceInOut(0f, 1f, time);
+                    }
+                default:
+                    {
+                        return XEasing.Interpolation(0f, 1f, time, easingType);
+                    }
+            }
+        }
+
+        private static float CalculateTangent(Keyframe[] keys, int index)
+        {
+            if (keys.Length < 2)
+            {
+                return 0f;
+            }
+
+            if (index <= 0)
+            {
+                return (keys[1].value - keys[0].value) / (keys[1].time - keys[0].time);
+            }
+
+            if (index >= keys.Length - 1)
+            {
+                var last = keys.Length - 1;
+                return (keys[last].value - keys[last - 1].value) / (keys[last].time - keys[last - 1].time);
+            }
+
+            return (keys[index + 1].value - keys[index - 1].value) / (keys[index + 1].time - keys[index - 1].time);
         }
         #endregion
     }

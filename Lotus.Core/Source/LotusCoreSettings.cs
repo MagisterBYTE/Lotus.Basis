@@ -32,6 +32,11 @@ namespace Lotus.Core
         public const string ResourcesData = "Data/";
 
         /// <summary>
+        /// Директория для загрузки системных ресурсов анимации
+        /// </summary>
+        public const string ResourcesTween = "Tween/";
+
+        /// <summary>
         /// Директория для загрузки шейдеров
         /// </summary>
         public const string ResourcesShaders = "Shaders/Debug/";

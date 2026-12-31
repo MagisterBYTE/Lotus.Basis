@@ -23,6 +23,69 @@ namespace Lotus.Editor
         {
             _ = LotusTweenDispatcher.Instance;
         }
+
+        /// <summary>
+        /// Создание или выбор системного хранилища анимационных кривых
+        /// </summary>
+        [MenuItem(XCoreSettingsEditor.MenuPathTween + "Create Tween Curve Storage", false, XCoreSettingsEditor.MenuOrderTween + 1)]
+        public static void CreateCurveStorage()
+        {
+            CreateOrSelectStorage(
+                LotusTweenCurveStorage.TWEEN_CURVE_STORAGE_NAME,
+                () =>
+                {
+                    var asset = ScriptableObject.CreateInstance<LotusTweenCurveStorage>();
+                    asset.Create();
+                    return asset;
+                });
+        }
+
+        /// <summary>
+        /// Создание или выбор системного хранилища анимационных спрайтов
+        /// </summary>
+        [MenuItem(XCoreSettingsEditor.MenuPathTween + "Create Tween Sprite Storage", false, XCoreSettingsEditor.MenuOrderTween + 2)]
+        public static void CreateSpriteStorage()
+        {
+            CreateOrSelectStorage(
+                LotusTweenSpriteStorage.TWEEN_SPRITE_STORAGE_NAME,
+                () =>
+                {
+                    var asset = ScriptableObject.CreateInstance<LotusTweenSpriteStorage>();
+                    asset.Create();
+                    return asset;
+                });
+        }
+
+        private static void CreateOrSelectStorage<TStorage>(string assetName, System.Func<TStorage> factory)
+            where TStorage : ScriptableObject
+        {
+            const string folder = "Packages/com.lotus.core/Runtime/Resources/Tween";
+            var path = folder + "/" + assetName + ".asset";
+            var existing = AssetDatabase.LoadAssetAtPath<TStorage>(path);
+            if (existing != null)
+            {
+                Selection.activeObject = existing;
+                EditorGUIUtility.PingObject(existing);
+                return;
+            }
+
+            if (AssetDatabase.IsValidFolder(folder) == false)
+            {
+                if (AssetDatabase.IsValidFolder("Packages/com.lotus.core/Runtime/Resources") == false)
+                {
+                    AssetDatabase.CreateFolder("Packages/com.lotus.core/Runtime", "Resources");
+                }
+
+                AssetDatabase.CreateFolder("Packages/com.lotus.core/Runtime/Resources", "Tween");
+            }
+
+            var instance = factory();
+            AssetDatabase.CreateAsset(instance, path);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Selection.activeObject = instance;
+            EditorGUIUtility.PingObject(instance);
+        }
         #endregion
 
         #region Fields
@@ -70,10 +133,22 @@ namespace Lotus.Editor
                     GUILayout.Space(2.0f);
                     _dispatcher._curveStorage = XEditorInspector.PropertyResource(
                         nameof(LotusTweenDispatcher.CurveStorage), _dispatcher._curveStorage);
+                    if (_dispatcher._curveStorage == null)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Curve storage is empty. The system resource Resources/Tween/TweenCurveStorage will be used.",
+                            MessageType.Info);
+                    }
 
                     GUILayout.Space(2.0f);
                     _dispatcher._spriteStorage = XEditorInspector.PropertyResource(
                         nameof(LotusTweenDispatcher.SpriteStorage), _dispatcher._spriteStorage);
+                    if (_dispatcher._spriteStorage == null)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Sprite storage is empty. The system resource Resources/Tween/TweenSpriteStorage will be used.",
+                            MessageType.Info);
+                    }
                 }
             }
             if (EditorGUI.EndChangeCheck())

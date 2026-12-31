@@ -507,9 +507,77 @@ namespace Lotus.Core
     /// одной анимационной цепочки), а также заполнение анимационных цепочек на основе текстуры спрайта
     /// </remarks>
     [Serializable]
+    [CreateAssetMenu(fileName = TWEEN_SPRITE_STORAGE_NAME, menuName = "Lotus/Core/Tween Sprite Storage")]
     [LotusDescriptionType("Хранилище(ресурс) анимационных спрайтов")]
     public class LotusTweenSpriteStorage : ScriptableObject, ILotusResourceable
     {
+        #region Constants
+        /// <summary>
+        /// Системное имя хранилища анимационных спрайтов
+        /// </summary>
+        public const string TWEEN_SPRITE_STORAGE_NAME = "TweenSpriteStorage";
+        #endregion
+
+        #region Static fields
+        internal static LotusTweenSpriteStorage _instance;
+        #endregion
+
+        #region Static properties
+        /// <summary>
+        /// Системный экземпляр хранилища анимационных спрайтов
+        /// </summary>
+        /// <remarks>
+        /// Если ассет не найден в папке Resources, создается временный экземпляр в памяти.
+        /// </remarks>
+        public static LotusTweenSpriteStorage Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    var path = XCoreSettings.ResourcesTween + TWEEN_SPRITE_STORAGE_NAME;
+                    _instance = Resources.Load<LotusTweenSpriteStorage>(path);
+
+                    if (_instance == null)
+                    {
+                        Debug.LogWarningFormat(
+                            "[LotusTweenSpriteStorage] Системное хранилище не найдено по пути 'Resources/{0}'. Используется временный экземпляр в памяти.",
+                            path);
+
+                        _instance = CreateInstance<LotusTweenSpriteStorage>();
+                        _instance.hideFlags = HideFlags.HideAndDontSave;
+                        _instance.Create();
+                    }
+                    else
+                    {
+                        _instance.Init();
+                    }
+                }
+
+                return _instance;
+            }
+        }
+
+        /// <summary>
+        /// Статус наличия загруженного экземпляра хранилища
+        /// </summary>
+        public static bool IsCreatedInstance
+        {
+            get { return _instance != null; }
+        }
+        #endregion
+
+        #region Static methods
+        /// <summary>
+        /// Сброс статической ссылки при отключенном Domain Reload (Fast Enter Play Mode)
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _instance = null;
+        }
+        #endregion
+
         #region Fields
         [LotusHeaderGroupBox("Sprite Data")]
         [SerializeField]
@@ -632,6 +700,10 @@ namespace Lotus.Core
         /// </summary>
         public void Init()
         {
+            if (_groupSprites == null)
+            {
+                _groupSprites = new List<CTweenSpriteGroup>();
+            }
         }
 
         /// <summary>

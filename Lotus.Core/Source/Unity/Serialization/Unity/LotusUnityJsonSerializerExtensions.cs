@@ -42,6 +42,8 @@ namespace Lotus.Core.Serialization
                 options.Converters.Add(UnityRectIntJsonConverter.CompactInstance);
                 options.Converters.Add(UnityBoundsJsonConverter.CompactInstance);
                 options.Converters.Add(UnityBoundsIntJsonConverter.CompactInstance);
+                options.Converters.Add(UnityKeyframeJsonConverter.Instance);
+                options.Converters.Add(UnityAnimationCurveJsonConverter.Instance);
             }
             else
             {
@@ -57,6 +59,8 @@ namespace Lotus.Core.Serialization
                 options.Converters.Add(UnityRectIntJsonConverter.ObjectInstance);
                 options.Converters.Add(UnityBoundsJsonConverter.ObjectInstance);
                 options.Converters.Add(UnityBoundsIntJsonConverter.ObjectInstance);
+                options.Converters.Add(UnityKeyframeJsonConverter.Instance);
+                options.Converters.Add(UnityAnimationCurveJsonConverter.Instance);
             }
 
             return options;

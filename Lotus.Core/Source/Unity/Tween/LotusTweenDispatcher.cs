@@ -20,7 +20,16 @@ namespace Lotus.Core
         /// </summary>
         public static LotusTweenCurveStorage CurveStorage
         {
-            get { return Instance._curveStorage; }
+            get
+            {
+                var dispatcher = Instance;
+                if (dispatcher != null && dispatcher._curveStorage != null)
+                {
+                    return dispatcher._curveStorage;
+                }
+
+                return LotusTweenCurveStorage.Instance;
+            }
         }
 
         /// <summary>
@@ -28,7 +37,16 @@ namespace Lotus.Core
         /// </summary>
         public static LotusTweenSpriteStorage SpriteStorage
         {
-            get { return Instance._spriteStorage; }
+            get
+            {
+                var dispatcher = Instance;
+                if (dispatcher != null && dispatcher._spriteStorage != null)
+                {
+                    return dispatcher._spriteStorage;
+                }
+
+                return LotusTweenSpriteStorage.Instance;
+            }
         }
         #endregion
 

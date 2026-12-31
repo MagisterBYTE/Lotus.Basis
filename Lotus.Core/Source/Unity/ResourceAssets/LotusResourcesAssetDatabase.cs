@@ -13,10 +13,10 @@ namespace Lotus.Core
     /** \addtogroup CoreUnityResource
     *@{*/
     /// <summary>
-    /// Статический класс реализующий дополнительные методы работы с базой данных редактора Unity
+    /// Статический класс, реализующий дополнительные методы работы с базой данных редактора Unity
     /// </summary>
     /// <remarks>
-    /// Только для режима редактора Unity. API ориентирован на Unity 6 (AssetEditingScope, RenameAsset, RemoveObjectFromAsset).
+    /// Только для режима редактора Unity. API ориентирован на Unity 6 / Unity 7 (7000) (AssetEditingScope, RenameAsset, RemoveObjectFromAsset).
     /// </remarks>
     public static class XEditorAssetDatabase
     {
@@ -35,6 +35,13 @@ namespace Lotus.Core
                 return assetPath;
             }
 
+            var guid = AssetDatabase.AssetPathToGUID(assetPath);
+            if (string.IsNullOrEmpty(guid))
+            {
+                Debug.LogWarning($"XEditorAssetDatabase.RenameAsset: asset not found at '{assetPath}'");
+                return assetPath;
+            }
+
             var newNameWithoutExt = Path.GetFileNameWithoutExtension(newName);
             var error = AssetDatabase.RenameAsset(assetPath, newNameWithoutExt);
             if (!string.IsNullOrEmpty(error))
@@ -44,11 +51,7 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-
-            var directory = Path.GetDirectoryName(assetPath)?.Replace('\\', '/') ?? "Assets";
-            var extension = Path.GetExtension(assetPath);
-            return $"{directory}/{newNameWithoutExt}{extension}";
+            return AssetDatabase.GUIDToAssetPath(guid);
         }
 
         /// <summary>
@@ -109,7 +112,13 @@ namespace Lotus.Core
         /// <param name="value">Текстовое значение</param>
         public static void AddSubAssetOfText(string assetPath, string subAssetName, string value)
         {
-            var textAsset = new TextAsset(value)
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                Debug.LogWarning("XEditorAssetDatabase.AddSubAssetOfText: assetPath is null or empty.");
+                return;
+            }
+
+            var textAsset = new TextAsset(value ?? string.Empty)
             {
                 name = subAssetName
             };
@@ -120,7 +129,6 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
         }
 
         /// <summary>
@@ -130,10 +138,16 @@ namespace Lotus.Core
         /// <param name="assetPath">Путь к основному ресурсу</param>
         /// <param name="subAssetName">Имя вложенного ресурса</param>
         /// <param name="subAsset">Вложенный ресурс</param>
-        /// <returns>Вложенный ресурс</returns>
+        /// <returns>Вложенный ресурс или null при ошибке</returns>
         public static TResource AddSubAssetOfType<TResource>(string assetPath, string subAssetName, TResource subAsset)
             where TResource : UnityEngine.Object
         {
+            if (string.IsNullOrEmpty(assetPath) || subAsset == null)
+            {
+                Debug.LogWarning("XEditorAssetDatabase.AddSubAssetOfType: invalid assetPath or null subAsset.");
+                return null;
+            }
+
             subAsset = PrepareSubAsset(subAsset, subAssetName);
 
             using (new AssetDatabase.AssetEditingScope())
@@ -142,7 +156,6 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             return subAsset;
         }
 
@@ -153,10 +166,16 @@ namespace Lotus.Core
         /// <param name="assetObject">Основной ресурс</param>
         /// <param name="subAssetName">Имя вложенного ресурса</param>
         /// <param name="subAsset">Вложенный ресурс</param>
-        /// <returns>Вложенный ресурс</returns>
+        /// <returns>Вложенный ресурс или null при ошибке</returns>
         public static TResource AddSubAssetOfType<TResource>(UnityEngine.Object assetObject, string subAssetName, TResource subAsset)
             where TResource : UnityEngine.Object
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject) || subAsset == null)
+            {
+                Debug.LogWarning("XEditorAssetDatabase.AddSubAssetOfType: assetObject must be a persistent asset and subAsset must not be null.");
+                return null;
+            }
+
             subAsset = PrepareSubAsset(subAsset, subAssetName);
 
             using (new AssetDatabase.AssetEditingScope())
@@ -165,7 +184,6 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             return subAsset;
         }
 
@@ -177,7 +195,13 @@ namespace Lotus.Core
         /// <param name="value">Текстовое значение</param>
         public static void UpdateSubAssetOfText(string assetPath, string subAssetName, string value)
         {
-            var textAsset = new TextAsset(value)
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                Debug.LogWarning("XEditorAssetDatabase.UpdateSubAssetOfText: assetPath is null or empty.");
+                return;
+            }
+
+            var textAsset = new TextAsset(value ?? string.Empty)
             {
                 name = subAssetName
             };
@@ -189,7 +213,6 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
         }
 
         /// <summary>
@@ -200,6 +223,12 @@ namespace Lotus.Core
         /// <param name="value">Текстовое значение</param>
         public static void UpdateSubAssetOfText(UnityEngine.Object assetObject, string subAssetName, string value)
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject))
+            {
+                Debug.LogWarning("XEditorAssetDatabase.UpdateSubAssetOfText: assetObject must be a persistent asset.");
+                return;
+            }
+
             UpdateSubAssetOfText(AssetDatabase.GetAssetPath(assetObject), subAssetName, value);
         }
 
@@ -210,10 +239,16 @@ namespace Lotus.Core
         /// <param name="assetObject">Основной ресурс</param>
         /// <param name="subAssetName">Имя вложенного ресурса</param>
         /// <param name="subAsset">Вложенный ресурс</param>
-        /// <returns>Вложенный ресурс</returns>
+        /// <returns>Вложенный ресурс или null при ошибке</returns>
         public static TResource UpdateSubAssetOfType<TResource>(UnityEngine.Object assetObject, string subAssetName, TResource subAsset)
             where TResource : UnityEngine.Object
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject) || subAsset == null)
+            {
+                Debug.LogWarning("XEditorAssetDatabase.UpdateSubAssetOfType: assetObject must be a persistent asset and subAsset must not be null.");
+                return null;
+            }
+
             var assetPath = AssetDatabase.GetAssetPath(assetObject);
             subAsset = PrepareSubAsset(subAsset, subAssetName);
 
@@ -224,7 +259,6 @@ namespace Lotus.Core
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             return subAsset;
         }
 
@@ -238,10 +272,16 @@ namespace Lotus.Core
         public static TResource GetSubAssetOfType<TResource>(string assetPath, string subAssetName)
             where TResource : UnityEngine.Object
         {
-            var allSubAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(assetPath);
-            for (var i = 0; i < allSubAssets.Length; i++)
+            if (string.IsNullOrEmpty(assetPath))
             {
-                if (allSubAssets[i].name == subAssetName && allSubAssets[i] is TResource typed)
+                return null;
+            }
+
+            var allAssets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+            for (var i = 0; i < allAssets.Length; i++)
+            {
+                var candidate = allAssets[i];
+                if (candidate != null && AssetDatabase.IsSubAsset(candidate) && candidate.name == subAssetName && candidate is TResource typed)
                 {
                     return typed;
                 }
@@ -260,6 +300,11 @@ namespace Lotus.Core
         public static TResource GetSubAssetOfType<TResource>(UnityEngine.Object assetObject, string subAssetName)
             where TResource : UnityEngine.Object
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject))
+            {
+                return null;
+            }
+
             return GetSubAssetOfType<TResource>(AssetDatabase.GetAssetPath(assetObject), subAssetName);
         }
 
@@ -283,6 +328,11 @@ namespace Lotus.Core
         /// <returns>Текстовое значение или null</returns>
         public static string GetSubAssetOfText(UnityEngine.Object assetObject, string subAssetName)
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject))
+            {
+                return null;
+            }
+
             return GetSubAssetOfText(AssetDatabase.GetAssetPath(assetObject), subAssetName);
         }
 
@@ -293,13 +343,17 @@ namespace Lotus.Core
         /// <param name="subAssetName">Имя вложенного ресурса</param>
         public static void RemoveSubAsset(string assetPath, string subAssetName)
         {
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return;
+            }
+
             using (new AssetDatabase.AssetEditingScope())
             {
                 RemoveSubAssetsInternal(assetPath, subAssetName, null);
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
         }
 
         /// <summary>
@@ -309,6 +363,11 @@ namespace Lotus.Core
         /// <param name="subAssetName">Имя вложенного ресурса</param>
         public static void RemoveSubAsset(UnityEngine.Object assetObject, string subAssetName)
         {
+            if (assetObject == null || !EditorUtility.IsPersistent(assetObject))
+            {
+                return;
+            }
+
             RemoveSubAsset(AssetDatabase.GetAssetPath(assetObject), subAssetName);
         }
 
@@ -320,17 +379,28 @@ namespace Lotus.Core
         /// <param name="subAssetType">Тип вложенного ресурса</param>
         public static void RemoveSubAsset(string assetPath, string subAssetName, Type subAssetType)
         {
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return;
+            }
+
             using (new AssetDatabase.AssetEditingScope())
             {
                 RemoveSubAssetsInternal(assetPath, subAssetName, subAssetType);
             }
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
         }
         #endregion
 
         #region Private methods
+        /// <summary>
+        /// Подготовка вложенного ресурса
+        /// </summary>
+        /// <typeparam name="TResource">Тип ресурса</typeparam>
+        /// <param name="subAsset">Вложенный ресурс</param>
+        /// <param name="subAssetName">Имя вложенного ресурса</param>
+        /// <returns>Подготовленный вложенный ресурс</returns>
         private static TResource PrepareSubAsset<TResource>(TResource subAsset, string subAssetName)
             where TResource : UnityEngine.Object
         {
@@ -347,13 +417,19 @@ namespace Lotus.Core
             return subAsset;
         }
 
+        /// <summary>
+        /// Удаление вложенных ресурсов
+        /// </summary>
+        /// <param name="assetPath">Путь к основному ресурсу</param>
+        /// <param name="subAssetName">Имя вложенного ресурса</param>
+        /// <param name="subAssetType">Тип вложенного ресурса</param>
         private static void RemoveSubAssetsInternal(string assetPath, string subAssetName, Type subAssetType)
         {
-            var allSubAssets = AssetDatabase.LoadAllAssetRepresentationsAtPath(assetPath);
-            for (var i = 0; i < allSubAssets.Length; i++)
+            var allAssets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+            for (var i = 0; i < allAssets.Length; i++)
             {
-                var candidate = allSubAssets[i];
-                if (candidate == null || candidate.name != subAssetName)
+                var candidate = allAssets[i];
+                if (candidate == null || !AssetDatabase.IsSubAsset(candidate) || candidate.name != subAssetName)
                 {
                     continue;
                 }
@@ -370,7 +446,6 @@ namespace Lotus.Core
         #endregion
 #endif
     }
-
     /**@}*/
 }
 #endif

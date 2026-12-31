@@ -1,6 +1,5 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
-
 namespace Lotus.Core
 {
     /** \addtogroup CoreUnityResource
@@ -9,8 +8,8 @@ namespace Lotus.Core
     /// Интерфейс для реализации пользовательского ресурса
     /// </summary>
     /// <remarks>
-    /// Интерфейс определяет ряд методов которые обязательно должен реализовать пользовательский ресурс
-    /// для того чтоб нормально функционировать.
+    /// Интерфейс определяет ряд методов, которые обязательно должен реализовать пользовательский ресурс
+    /// для того, чтобы нормально функционировать.
     /// </remarks>
     public interface ILotusResourceable
     {
@@ -31,7 +30,6 @@ namespace Lotus.Core
         void Flush();
         #endregion
     }
-
     /**@}*/
 }
 #endif

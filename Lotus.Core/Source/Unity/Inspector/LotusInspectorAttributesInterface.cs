@@ -41,7 +41,6 @@ namespace Lotus.Core
         #endregion
     }
 
-
     /// <summary>
     /// Класс оболочка для хранения скрипта и типа интерфейса который он поддерживает
     /// </summary>
@@ -49,10 +48,8 @@ namespace Lotus.Core
     {
         #region Fields
         [SerializeField]
-        [FormerlySerializedAs("mScript")]
         internal MonoBehaviour _script;
         [SerializeField]
-        [FormerlySerializedAs("mTypeInterface")]
         internal Type _typeInterface;
         #endregion
 
@@ -121,7 +118,6 @@ namespace Lotus.Core
         }
         #endregion
     }
-
     /**@}*/
 }
 #endif

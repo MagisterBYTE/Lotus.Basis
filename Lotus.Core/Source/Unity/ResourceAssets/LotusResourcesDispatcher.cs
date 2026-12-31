@@ -21,7 +21,7 @@ namespace Lotus.Core
     /// </para>
     /// <para>
     /// Управляется центральным диспетчером <see cref="LotusSystemDispatcher"/>.
-    /// Если центральный диспетчер не используется, то методы нужно вызывать вручную в соответствующих местах
+    /// Если центральный диспетчер не используется, то методы нужно вызывать вручную в соответствующих местах.
     /// </para>
     /// </remarks>
     public static class XResourcesDispatcher
@@ -42,13 +42,13 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Выгрузка сцены - здесь происходит выгрузка неиспользуемых ресурсов
+        /// Выгрузка сцены — здесь происходит асинхронная выгрузка неиспользуемых ресурсов
         /// </summary>
         /// <param name="sceneName">Имя сцены</param>
-        public static void OnSceneUnload(string sceneName)
+        /// <returns>Асинхронная операция выгрузки ресурсов</returns>
+        public static AsyncOperation OnSceneUnload(string sceneName)
         {
-            Resources.UnloadUnusedAssets();
-            GC.Collect();
+            return Resources.UnloadUnusedAssets();
         }
         #endregion
 
@@ -72,13 +72,16 @@ namespace Lotus.Core
         /// <returns>Найденный ресурс или null</returns>
         public static UnityEngine.Object Find(EntityId id, Type resourceType)
         {
-#if UNITY_EDITOR
-            var obj = EditorUtility.EntityIdToObject(id);
-            if (obj != null)
+            if (id == EntityId.None || resourceType == null)
             {
-                return obj;
+                return null;
             }
-#endif
+
+            var directObj = Resources.EntityIdToObject(id);
+            if (directObj != null && resourceType.IsInstanceOfType(directObj))
+            {
+                return directObj;
+            }
 
             var resources = Resources.FindObjectsOfTypeAll(resourceType);
             for (var i = 0; i < resources.Length; i++)
@@ -96,7 +99,7 @@ namespace Lotus.Core
                 var resource = AssetDatabase.LoadAssetAtPath(assetPath, resourceType);
                 if (resource != null)
                 {
-                    Debug.LogFormat("Resource <{0}> find by ID - load from assets", resource.name);
+                    Debug.LogFormat("Resource <{0}> found by ID - loaded from assets", resource.name);
                     return resource;
                 }
             }
@@ -125,13 +128,24 @@ namespace Lotus.Core
         /// <returns>Найденный ресурс или null</returns>
         public static UnityEngine.Object Find(EntityId id, string name, Type resourceType)
         {
-#if UNITY_EDITOR
-            var obj = EditorUtility.EntityIdToObject(id);
-            if (obj != null && obj.name == name)
+            if (resourceType == null)
             {
-                return obj;
+                return null;
             }
-#endif
+
+            if (id != EntityId.None)
+            {
+                var directObj = Resources.EntityIdToObject(id);
+                if (directObj != null && resourceType.IsInstanceOfType(directObj) && directObj.name == name)
+                {
+                    return directObj;
+                }
+            }
+
+            if (string.IsNullOrEmpty(name))
+            {
+                return id != EntityId.None ? Find(id, resourceType) : null;
+            }
 
             var resources = Resources.FindObjectsOfTypeAll(resourceType);
             UnityEngine.Object findFromName = null;
@@ -140,32 +154,37 @@ namespace Lotus.Core
                 if (resources[i].name == name)
                 {
                     findFromName = resources[i];
-                    if (resources[i].GetEntityId() == id)
+                    if (id != EntityId.None && resources[i].GetEntityId() == id)
                     {
                         return resources[i];
                     }
                 }
             }
 
-            // Если нашли ресурс определённого типа по имени — считаем это совпадением
             if (findFromName != null)
             {
                 return findFromName;
             }
 
 #if UNITY_EDITOR
-            var assetPath = AssetDatabase.GetAssetPath(id);
-            if (!string.IsNullOrEmpty(assetPath))
+            if (id != EntityId.None)
             {
-                var resource = AssetDatabase.LoadAssetAtPath(assetPath, resourceType);
-                if (resource != null && resource.name == name)
+                var assetPath = AssetDatabase.GetAssetPath(id);
+                if (!string.IsNullOrEmpty(assetPath))
                 {
-                    Debug.LogFormat("Resource <{0}> find by NAME - load from assets", resource.name);
-                    return resource;
+                    var resource = AssetDatabase.LoadAssetAtPath(assetPath, resourceType);
+                    if (resource != null && resource.name == name)
+                    {
+                        Debug.LogFormat("Resource <{0}> found by ID/NAME - loaded from assets", resource.name);
+                        return resource;
+                    }
                 }
             }
-#endif
+
+            return FindInAssetDatabase(name, resourceType, exactMatch: true);
+#else
             return null;
+#endif
         }
 
         /// <summary>
@@ -187,6 +206,11 @@ namespace Lotus.Core
         /// <returns>Найденный ресурс или null</returns>
         public static UnityEngine.Object Find(string name, Type resourceType)
         {
+            if (string.IsNullOrEmpty(name) || resourceType == null)
+            {
+                return null;
+            }
+
             var resources = Resources.FindObjectsOfTypeAll(resourceType);
             for (var i = 0; i < resources.Length; i++)
             {
@@ -197,68 +221,86 @@ namespace Lotus.Core
             }
 
 #if UNITY_EDITOR
-            var guids = AssetDatabase.FindAssets($"t:{resourceType.Name}");
-            for (var i = 0; i < guids.Length; i++)
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var resourceName = Path.GetFileNameWithoutExtension(path);
-                if (resourceName != name)
-                {
-                    continue;
-                }
-
-                var resource = AssetDatabase.LoadAssetAtPath(path, resourceType);
-                if (resource != null)
-                {
-                    Debug.LogFormat("Resource <{0}> find by NAME - load from assets", resource.name);
-                    return resource;
-                }
-            }
-#endif
+            return FindInAssetDatabase(name, resourceType, exactMatch: true);
+#else
             return null;
+#endif
         }
 
         /// <summary>
         /// Поиск ресурса по вхождению имени
         /// </summary>
         /// <typeparam name="TResource">Тип ресурса</typeparam>
-        /// <param name="name">Имя ресурса</param>
+        /// <param name="name">Часть имени ресурса</param>
+        /// <param name="comparison">Режим сравнения строк</param>
         /// <returns>Найденный ресурс или null</returns>
-        public static TResource FindMatch<TResource>(string name) where TResource : UnityEngine.Object
+        public static TResource FindMatch<TResource>(string name, StringComparison comparison = StringComparison.OrdinalIgnoreCase)
+            where TResource : UnityEngine.Object
         {
+            if (string.IsNullOrEmpty(name))
+            {
+                return null;
+            }
+
             var resources = Resources.FindObjectsOfTypeAll<TResource>();
             for (var i = 0; i < resources.Length; i++)
             {
-                if (resources[i].name.Contains(name, StringComparison.Ordinal))
+                if (resources[i].name.Contains(name, comparison))
                 {
                     return resources[i];
                 }
             }
 
 #if UNITY_EDITOR
-            var guids = AssetDatabase.FindAssets($"t:{typeof(TResource).Name}");
+            return FindInAssetDatabase(name, typeof(TResource), exactMatch: false, comparison) as TResource;
+#else
+            return null;
+#endif
+        }
+        #endregion
+
+        #region Private methods
+#if UNITY_EDITOR
+        /// <summary>
+        /// Поиск ресурса в Asset Database
+        /// </summary>
+        /// <param name="name">Имя ресурса</param>
+        /// <param name="resourceType">Тип ресурса</param>
+        /// <param name="exactMatch">Статус точного совпадения имени</param>
+        /// <param name="comparison">Режим сравнения строк</param>
+        /// <returns>Найденный ресурс или null</returns>
+        private static UnityEngine.Object FindInAssetDatabase(
+            string name,
+            Type resourceType,
+            bool exactMatch,
+            StringComparison comparison = StringComparison.Ordinal)
+        {
+            var guids = AssetDatabase.FindAssets($"{name} t:{resourceType.Name}");
             for (var i = 0; i < guids.Length; i++)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guids[i]);
-                var resourceName = Path.GetFileNameWithoutExtension(path);
-                if (!resourceName.Contains(name, StringComparison.Ordinal))
+                var resource = AssetDatabase.LoadAssetAtPath(path, resourceType);
+                if (resource == null)
                 {
                     continue;
                 }
 
-                var resource = AssetDatabase.LoadAssetAtPath<TResource>(path);
-                if (resource != null)
+                var isMatch = exactMatch
+                    ? string.Equals(resource.name, name, comparison)
+                    : resource.name.Contains(name, comparison);
+
+                if (isMatch)
                 {
-                    Debug.LogFormat("Resource <{0}> find match by NAME - load from assets", resource.name);
+                    Debug.LogFormat("Resource <{0}> found by NAME - loaded from assets", resource.name);
                     return resource;
                 }
             }
-#endif
+
             return null;
         }
+#endif
         #endregion
     }
-
     /**@}*/
 }
 #endif

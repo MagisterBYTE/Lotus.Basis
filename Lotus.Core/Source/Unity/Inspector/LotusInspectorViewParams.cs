@@ -61,7 +61,6 @@ namespace Lotus.Core
         public const int OFFSET_INDENT = 12;
         #endregion
     }
-
     /**@}*/
 }
 #endif

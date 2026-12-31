@@ -1,3 +1,4 @@
+#if UNITY_2017_1_OR_NEWER
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -241,3 +242,4 @@ namespace Lotus.Core
     }
     /**@}*/
 }
+#endif

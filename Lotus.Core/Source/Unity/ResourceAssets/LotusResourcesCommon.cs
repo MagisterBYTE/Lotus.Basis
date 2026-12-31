@@ -1,6 +1,7 @@
 ﻿#if UNITY_2017_1_OR_NEWER
 using System;
 
+using UnityEngine;
 namespace Lotus.Core
 {
     /**
@@ -29,12 +30,12 @@ namespace Lotus.Core
     {
         /// <summary>
         /// Ресурс импортирован непосредственно в сборку.
-        /// Поиск и доступ к ресурсу возможен только при его автоматической подгрузки и только по имени
+        /// Поиск и доступ к ресурсу возможен только при его автоматической подгрузке и только по имени
         /// </summary>
         Directly,
 
         /// <summary>
-        /// Ресурс импортирован в сборку, но находится директории "Resources".
+        /// Ресурс импортирован в сборку, но находится в директории "Resources".
         /// Поиск и доступ к ресурсу возможен по имени относительно директории "Resources" сборки.
         /// Возможна самостоятельная динамическая подгрузка через класс Resources
         /// </summary>
@@ -42,23 +43,22 @@ namespace Lotus.Core
 
         /// <summary>
         /// Ресурс создан во внешней среде или программно в приложении с параметром сохранения.
-        /// Обязательно должен быть в папке "ResourcesData" рабочей директории приложения при его загрузки
+        /// Обязательно должен быть в папке "ResourcesData" рабочей директории приложения при его загрузке
         /// </summary>
         External,
 
         /// <summary>
-        /// Константный ресурс - ресурс, созданный программно или загруженный из специальных источников который доступен всегда.
+        /// Константный ресурс — ресурс, созданный программно или загруженный из специальных источников, который доступен всегда.
         /// Доступ к ресурсу возможен по имени
         /// </summary>
         Const,
 
         /// <summary>
-        /// Временный ресурс доступные только во время работы приложения.
-        /// Динамическое связывание, сохранение идентификатора для таких ресурсов не целесообразно
+        /// Временный ресурс, доступный только во время работы приложения.
+        /// Динамическое связывание, сохранение идентификатора для таких ресурсов нецелесообразно
         /// </summary>
         Temp
     }
-
 
     /// <summary>
     /// Поддерживаемые режимы загрузки ресурса из внешних источников
@@ -71,22 +71,15 @@ namespace Lotus.Core
         None,
 
         /// <summary>
-        /// Ресурс поддерживает только обычную загрузку
+        /// Ресурс поддерживает только синхронную загрузку
         /// </summary>
         Sync,
 
         /// <summary>
-        /// Ресурс поддерживает только асинхронную загрузку
-        /// </summary>
-        [Obsolete("WWW удалён. Используйте UnityWebRequest / SyncAndAsync с новым провайдером")]
-        Async,
-
-        /// <summary>
-        /// Ресурс поддерживает обычную загрузку и асинхронную загрузку
+        /// Ресурс поддерживает синхронную и асинхронную загрузку
         /// </summary>
         SyncAndAsync
     }
-
 
     /// <summary>
     /// Режим загрузки ресурса
@@ -94,43 +87,49 @@ namespace Lotus.Core
     public enum TResourceLoad
     {
         /// <summary>
-        /// Обычная загрузка ресурса.
-        /// Используются в основном для своих типов, для основных ресурсов требуется как правило писать собственные загрузчики
+        /// Синхронная загрузка ресурса
         /// </summary>
         Sync,
 
         /// <summary>
-        /// Асинхронная загрузка
+        /// Асинхронная загрузка ресурса (через UnityWebRequest / async-await)
         /// </summary>
-        [Obsolete("WWW удалён. Используйте UnityWebRequest")]
         Async
     }
 
-
     /// <summary>
-    /// Универсальный идентификатор ресурсов Unity которые возможно загрузить во время работы приложения
+    /// Универсальный идентификатор ресурсов Unity, которые возможно загрузить во время работы приложения
     /// </summary>
     /// <remarks>
     /// Данный идентификатор содержит все сведения для идентификации и динамического связывания любого доступного ресурса в Unity.
     /// Если компонент/игровой объект ссылается на ресурс, то ему будет достаточно сохранить идентификатор этого ресурса.
-    /// В дальнейшем, путем использования диспетчера соответствующего ресурса возможна загрузка и повторное
-    /// динамическое связывания любого доступного ресурса в Unity
+    /// В дальнейшем путём использования диспетчера соответствующего ресурса возможна загрузка и повторное
+    /// динамическое связывание любого доступного ресурса в Unity
     /// </remarks>
     [Serializable]
-    public class CResourceId : IComparable<CResourceId>
+    public class CResourceId : IComparable<CResourceId>, IEquatable<CResourceId>
     {
         #region Constants
         /// <summary>
-        /// Имя элемента узла XML представляющего данный тип
+        /// Имя элемента узла XML, представляющего данный тип
         /// </summary>
         public const string XmlNameElement = "ResourceId";
         #endregion
 
         #region Fields
+        [SerializeField]
         internal string _name;
+
+        [SerializeField]
         internal string _path;
+
+        [SerializeField]
         internal int _index;
-        internal int _id;
+
+        [SerializeField]
+        internal EntityId _id;
+
+        [SerializeField]
         internal TResourceCreation _creation;
         #endregion
 
@@ -138,57 +137,44 @@ namespace Lotus.Core
         /// <summary>
         /// Имя ресурса
         /// </summary>
-        public string Name
-        {
-            get { return _name; }
-        }
+        public string Name => _name;
 
         /// <summary>
         /// Путь к ресурсу
         /// </summary>
-        public string Path
-        {
-            get { return _path; }
-        }
+        public string Path => _path;
 
         /// <summary>
-        /// Имя источника ресурса, то по-которому данный ресурс можно корректно загрузить/восстановить.
+        /// Имя источника ресурса, по которому данный ресурс можно корректно загрузить/восстановить.
         /// Может быть:
         /// - совпадать с именем ресурса, если он используется непосредственно внутри сборки или константный
-        /// - путь относительно директории "Resources" сборки.
-        /// - полный путь в формате URL, если требуется загрузить асинхронно.
-        /// - относительный/абсолютный путь файла, если требуется загрузить обычно.
+        /// - путь относительно директории "Resources" сборки
+        /// - полный путь в формате URL, если требуется загрузить асинхронно
+        /// - относительный/абсолютный путь файла, если требуется загрузить синхронно
         /// </summary>
-        public string SourceName
-        {
-            get { return _path; }
-        }
+        public string SourceName => _path;
 
         /// <summary>
         /// Индекс ресурса. Обычное значение ноль.
-        /// Но при пакетной загрузки ресурсов обозначает номер/позицию ресурса в массиве ресурсов
+        /// При пакетной загрузке ресурсов обозначает номер/позицию ресурса в массиве ресурсов
         /// </summary>
-        public int Index
-        {
-            get { return _index; }
-        }
+        public int Index => _index;
 
         /// <summary>
-        /// Идентификатор ресурса
-        /// Предназначен для более быстрого поиска ресурса
+        /// Идентификатор ресурса.
+        /// Предназначен для более быстрого поиска ресурса в памяти или базе данных
         /// </summary>
-        public int ID
-        {
-            get { return _id; }
-        }
+        public EntityId ID => _id;
 
         /// <summary>
         /// Источник создания ресурса
         /// </summary>
-        public TResourceCreation Creation
-        {
-            get { return _creation; }
-        }
+        public TResourceCreation Creation => _creation;
+
+        /// <summary>
+        /// Признак валидности идентификатора (задан путь, имя или EntityId)
+        /// </summary>
+        public bool IsValid => _id != EntityId.None || !string.IsNullOrEmpty(_path) || !string.IsNullOrEmpty(_name);
         #endregion
 
         #region Constructors
@@ -200,8 +186,49 @@ namespace Lotus.Core
             _name = string.Empty;
             _path = string.Empty;
             _index = 0;
-            _id = -1;
+            _id = EntityId.None;
             _creation = TResourceCreation.Internal;
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует идентификатор ресурса указанными параметрами
+        /// </summary>
+        /// <param name="name">Имя ресурса</param>
+        /// <param name="path">Путь к ресурсу</param>
+        /// <param name="creation">Источник создания ресурса</param>
+        /// <param name="index">Индекс ресурса при пакетной загрузке</param>
+        public CResourceId(string name, string path, TResourceCreation creation = TResourceCreation.Internal, int index = 0)
+        {
+            _name = name ?? string.Empty;
+            _path = path ?? string.Empty;
+            _index = index;
+            _id = EntityId.None;
+            _creation = creation;
+        }
+
+        /// <summary>
+        /// Конструктор инициализирует идентификатор ресурса по объекту Unity
+        /// </summary>
+        /// <param name="unityObject">Объект ресурса Unity</param>
+        /// <param name="path">Путь к ресурсу</param>
+        /// <param name="creation">Источник создания ресурса</param>
+        /// <param name="index">Индекс ресурса</param>
+        public CResourceId(UnityEngine.Object unityObject, string path = "", TResourceCreation creation = TResourceCreation.Internal, int index = 0)
+        {
+            if (unityObject != null)
+            {
+                _name = unityObject.name;
+                _id = unityObject.GetEntityId();
+            }
+            else
+            {
+                _name = string.Empty;
+                _id = EntityId.None;
+            }
+
+            _path = path ?? string.Empty;
+            _index = index;
+            _creation = creation;
         }
         #endregion
 
@@ -213,21 +240,104 @@ namespace Lotus.Core
         /// <returns>Статус сравнения идентификаторов ресурсов</returns>
         public int CompareTo(CResourceId other)
         {
-            if (_id > other._id)
+            if (ReferenceEquals(this, other))
+            {
+                return 0;
+            }
+
+            if (other is null)
             {
                 return 1;
             }
-            else
+
+            var idCompare = _id.CompareTo(other._id);
+            if (idCompare != 0)
             {
-                if (_id == other._id)
-                {
-                    return string.CompareOrdinal(_path, other._path);
-                }
-                else
-                {
-                    return -1;
-                }
+                return idCompare;
             }
+
+            var pathCompare = string.CompareOrdinal(_path, other._path);
+            if (pathCompare != 0)
+            {
+                return pathCompare;
+            }
+
+            return _index.CompareTo(other._index);
+        }
+
+        /// <summary>
+        /// Проверка равенства идентификаторов ресурсов
+        /// </summary>
+        /// <param name="other">Другой идентификатор ресурса</param>
+        /// <returns>Статус равенства</returns>
+        public bool Equals(CResourceId other)
+        {
+            if (ReferenceEquals(this, other))
+            {
+                return true;
+            }
+
+            if (other is null)
+            {
+                return false;
+            }
+
+            return _id == other._id
+                && _index == other._index
+                && _creation == other._creation
+                && string.Equals(_path, other._path, StringComparison.Ordinal)
+                && string.Equals(_name, other._name, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Проверка равенства с произвольным объектом
+        /// </summary>
+        /// <param name="obj">Объект для сравнения</param>
+        /// <returns>Статус равенства</returns>
+        public override bool Equals(object obj)
+        {
+            return Equals(obj as CResourceId);
+        }
+
+        /// <summary>
+        /// Получение хеш-кода идентификатора ресурса
+        /// </summary>
+        /// <returns>Хеш-код</returns>
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(_id, _path, _name, _index, _creation);
+        }
+
+        /// <summary>
+        /// Оператор равенства
+        /// </summary>
+        /// <param name="left">Левый идентификатор ресурса</param>
+        /// <param name="right">Правый идентификатор ресурса</param>
+        /// <returns>Статус равенства</returns>
+        public static bool operator ==(CResourceId left, CResourceId right)
+        {
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+
+            if (left is null)
+            {
+                return false;
+            }
+
+            return left.Equals(right);
+        }
+
+        /// <summary>
+        /// Оператор неравенства
+        /// </summary>
+        /// <param name="left">Левый идентификатор ресурса</param>
+        /// <param name="right">Правый идентификатор ресурса</param>
+        /// <returns>Статус неравенства</returns>
+        public static bool operator !=(CResourceId left, CResourceId right)
+        {
+            return !(left == right);
         }
 
         /// <summary>
@@ -236,11 +346,10 @@ namespace Lotus.Core
         /// <returns>Текстовое представление идентификатора ресурса с указанием источника ресурса</returns>
         public override string ToString()
         {
-            return SourceName;
+            return !string.IsNullOrEmpty(SourceName) ? SourceName : _name;
         }
         #endregion
     }
-
     /**@}*/
 }
 #endif

@@ -1,89 +1,17 @@
-﻿using System;
+﻿#if UNITY_2017_1_OR_NEWER
+using System;
 using System.Collections.Generic;
+
+using Unity.Scripting.LifecycleManagement;
 
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 
 namespace Lotus.Core
 {
     /** \addtogroup CoreUnityInput
     *@{*/
-    /// <summary>
-    /// Адаптер стандартного действия <see cref="InputAction"/> под интерфейс <see cref="ILotusVirtualButton"/>
-    /// </summary>
-    public sealed class LotusInputActionButtonAdapter : ILotusVirtualButton
-    {
-        private readonly string _name;
-        private readonly InputAction _action;
-
-        public string Name => _name;
-        public bool IsButtonPressed => _action != null && _action.IsPressed();
-        public bool IsButtonDown => _action != null && _action.WasPressedThisFrame();
-        public bool IsButtonUp => _action != null && _action.WasReleasedThisFrame();
-
-        public LotusInputActionButtonAdapter(string name, InputAction action)
-        {
-            _name = name ?? action?.name ?? string.Empty;
-            _action = action;
-        }
-    }
-
-    /// <summary>
-    /// Адаптер стандартного действия <see cref="InputAction"/> под интерфейс <see cref="ILotusVirtualAxis"/>
-    /// </summary>
-    public sealed class LotusInputActionAxisAdapter : ILotusVirtualAxis
-    {
-        private readonly string _name;
-        private readonly InputAction _action;
-
-        public string Name => _name;
-
-        public LotusInputActionAxisAdapter(string name, InputAction action)
-        {
-            _name = name ?? action?.name ?? string.Empty;
-            _action = action;
-        }
-
-        public float GetAxis()
-        {
-            return _action != null ? _action.ReadValue<float>() : 0f;
-        }
-    }
-
-    /// <summary>
-    /// Адаптер стандартного действия <see cref="InputAction"/> под интерфейс <see cref="ILotusVirtualJoystick"/>
-    /// </summary>
-    public sealed class LotusInputActionJoystickAdapter : ILotusVirtualJoystick
-    {
-        private readonly string _name;
-        private readonly InputAction _action;
-
-        public string Name => _name;
-
-        public LotusInputActionJoystickAdapter(string name, InputAction action)
-        {
-            _name = name ?? action?.name ?? string.Empty;
-            _action = action;
-        }
-
-        public Vector2 GetAxis()
-        {
-            return _action != null ? _action.ReadValue<Vector2>() : Vector2.zero;
-        }
-
-        public float GetAxisHorizontal()
-        {
-            return GetAxis().x;
-        }
-
-        public float GetAxisVertical()
-        {
-            return GetAxis().y;
-        }
-    }
-
     /// <summary>
     /// Центральный диспетчер пользовательского ввода
     /// </summary>
@@ -97,14 +25,10 @@ namespace Lotus.Core
     /// Если центральный диспетчер не используется, то методы нужно вызывать вручную в соответствующих местах.
     /// </para>
     /// </remarks>
-    public static class XInputDispatcher
+    [NoAutoStaticsCleanup]
+    public static partial class XInputDispatcher
     {
         #region Constants
-        /// <summary>
-        /// Масштаб дельты мыши по умолчанию, близкий к sensitivity оси Mouse X/Y
-        /// </summary>
-        public const float DefaultMouseAxisScale = 0.1f;
-
         /// <summary>
         /// Мёртвая зона стиков геймпада по умолчанию
         /// </summary>
@@ -188,10 +112,8 @@ namespace Lotus.Core
 
         // Настройки и состояние
         private static bool _isInputEnabled = true;
-        private static float _mouseSensitivity = DefaultMouseAxisScale;
         private static float _deadZone = DefaultDeadZone;
         private static TInputDeviceType _activeDevice = TInputDeviceType.None;
-        private static bool _hasTouchThisFrame;
         #endregion
 
         #region Events
@@ -225,15 +147,6 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Чувствительность осей мыши
-        /// </summary>
-        public static float MouseSensitivity
-        {
-            get => _mouseSensitivity;
-            set => _mouseSensitivity = Mathf.Max(0f, value);
-        }
-
-        /// <summary>
         /// Мёртвая зона аналоговых стиков геймпада в диапазоне [0; 0.95]
         /// </summary>
         public static float DeadZone
@@ -246,21 +159,6 @@ namespace Lotus.Core
         /// Последнее активное устройство ввода
         /// </summary>
         public static TInputDeviceType ActiveDevice => _activeDevice;
-
-        /// <summary>
-        /// Статус смещения основного указателя
-        /// </summary>
-        public static bool IsDeltaMove => DeltaPointer.sqrMagnitude > 0.1f;
-
-        /// <summary>
-        /// Смещение основного указателя по X
-        /// </summary>
-        public static float DeltaPointerX => DeltaPointer.x;
-
-        /// <summary>
-        /// Смещение основного указателя по Y
-        /// </summary>
-        public static float DeltaPointerY => DeltaPointer.y;
 
         /// <summary>
         /// Список обработчиков события <see cref="ILotusPointerDown.PointerDown(in TPointerEventData)"/>
@@ -432,6 +330,9 @@ namespace Lotus.Core
                 : eventSystem.IsPointerOverGameObject(pointerId);
         }
 
+        /// <summary>
+        /// Определение начального устройства ввода
+        /// </summary>
         private static void DetectInitialDevice()
         {
             if (Touchscreen.current != null && Input.touchSupported)
@@ -448,6 +349,9 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Обновление активного устройства ввода
+        /// </summary>
         private static void UpdateActiveDevice()
         {
             var touch = Touchscreen.current;
@@ -488,6 +392,9 @@ namespace Lotus.Core
             }
         }
 
+        /// <summary>
+        /// Установка активного устройства ввода
+        /// </summary>
         private static void SetActiveDevice(TInputDeviceType device)
         {
             if (_activeDevice == device)
@@ -499,640 +406,20 @@ namespace Lotus.Core
             OnActiveDeviceChanged?.Invoke(device);
         }
 
+        /// <summary>
+        /// Преобразование координат указателя из нижнего левого угла экрана в верхний левый угол
+        /// </summary>
         private static Vector2 ToTopLeftScreen(Vector2 bottomLeftScreenPos)
         {
             return new Vector2(bottomLeftScreenPos.x, Screen.height - bottomLeftScreenPos.y);
         }
         #endregion
 
-        #region Cursor & Mouse
-        /// <summary>
-        /// Положение курсора в экранных координатах (начало — левый нижний угол)
-        /// </summary>
-        public static Vector3 MousePosition
-        {
-            get
-            {
-                if (!_isInputEnabled)
-                {
-                    return Vector3.zero;
-                }
-
-                var mouse = Mouse.current;
-                if (mouse != null)
-                {
-                    var pos = mouse.position.ReadValue();
-                    return new Vector3(pos.x, pos.y, 0f);
-                }
-
-                var touch = Touchscreen.current;
-                if (touch != null && touch.primaryTouch.press.isPressed)
-                {
-                    var pos = touch.primaryTouch.position.ReadValue();
-                    return new Vector3(pos.x, pos.y, 0f);
-                }
-
-                return Vector3.zero;
-            }
-        }
-
-        /// <summary>
-        /// Проверка удержания кнопки мыши
-        /// </summary>
-        public static bool GetMouseButton(int button)
-        {
-            if (!_isInputEnabled)
-            {
-                return false;
-            }
-
-            var control = GetMouseButtonControl(button);
-            return control != null && control.isPressed;
-        }
-
-        /// <summary>
-        /// Проверка нажатия кнопки мыши в текущем кадре
-        /// </summary>
-        public static bool GetMouseButtonDown(int button)
-        {
-            if (!_isInputEnabled)
-            {
-                return false;
-            }
-
-            var control = GetMouseButtonControl(button);
-            return control != null && control.wasPressedThisFrame;
-        }
-
-        /// <summary>
-        /// Проверка отпускания кнопки мыши в текущем кадре
-        /// </summary>
-        public static bool GetMouseButtonUp(int button)
-        {
-            if (!_isInputEnabled)
-            {
-                return false;
-            }
-
-            var control = GetMouseButtonControl(button);
-            return control != null && control.wasReleasedThisFrame;
-        }
-
-        /// <summary>
-        /// Проверка удержания кнопки мыши по перечислению
-        /// </summary>
-        public static bool IsMouseButton(TMouseButtonInput mouseButton)
-        {
-            return mouseButton != TMouseButtonInput.None && GetMouseButton((int)mouseButton);
-        }
-
-        /// <summary>
-        /// Проверка нажатия кнопки мыши по перечислению
-        /// </summary>
-        public static bool IsMouseButtonDown(TMouseButtonInput mouseButton)
-        {
-            return mouseButton != TMouseButtonInput.None && GetMouseButtonDown((int)mouseButton);
-        }
-
-        /// <summary>
-        /// Проверка отпускания кнопки мыши по перечислению
-        /// </summary>
-        public static bool IsMouseButtonUp(TMouseButtonInput mouseButton)
-        {
-            return mouseButton != TMouseButtonInput.None && GetMouseButtonUp((int)mouseButton);
-        }
-
-        private static Vector2 ReadMouseDelta()
-        {
-            var mouse = Mouse.current;
-            return mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
-        }
-
-        private static Vector2 ReadMouseScrollVector()
-        {
-            var mouse = Mouse.current;
-            return mouse != null ? mouse.scroll.ReadValue() / 120f : Vector2.zero;
-        }
-
-        private static ButtonControl GetMouseButtonControl(int button)
-        {
-            var mouse = Mouse.current;
-            if (mouse == null)
-            {
-                return null;
-            }
-
-            return button switch
-            {
-                0 => mouse.leftButton,
-                1 => mouse.rightButton,
-                2 => mouse.middleButton,
-                3 => mouse.forwardButton,
-                4 => mouse.backButton,
-                _ => null
-            };
-        }
-
-        private static bool TryGetMouseButtonControl(KeyCode keyCode, out ButtonControl button)
-        {
-            button = keyCode switch
-            {
-                KeyCode.Mouse0 => GetMouseButtonControl(0),
-                KeyCode.Mouse1 => GetMouseButtonControl(1),
-                KeyCode.Mouse2 => GetMouseButtonControl(2),
-                KeyCode.Mouse3 => GetMouseButtonControl(3),
-                KeyCode.Mouse4 => GetMouseButtonControl(4),
-                _ => null
-            };
-
-            return button != null;
-        }
-        #endregion
-
-        #region Touch
-        /// <summary>
-        /// Количество активных касаний в текущем кадре
-        /// </summary>
-        public static int TouchCount
-        {
-            get
-            {
-                if (!_isInputEnabled)
-                {
-                    return 0;
-                }
-
-                var screen = Touchscreen.current;
-                if (screen == null)
-                {
-                    return 0;
-                }
-
-                var count = 0;
-                var touches = screen.touches;
-                for (var i = 0; i < touches.Count; i++)
-                {
-                    if (IsActiveTouch(touches[i]))
-                    {
-                        count++;
-                    }
-                }
-
-                return count;
-            }
-        }
-
-        /// <summary>
-        /// Получение данных активного касания по порядковому индексу
-        /// </summary>
-        public static bool TryGetTouch(int index, out Vector2 position, out Vector2 deltaPosition, out UnityEngine.InputSystem.TouchPhase phase)
-        {
-            position = Vector2.zero;
-            deltaPosition = Vector2.zero;
-            phase = UnityEngine.InputSystem.TouchPhase.Canceled;
-
-            if (!_isInputEnabled || index < 0)
-            {
-                return false;
-            }
-
-            var screen = Touchscreen.current;
-            if (screen == null)
-            {
-                return false;
-            }
-
-            var current = 0;
-            var touches = screen.touches;
-            for (var i = 0; i < touches.Count; i++)
-            {
-                var t = touches[i];
-                if (!IsActiveTouch(t))
-                {
-                    continue;
-                }
-
-                if (current == index)
-                {
-                    position = t.position.ReadValue();
-                    deltaPosition = t.delta.ReadValue();
-                    phase = ToTouchPhase(t);
-                    return true;
-                }
-
-                current++;
-            }
-
-            return false;
-        }
-
-        private static bool HasActiveTouches()
-        {
-            var screen = Touchscreen.current;
-            if (screen == null)
-            {
-                return false;
-            }
-
-            var touches = screen.touches;
-            for (var i = 0; i < touches.Count; i++)
-            {
-                if (IsActiveTouch(touches[i]))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsActiveTouch(TouchControl touch)
-        {
-            return touch.press.isPressed || touch.press.wasPressedThisFrame || touch.press.wasReleasedThisFrame;
-        }
-
-        private static UnityEngine.InputSystem.TouchPhase ToTouchPhase(TouchControl touch)
-        {
-            if (touch.press.wasPressedThisFrame)
-            {
-                return UnityEngine.InputSystem.TouchPhase.Began;
-            }
-
-            if (touch.press.wasReleasedThisFrame)
-            {
-                return UnityEngine.InputSystem.TouchPhase.Ended;
-            }
-
-            if (touch.press.isPressed)
-            {
-                return touch.delta.ReadValue().sqrMagnitude > 0.01f
-                    ? UnityEngine.InputSystem.TouchPhase.Moved
-                    : UnityEngine.InputSystem.TouchPhase.Stationary;
-            }
-
-            return UnityEngine.InputSystem.TouchPhase.Canceled;
-        }
-        #endregion
-
-        #region Keyboard
-        /// <summary>
-        /// Проверка нажатия любой клавиши клавиатуры в текущем кадре
-        /// </summary>
-        public static bool GetAnyKeyDown()
-        {
-            if (!_isInputEnabled)
-            {
-                return false;
-            }
-
-            var keyboard = Keyboard.current;
-            return keyboard != null && keyboard.anyKey.wasPressedThisFrame;
-        }
-
-        /// <summary>
-        /// Проверка нажатия комбинации клавиш (модификатор удержан + основная клавиша нажата в кадре)
-        /// </summary>
-        public static bool GetKeyCombo(KeyCode modifier, KeyCode key)
-        {
-            return GetKey(modifier) && GetKeyDown(key);
-        }
-
-        /// <summary>
-        /// Проверка удержания клавиши
-        /// </summary>
-        public static bool GetKey(KeyCode keyCode)
-        {
-            if (!_isInputEnabled || keyCode == KeyCode.None)
-            {
-                return false;
-            }
-
-            if (TryGetMouseButtonControl(keyCode, out var button))
-            {
-                return button.isPressed;
-            }
-
-            var keyboard = Keyboard.current;
-            if (keyboard == null || !TryMapKey(keyCode, out var key) || key == Key.None)
-            {
-                return false;
-            }
-
-            var keyControl = keyboard[key];
-            return keyControl != null && keyControl.isPressed;
-        }
-
-        /// <summary>
-        /// Проверка нажатия клавиши в текущем кадре
-        /// </summary>
-        public static bool GetKeyDown(KeyCode keyCode)
-        {
-            if (!_isInputEnabled || keyCode == KeyCode.None)
-            {
-                return false;
-            }
-
-            if (TryGetMouseButtonControl(keyCode, out var button))
-            {
-                return button.wasPressedThisFrame;
-            }
-
-            var keyboard = Keyboard.current;
-            if (keyboard == null || !TryMapKey(keyCode, out var key) || key == Key.None)
-            {
-                return false;
-            }
-
-            var keyControl = keyboard[key];
-            return keyControl != null && keyControl.wasPressedThisFrame;
-        }
-
-        /// <summary>
-        /// Проверка отпускания клавиши в текущем кадре
-        /// </summary>
-        public static bool GetKeyUp(KeyCode keyCode)
-        {
-            if (!_isInputEnabled || keyCode == KeyCode.None)
-            {
-                return false;
-            }
-
-            if (TryGetMouseButtonControl(keyCode, out var button))
-            {
-                return button.wasReleasedThisFrame;
-            }
-
-            var keyboard = Keyboard.current;
-            if (keyboard == null || !TryMapKey(keyCode, out var key) || key == Key.None)
-            {
-                return false;
-            }
-
-            var keyControl = keyboard[key];
-            return keyControl != null && keyControl.wasReleasedThisFrame;
-        }
-
-        private static bool TryMapKey(KeyCode keyCode, out Key key)
-        {
-            key = Key.None;
-
-            if (keyCode >= KeyCode.A && keyCode <= KeyCode.Z)
-            {
-                key = (Key)((int)Key.A + (keyCode - KeyCode.A));
-                return true;
-            }
-
-            if (keyCode >= KeyCode.Alpha1 && keyCode <= KeyCode.Alpha9)
-            {
-                key = (Key)((int)Key.Digit1 + (keyCode - KeyCode.Alpha1));
-                return true;
-            }
-
-            if (keyCode >= KeyCode.Keypad0 && keyCode <= KeyCode.Keypad9)
-            {
-                key = (Key)((int)Key.Numpad0 + (keyCode - KeyCode.Keypad0));
-                return true;
-            }
-
-            if (keyCode >= KeyCode.F1 && keyCode <= KeyCode.F12)
-            {
-                key = (Key)((int)Key.F1 + (keyCode - KeyCode.F1));
-                return true;
-            }
-
-            switch (keyCode)
-            {
-                case KeyCode.Alpha0: key = Key.Digit0; return true;
-                case KeyCode.Space: key = Key.Space; return true;
-                case KeyCode.Return: key = Key.Enter; return true;
-                case KeyCode.KeypadEnter: key = Key.NumpadEnter; return true;
-                case KeyCode.Escape: key = Key.Escape; return true;
-                case KeyCode.Tab: key = Key.Tab; return true;
-                case KeyCode.Backspace: key = Key.Backspace; return true;
-                case KeyCode.Delete: key = Key.Delete; return true;
-                case KeyCode.Insert: key = Key.Insert; return true;
-                case KeyCode.Home: key = Key.Home; return true;
-                case KeyCode.End: key = Key.End; return true;
-                case KeyCode.PageUp: key = Key.PageUp; return true;
-                case KeyCode.PageDown: key = Key.PageDown; return true;
-                case KeyCode.LeftArrow: key = Key.LeftArrow; return true;
-                case KeyCode.RightArrow: key = Key.RightArrow; return true;
-                case KeyCode.UpArrow: key = Key.UpArrow; return true;
-                case KeyCode.DownArrow: key = Key.DownArrow; return true;
-                case KeyCode.LeftShift: key = Key.LeftShift; return true;
-                case KeyCode.RightShift: key = Key.RightShift; return true;
-                case KeyCode.LeftControl: key = Key.LeftCtrl; return true;
-                case KeyCode.RightControl: key = Key.RightCtrl; return true;
-                case KeyCode.LeftAlt: key = Key.LeftAlt; return true;
-                case KeyCode.RightAlt: key = Key.RightAlt; return true;
-                case KeyCode.LeftCommand: key = Key.LeftCommand; return true;
-                case KeyCode.RightCommand: key = Key.RightCommand; return true;
-                case KeyCode.LeftWindows: key = Key.LeftWindows; return true;
-                case KeyCode.RightWindows: key = Key.RightWindows; return true;
-                case KeyCode.CapsLock: key = Key.CapsLock; return true;
-                case KeyCode.Numlock: key = Key.NumLock; return true;
-                case KeyCode.ScrollLock: key = Key.ScrollLock; return true;
-                case KeyCode.Print: key = Key.PrintScreen; return true;
-                case KeyCode.Pause: key = Key.Pause; return true;
-                case KeyCode.Menu: key = Key.ContextMenu; return true;
-                case KeyCode.KeypadPeriod: key = Key.NumpadPeriod; return true;
-                case KeyCode.KeypadDivide: key = Key.NumpadDivide; return true;
-                case KeyCode.KeypadMultiply: key = Key.NumpadMultiply; return true;
-                case KeyCode.KeypadMinus: key = Key.NumpadMinus; return true;
-                case KeyCode.KeypadPlus: key = Key.NumpadPlus; return true;
-                case KeyCode.KeypadEquals: key = Key.NumpadEquals; return true;
-                case KeyCode.Minus: key = Key.Minus; return true;
-                case KeyCode.Equals: key = Key.Equals; return true;
-                case KeyCode.LeftBracket: key = Key.LeftBracket; return true;
-                case KeyCode.RightBracket: key = Key.RightBracket; return true;
-                case KeyCode.Semicolon: key = Key.Semicolon; return true;
-                case KeyCode.Quote: key = Key.Quote; return true;
-                case KeyCode.BackQuote: key = Key.Backquote; return true;
-                case KeyCode.Comma: key = Key.Comma; return true;
-                case KeyCode.Period: key = Key.Period; return true;
-                case KeyCode.Slash: key = Key.Slash; return true;
-                case KeyCode.Backslash: key = Key.Backslash; return true;
-                default:
-                    return false;
-            }
-        }
-        #endregion
-
         #region Pointer Input Processing
         /// <summary>
-        /// Обновление данных стандартного ввода (мышь)
+        /// Диспетчеризация события нажатия указателя
         /// </summary>
-        public static void UpdateDesktopInput()
-        {
-            var mouse = Mouse.current;
-            if (mouse == null)
-            {
-                return;
-            }
-
-            var screenPos = mouse.position.ReadValue();
-            var topLeftPos = ToTopLeftScreen(screenPos);
-            var delta = topLeftPos - PositionPointer;
-            var overUI = IsPointerOverUI();
-
-            // Нажатие кнопок мыши
-            if (mouse.leftButton.wasPressedThisFrame)
-            {
-                PositionPointerLeftDown = topLeftPos;
-                DispatchPointerDown(new TPointerEventData(0, topLeftPos, screenPos, delta, TPointerPhase.Down, false, overUI));
-            }
-
-            if (mouse.rightButton.wasPressedThisFrame)
-            {
-                PositionPointerRightDown = topLeftPos;
-                DispatchPointerDown(new TPointerEventData(1, topLeftPos, screenPos, delta, TPointerPhase.Down, false, overUI));
-            }
-
-            if (mouse.middleButton.wasPressedThisFrame)
-            {
-                DispatchPointerDown(new TPointerEventData(2, topLeftPos, screenPos, delta, TPointerPhase.Down, false, overUI));
-            }
-
-            // Удерживание кнопок мыши
-            if (mouse.leftButton.isPressed)
-            {
-                DispatchPointerPress(new TPointerEventData(0, topLeftPos, screenPos, delta, TPointerPhase.Press, false, overUI));
-            }
-
-            if (mouse.rightButton.isPressed)
-            {
-                DispatchPointerPress(new TPointerEventData(1, topLeftPos, screenPos, delta, TPointerPhase.Press, false, overUI));
-            }
-
-            if (mouse.middleButton.isPressed)
-            {
-                DispatchPointerPress(new TPointerEventData(2, topLeftPos, screenPos, delta, TPointerPhase.Press, false, overUI));
-            }
-
-            // Отпускание кнопок мыши
-            if (mouse.leftButton.wasReleasedThisFrame)
-            {
-                PositionPointerLeftUp = topLeftPos;
-                DispatchPointerUp(new TPointerEventData(0, topLeftPos, screenPos, delta, TPointerPhase.Up, false, overUI));
-            }
-
-            if (mouse.rightButton.wasReleasedThisFrame)
-            {
-                PositionPointerRightUp = topLeftPos;
-                DispatchPointerUp(new TPointerEventData(1, topLeftPos, screenPos, delta, TPointerPhase.Up, false, overUI));
-            }
-
-            if (mouse.middleButton.wasReleasedThisFrame)
-            {
-                DispatchPointerUp(new TPointerEventData(2, topLeftPos, screenPos, delta, TPointerPhase.Up, false, overUI));
-            }
-
-            // Перемещение указателя
-            if (delta.sqrMagnitude > 0.01f)
-            {
-                var pointerId = -1;
-                if (mouse.leftButton.isPressed)
-                {
-                    pointerId = 0;
-                }
-                else if (mouse.rightButton.isPressed)
-                {
-                    pointerId = 1;
-                }
-                else if (mouse.middleButton.isPressed)
-                {
-                    pointerId = 2;
-                }
-
-                DispatchPointerMove(new TPointerEventData(pointerId, topLeftPos, screenPos, delta, TPointerPhase.Move, false, overUI));
-            }
-
-            // Прокрутка колёсика мыши
-            var scroll = ReadMouseScrollVector();
-            if (scroll.sqrMagnitude > 0.0001f)
-            {
-                DispatchPointerScroll(new TPointerEventData(-1, topLeftPos, screenPos, delta, TPointerPhase.Scroll, false, overUI, scroll));
-            }
-        }
-
-        /// <summary>
-        /// Обновление данных сенсорного ввода (O(N) за один проход)
-        /// </summary>
-        public static void UpdateTouchInput()
-        {
-            var screen = Touchscreen.current;
-            if (screen == null)
-            {
-                return;
-            }
-
-            var touches = screen.touches;
-            var activeIndex = 0;
-
-            for (var i = 0; i < touches.Count; i++)
-            {
-                var touch = touches[i];
-                var down = touch.press.wasPressedThisFrame;
-                var pressed = touch.press.isPressed;
-                var up = touch.press.wasReleasedThisFrame;
-
-                if (!down && !pressed && !up)
-                {
-                    continue;
-                }
-
-                var screenPos = touch.position.ReadValue();
-                var topLeftPos = ToTopLeftScreen(screenPos);
-                var rawDelta = touch.delta.ReadValue();
-                var topLeftDelta = new Vector2(rawDelta.x, -rawDelta.y);
-                var touchId = touch.touchId.ReadValue();
-                var overUI = IsPointerOverUI(touchId);
-
-                if (activeIndex == 0)
-                {
-                    PositionPointer = topLeftPos;
-                    DeltaPointer = topLeftDelta;
-                }
-                else if (activeIndex == 1)
-                {
-                    PositionPointer2 = topLeftPos;
-                    DeltaPointer2 = topLeftDelta;
-                }
-
-                if (down)
-                {
-                    if (activeIndex == 0)
-                    {
-                        PositionPointerLeftDown = topLeftPos;
-                    }
-
-                    DispatchPointerDown(new TPointerEventData(activeIndex, topLeftPos, screenPos, topLeftDelta, TPointerPhase.Down, true, overUI));
-                }
-
-                if (pressed)
-                {
-                    DispatchPointerPress(new TPointerEventData(activeIndex, topLeftPos, screenPos, topLeftDelta, TPointerPhase.Press, true, overUI));
-
-                    if (rawDelta.sqrMagnitude > 0.01f)
-                    {
-                        DispatchPointerMove(new TPointerEventData(activeIndex, topLeftPos, screenPos, topLeftDelta, TPointerPhase.Move, true, overUI));
-                    }
-                }
-
-                if (up)
-                {
-                    if (activeIndex == 0)
-                    {
-                        PositionPointerLeftUp = topLeftPos;
-                    }
-
-                    DispatchPointerUp(new TPointerEventData(activeIndex, topLeftPos, screenPos, topLeftDelta, TPointerPhase.Up, true, overUI));
-                }
-
-                activeIndex++;
-            }
-        }
-
+        /// <param name="data">Данные события</param>
         private static void DispatchPointerDown(in TPointerEventData data)
         {
             if (_pointersDown == null || _pointersDown.Count == 0)
@@ -1150,6 +437,10 @@ namespace Lotus.Core
             _bufferDown.Clear();
         }
 
+        /// <summary>
+        /// Диспетчеризация события удерживания указателя
+        /// </summary>
+        /// <param name="data">Данные события</param>
         private static void DispatchPointerPress(in TPointerEventData data)
         {
             if (_pointersPress == null || _pointersPress.Count == 0)
@@ -1167,6 +458,10 @@ namespace Lotus.Core
             _bufferPress.Clear();
         }
 
+        /// <summary>
+        /// Диспетчеризация события перемещения указателя
+        /// </summary>
+        /// <param name="data">Данные события</param>
         private static void DispatchPointerMove(in TPointerEventData data)
         {
             if (_pointersMove == null || _pointersMove.Count == 0)
@@ -1184,6 +479,10 @@ namespace Lotus.Core
             _bufferMove.Clear();
         }
 
+        /// <summary>
+        /// Диспетчеризация события отпускания указателя
+        /// </summary>
+        /// <param name="data">Данные события</param>
         private static void DispatchPointerUp(in TPointerEventData data)
         {
             if (_pointersUp == null || _pointersUp.Count == 0)
@@ -1201,6 +500,10 @@ namespace Lotus.Core
             _bufferUp.Clear();
         }
 
+        /// <summary>
+        /// Диспетчеризация события прокрутки колёсика мыши
+        /// </summary>
+        /// <param name="data">Данные события</param>
         private static void DispatchPointerScroll(in TPointerEventData data)
         {
             if (_pointersScroll == null || _pointersScroll.Count == 0)
@@ -1221,6 +524,9 @@ namespace Lotus.Core
         /// <summary>
         /// Получение направления перемещения указателя посредством <see cref="EventSystem"/>
         /// </summary>
+        /// <param name="dx">Изменение координаты X</param>
+        /// <param name="dy">Изменение координаты Y</param>
+        /// <returns>Направление перемещения</returns>
         public static TDirection2D GetDirectionFromInputEvent(float dx, float dy)
         {
             if (Mathf.Abs(dx) > Mathf.Abs(dy))
@@ -1234,6 +540,9 @@ namespace Lotus.Core
         /// <summary>
         /// Получение направления перемещения указателя посредством <see cref="Event"/>
         /// </summary>
+        /// <param name="dx">Изменение координаты X</param>
+        /// <param name="dy">Изменение координаты Y</param>
+        /// <returns>Направление перемещения</returns>
         public static TDirection2D GetDirectionFromInputClassic(float dx, float dy)
         {
             if (Mathf.Abs(dx) > Mathf.Abs(dy))
@@ -1249,6 +558,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация подписки на событие нажатия указателя
         /// </summary>
+        /// <param name="pointerDown">Подписка на событие нажатия указателя</param>
         public static void RegisterPointerDown(ILotusPointerDown pointerDown)
         {
             if (pointerDown != null && !PointersDown.Contains(pointerDown))
@@ -1260,6 +570,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация подписки на событие удерживания указателя
         /// </summary>
+        /// <param name="pointerPress">Подписка на событие удерживания указателя</param>
         public static void RegisterPointerPress(ILotusPointerPress pointerPress)
         {
             if (pointerPress != null && !PointersPress.Contains(pointerPress))
@@ -1271,6 +582,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация подписки на событие перемещения указателя
         /// </summary>
+        /// <param name="pointerMove">Подписка на событие перемещения указателя</param>
         public static void RegisterPointerMove(ILotusPointerMove pointerMove)
         {
             if (pointerMove != null && !PointersMove.Contains(pointerMove))
@@ -1282,6 +594,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация подписки на событие отпускания указателя
         /// </summary>
+        /// <param name="pointerUp">Подписка на событие отпускания указателя</param>
         public static void RegisterPointerUp(ILotusPointerUp pointerUp)
         {
             if (pointerUp != null && !PointersUp.Contains(pointerUp))
@@ -1293,6 +606,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация подписки на событие прокрутки колёсика мыши
         /// </summary>
+        /// <param name="pointerScroll">Подписка на событие прокрутки колёсика мыши</param>
         public static void RegisterPointerScroll(ILotusPointerScroll pointerScroll)
         {
             if (pointerScroll != null && !PointersScroll.Contains(pointerScroll))
@@ -1304,6 +618,7 @@ namespace Lotus.Core
         /// <summary>
         /// Отмена регистрации подписки на событие нажатия указателя
         /// </summary>
+        /// <param name="pointerDown">Подписка на событие нажатия указателя</param>
         public static void UnregisterPointerDown(ILotusPointerDown pointerDown)
         {
             _pointersDown?.Remove(pointerDown);
@@ -1312,6 +627,7 @@ namespace Lotus.Core
         /// <summary>
         /// Отмена регистрации подписки на событие удерживания указателя
         /// </summary>
+        /// <param name="pointerPress">Подписка на событие удерживания указателя</param>
         public static void UnregisterPointerPress(ILotusPointerPress pointerPress)
         {
             _pointersPress?.Remove(pointerPress);
@@ -1320,6 +636,7 @@ namespace Lotus.Core
         /// <summary>
         /// Отмена регистрации подписки на событие перемещения указателя
         /// </summary>
+        /// <param name="pointerMove">Подписка на событие перемещения указателя</param>
         public static void UnregisterPointerMove(ILotusPointerMove pointerMove)
         {
             _pointersMove?.Remove(pointerMove);
@@ -1328,6 +645,7 @@ namespace Lotus.Core
         /// <summary>
         /// Отмена регистрации подписки на событие отпускания указателя
         /// </summary>
+        /// <param name="pointerUp">Подписка на событие отпускания указателя</param>
         public static void UnregisterPointerUp(ILotusPointerUp pointerUp)
         {
             _pointersUp?.Remove(pointerUp);
@@ -1336,16 +654,18 @@ namespace Lotus.Core
         /// <summary>
         /// Отмена регистрации подписки на событие прокрутки колёсика мыши
         /// </summary>
+        /// <param name="pointerScroll">Подписка на событие прокрутки колёсика мыши</param>
         public static void UnregisterPointerScroll(ILotusPointerScroll pointerScroll)
         {
             _pointersScroll?.Remove(pointerScroll);
         }
         #endregion
 
-        #region Virtual Controls & InputAction Binding
+        #region Virtual Controls
         /// <summary>
         /// Регистрация виртуальной кнопки
         /// </summary>
+        /// <param name="button">Виртуальная кнопка</param>
         public static void RegisterButton(ILotusVirtualButton button)
         {
             if (button != null && !string.IsNullOrEmpty(button.Name))
@@ -1355,19 +675,9 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Привязка стандартного <see cref="InputAction"/> в качестве виртуальной кнопки
-        /// </summary>
-        public static void BindButtonAction(string name, InputAction action)
-        {
-            if (!string.IsNullOrEmpty(name) && action != null)
-            {
-                Buttons[name] = new LotusInputActionButtonAdapter(name, action);
-            }
-        }
-
-        /// <summary>
         /// Отмена регистрации виртуальной кнопки
         /// </summary>
+        /// <param name="name">Имя виртуальной кнопки</param>
         public static void UnregisterButton(string name)
         {
             if (!string.IsNullOrEmpty(name))
@@ -1379,6 +689,7 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка наличия зарегистрированной виртуальной кнопки
         /// </summary>
+        /// <param name="name">Имя виртуальной кнопки</param>
         public static bool HasButton(string name)
         {
             return !string.IsNullOrEmpty(name) && _buttons != null && _buttons.ContainsKey(name);
@@ -1387,6 +698,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация виртуальной оси
         /// </summary>
+        /// <param name="axis">Виртуальная ось</param>
         public static void RegisterAxis(ILotusVirtualAxis axis)
         {
             if (axis != null && !string.IsNullOrEmpty(axis.Name))
@@ -1396,19 +708,9 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Привязка стандартного <see cref="InputAction"/> в качестве виртуальной оси
-        /// </summary>
-        public static void BindAxisAction(string name, InputAction action)
-        {
-            if (!string.IsNullOrEmpty(name) && action != null)
-            {
-                Axes[name] = new LotusInputActionAxisAdapter(name, action);
-            }
-        }
-
-        /// <summary>
         /// Отмена регистрации виртуальной оси
         /// </summary>
+        /// <param name="name">Имя виртуальной оси</param>
         public static void UnregisterAxis(string name)
         {
             if (!string.IsNullOrEmpty(name))
@@ -1420,6 +722,7 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка наличия зарегистрированной виртуальной оси
         /// </summary>
+        /// <param name="name">Имя виртуальной оси</param>
         public static bool HasAxis(string name)
         {
             return !string.IsNullOrEmpty(name) && _axes != null && _axes.ContainsKey(name);
@@ -1428,6 +731,7 @@ namespace Lotus.Core
         /// <summary>
         /// Регистрация виртуального джойстика
         /// </summary>
+        /// <param name="joystick">Виртуальный джойстик</param>
         public static void RegisterJoystick(ILotusVirtualJoystick joystick)
         {
             if (joystick != null && !string.IsNullOrEmpty(joystick.Name))
@@ -1437,19 +741,9 @@ namespace Lotus.Core
         }
 
         /// <summary>
-        /// Привязка стандартного <see cref="InputAction"/> в качестве виртуального джойстика
-        /// </summary>
-        public static void BindJoystickAction(string name, InputAction action)
-        {
-            if (!string.IsNullOrEmpty(name) && action != null)
-            {
-                Joysticks[name] = new LotusInputActionJoystickAdapter(name, action);
-            }
-        }
-
-        /// <summary>
         /// Отмена регистрации виртуального джойстика
         /// </summary>
+        /// <param name="name">Имя виртуального джойстика</param>
         public static void UnregisterJoystick(string name)
         {
             if (!string.IsNullOrEmpty(name))
@@ -1461,6 +755,7 @@ namespace Lotus.Core
         /// <summary>
         /// Проверка наличия зарегистрированного виртуального джойстика
         /// </summary>
+        /// <param name="name">Имя виртуального джойстика</param>
         public static bool HasJoystick(string name)
         {
             return !string.IsNullOrEmpty(name) && _joysticks != null && _joysticks.ContainsKey(name);
@@ -1471,6 +766,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение статуса удержания нажатой кнопки
         /// </summary>
+        /// <param name="name">Имя виртуальной кнопки</param>
         public static bool GetButton(string name)
         {
             if (!_isInputEnabled || string.IsNullOrEmpty(name))
@@ -1489,6 +785,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение статуса нажатия кнопки в текущем кадре
         /// </summary>
+        /// <param name="name">Имя виртуальной кнопки</param>
         public static bool GetButtonDown(string name)
         {
             if (!_isInputEnabled || string.IsNullOrEmpty(name))
@@ -1507,6 +804,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение статуса отпускания кнопки в текущем кадре
         /// </summary>
+        /// <param name="name">Имя виртуальной кнопки</param>
         public static bool GetButtonUp(string name)
         {
             if (!_isInputEnabled || string.IsNullOrEmpty(name))
@@ -1525,6 +823,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения/перемещения по одномерной оси
         /// </summary>
+        /// <param name="name">Имя виртуальной оси</param>
         public static float GetAxis(string name)
         {
             if (!_isInputEnabled || string.IsNullOrEmpty(name))
@@ -1543,6 +842,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения/перемещения по двумерной оси зарегистрированного виртуального джойстика
         /// </summary>
+        /// <param name="name">Имя виртуального джойстика</param>
         public static Vector2 GetJoystick(string name)
         {
             if (!_isInputEnabled || string.IsNullOrEmpty(name))
@@ -1561,6 +861,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по первой основной оси (приоритет: виртуальный джойстик -> клавиатура/геймпад)
         /// </summary>
+        /// <returns>Смещение по первой основной оси</returns>
         public static Vector2 GetAxisFirstMain()
         {
             if (!_isInputEnabled)
@@ -1583,6 +884,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по горизонтали первой основной оси
         /// </summary>
+        /// <returns>Смещение по горизонтали первой основной оси</returns>
         public static float GetAxisFirstMainHorizontal()
         {
             if (!_isInputEnabled)
@@ -1605,6 +907,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по вертикали первой основной оси
         /// </summary>
+        /// <returns>Смещение по вертикали первой основной оси</returns>
         public static float GetAxisFirstMainVertical()
         {
             if (!_isInputEnabled)
@@ -1627,6 +930,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по второй основной оси (приоритет: виртуальный джойстик -> мышь/правый стик)
         /// </summary>
+        /// <returns>Смещение по второй основной оси</returns>
         public static Vector2 GetAxisSecondMain()
         {
             if (!_isInputEnabled)
@@ -1649,6 +953,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по горизонтали второй основной оси
         /// </summary>
+        /// <returns>Смещение по горизонтали второй основной оси</returns>
         public static float GetAxisSecondMainHorizontal()
         {
             if (!_isInputEnabled)
@@ -1671,6 +976,7 @@ namespace Lotus.Core
         /// <summary>
         /// Получение смещения по вертикали второй основной оси
         /// </summary>
+        /// <returns>Смещение по вертикали второй основной оси</returns>
         public static float GetAxisSecondMainVertical()
         {
             if (!_isInputEnabled)
@@ -1690,6 +996,11 @@ namespace Lotus.Core
             return GetAxis(AxisSecondMainVertical);
         }
 
+        /// <summary>
+        /// Чтение статуса нажатия физической кнопки
+        /// </summary>
+        /// <param name="name">Имя физической кнопки</param>
+        /// <returns>Статус нажатия физической кнопки</returns>
         private static bool ReadHardwareButton(string name)
         {
             var pad = Gamepad.current;
@@ -1705,6 +1016,11 @@ namespace Lotus.Core
             };
         }
 
+        /// <summary>
+        /// Чтение статуса нажатия физической кнопки
+        /// </summary>
+        /// <param name="name">Имя физической кнопки</param>
+        /// <returns>Статус нажатия физической кнопки</returns>
         private static bool ReadHardwareButtonDown(string name)
         {
             var pad = Gamepad.current;
@@ -1720,6 +1036,11 @@ namespace Lotus.Core
             };
         }
 
+        /// <summary>
+        /// Чтение статуса отпускания физической кнопки
+        /// </summary>
+        /// <param name="name">Имя физической кнопки</param>
+        /// <returns>Статус отпускания физической кнопки</returns>
         private static bool ReadHardwareButtonUp(string name)
         {
             var pad = Gamepad.current;
@@ -1735,6 +1056,11 @@ namespace Lotus.Core
             };
         }
 
+        /// <summary>
+        /// Чтение статуса физической оси
+        /// </summary>
+        /// <param name="name">Имя физической оси</param>
+        /// <returns>Статус физической оси</returns>
         private static float ReadHardwareAxis(string name)
         {
             return name switch
@@ -1755,6 +1081,10 @@ namespace Lotus.Core
             };
         }
 
+        /// <summary>
+        /// Чтение статуса горизонтальной оси второго устройства ввода
+        /// </summary>
+        /// <returns>Статус горизонтальной оси второго устройства ввода</returns>
         private static float ReadSecondHorizontalAxis()
         {
             var mouseX = ReadMouseDelta().x * _mouseSensitivity;
@@ -1766,6 +1096,10 @@ namespace Lotus.Core
             return GamepadRightStickX();
         }
 
+        /// <summary>
+        /// Чтение статуса вертикальной оси второго устройства ввода
+        /// </summary>
+        /// <returns>Статус вертикальной оси второго устройства ввода</returns>
         private static float ReadSecondVerticalAxis()
         {
             var mouseY = ReadMouseDelta().y * _mouseSensitivity;
@@ -1777,6 +1111,13 @@ namespace Lotus.Core
             return GamepadRightStickY();
         }
 
+        /// <summary>
+        /// Чтение статуса композитной оси
+        /// </summary>
+        /// <param name="negative">Статус отрицательной части оси</param>
+        /// <param name="positive">Статус положительной части оси</param>
+        /// <param name="analog">Статус аналоговой части оси</param>
+        /// <returns>Статус композитной оси</returns>
         private static float ReadComposite(bool negative, bool positive, float analog)
         {
             var digital = 0f;
@@ -1793,6 +1134,11 @@ namespace Lotus.Core
             return Mathf.Abs(analog) > Mathf.Abs(digital) ? analog : digital;
         }
 
+        /// <summary>
+        /// Применение дедзоны к значению оси
+        /// </summary>
+        /// <param name="value">Значение оси</param>
+        /// <returns>Значение оси с дедзоной</returns>
         private static float ApplyDeadZone(float value)
         {
             var abs = Mathf.Abs(value);
@@ -1804,24 +1150,40 @@ namespace Lotus.Core
             return Mathf.Sign(value) * ((abs - _deadZone) / (1f - _deadZone));
         }
 
+        /// <summary>
+        /// Чтение статуса горизонтальной оси левого стика джойстика
+        /// </summary>
+        /// <returns>Статус горизонтальной оси левого стика джойстика</returns>
         private static float GamepadLeftStickX()
         {
             var pad = Gamepad.current;
             return pad != null ? ApplyDeadZone(pad.leftStick.x.ReadValue()) : 0f;
         }
 
+        /// <summary>
+        /// Чтение статуса вертикальной оси левого стика джойстика
+        /// </summary>
+        /// <returns>Статус вертикальной оси левого стика джойстика</returns>
         private static float GamepadLeftStickY()
         {
             var pad = Gamepad.current;
             return pad != null ? ApplyDeadZone(pad.leftStick.y.ReadValue()) : 0f;
         }
 
+        /// <summary>
+        /// Чтение статуса горизонтального стика джойстика
+        /// </summary>
+        /// <returns>Статус горизонтального стика джойстика</returns>
         private static float GamepadRightStickX()
         {
             var pad = Gamepad.current;
             return pad != null ? ApplyDeadZone(pad.rightStick.x.ReadValue()) : 0f;
         }
 
+        /// <summary>
+        /// Чтение статуса вертикального стика джойстика
+        /// </summary>
+        /// <returns>Статус вертикального стика джойстика</returns>
         private static float GamepadRightStickY()
         {
             var pad = Gamepad.current;
@@ -1831,3 +1193,4 @@ namespace Lotus.Core
     }
     /**@}*/
 }
+#endif

@@ -18,7 +18,7 @@ namespace Lotus.Editor
     /// Поддерживает различные режимы и структуру отображения.
     /// Автоматически может загружать описание структурной части панели из текстового файла
     /// </remarks>
-    public class LotusUtilityBaseWindow : EditorWindow
+    public class UtilityBaseWindow : EditorWindow
     {
         #region Static methods
         /// <summary>
@@ -27,7 +27,7 @@ namespace Lotus.Editor
         [MenuItem(XCoreSettingsEditor.MenuPathUtility + "Base Window Utility", false, XCoreSettingsEditor.MenuOrderUtility + 1)]
         public static void ShowUtilityBase()
         {
-            var window = GetWindow<LotusUtilityBaseWindow>();
+            var window = GetWindow<UtilityBaseWindow>();
             window.titleContent.text = "Base Window Utility";
             window.Show();
         }
@@ -35,9 +35,9 @@ namespace Lotus.Editor
 
         #region Fields
         // Служебные данные для рисования
-        protected LotusEditorSplitView _splitViewMain = new LotusEditorSplitView(true, 0.25f);
-        protected LotusEditorSplitView _splitViewExplore = new LotusEditorSplitView(false, 0.8f);
-        protected LotusEditorSplitView _splitViewContent = new LotusEditorSplitView(false, 0.9f);
+        protected EditorSplitView _splitViewMain = new EditorSplitView(true, 0.25f);
+        protected EditorSplitView _splitViewExplore = new EditorSplitView(false, 0.8f);
+        protected EditorSplitView _splitViewContent = new EditorSplitView(false, 0.9f);
 
         // Статус отображения отдельных панелей
         protected bool _isToolbar = true;

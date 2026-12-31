@@ -13,7 +13,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Редактор для функционирования и управления простым кодогенератором
     /// </summary>
-    public class LotusGenerateCodeWindow : LotusUtilityBaseWindow
+    public class GenerateCodeWindow : UtilityBaseWindow
     {
         #region Static methods
         /// <summary>
@@ -22,7 +22,7 @@ namespace Lotus.Editor
         [MenuItem(XCoreSettingsEditor.MenuPathUtility + "Generate Code", false, XCoreSettingsEditor.MenuOrderUtility + 20)]
         public static void ShowGenerateCode()
         {
-            var window = GetWindow<LotusGenerateCodeWindow>();
+            var window = GetWindow<GenerateCodeWindow>();
             window.titleContent.text = "Generate Code";
 
             window.OnConstruct();

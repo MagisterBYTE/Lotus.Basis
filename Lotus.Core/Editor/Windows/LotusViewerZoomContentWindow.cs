@@ -7,7 +7,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Редактор для просмотра, масштабирования и панорамирование внутреннего контента
     /// </summary>
-    public class LotusViewerZoomContentWindow : LotusUtilityBaseWindow
+    public class ViewerZoomContentWindow : UtilityBaseWindow
     {
         #region Static methods
         /// <summary>
@@ -16,7 +16,7 @@ namespace Lotus.Editor
         [MenuItem(XCoreSettingsEditor.MenuPathUtility + "Viewer Zoom Content", false, XCoreSettingsEditor.MenuOrderUtility + 15)]
         public static void ShowViewerZoomContent()
         {
-            var window = GetWindow<LotusViewerZoomContentWindow>();
+            var window = GetWindow<ViewerZoomContentWindow>();
             window.titleContent.text = "Viewer Zoom Content";
 
             window.OnConstruct();

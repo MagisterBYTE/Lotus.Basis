@@ -15,7 +15,7 @@ namespace Lotus.Editor
     /// За основу взята реализация:
     /// https://forum.unity.com/threads/advanced-editor-styles-viewer-free.284148/
     /// </remarks>
-    public class LotusViewerEditorStylesWindow : EditorWindow
+    public class ViewerEditorStylesWindow : EditorWindow
     {
         #region Nested types
         /// <summary>
@@ -42,7 +42,7 @@ namespace Lotus.Editor
         [MenuItem(XCoreSettingsEditor.MenuPathUtility + "Viewer Editor Styles", false, XCoreSettingsEditor.MenuOrderUtility + 20)]
         public static void ShowViewerEditorStyles()
         {
-            var window = GetWindow<LotusViewerEditorStylesWindow>();
+            var window = GetWindow<ViewerEditorStylesWindow>();
             window.titleContent.text = "Viewer Editor Styles";
 
             window.minSize = new Vector2(335, 400);

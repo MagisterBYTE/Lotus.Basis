@@ -9,7 +9,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Класс реализующий возможности изменять размер панелей в окне редакторов
     /// </summary>
-    public class LotusEditorSplitView
+    public class EditorSplitView
     {
         #region Fields
         protected bool _isHorizontal;
@@ -26,7 +26,7 @@ namespace Lotus.Editor
         /// </summary>
         /// <param name="isHorizontal">Статус горизонтального расположения</param>
         /// <param name="splitNormalizedPosition">Нормализованная позиция разделителя</param>
-        public LotusEditorSplitView(bool isHorizontal, float splitNormalizedPosition = 0.5f)
+        public EditorSplitView(bool isHorizontal, float splitNormalizedPosition = 0.5f)
         {
             _splitNormalizedPosition = splitNormalizedPosition;
             _isHorizontal = isHorizontal;

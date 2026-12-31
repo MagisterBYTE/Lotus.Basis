@@ -225,7 +225,6 @@ namespace Lotus.Editor
         public const int MenuOrderService = 10000;
         #endregion
     }
-
     /**@}*/
 }
 #endif

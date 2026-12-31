@@ -12,7 +12,7 @@ namespace Lotus.Editor
     /// <summary>
     /// Редактор для управления основными системными параметрами и настройки системы Lotus
     /// </summary>
-    public class LotusSystemManagerWindow : LotusUtilityBaseWindow
+    public class SystemManagerWindow : UtilityBaseWindow
     {
         #region Static methods
         /// <summary>
@@ -21,7 +21,7 @@ namespace Lotus.Editor
         [MenuItem(XCoreSettingsEditor.MenuPathUtility + "System Parameters", false, XCoreSettingsEditor.MenuOrderUtility + 5)]
         public static void ShowSystemManager()
         {
-            var window = GetWindow<LotusSystemManagerWindow>();
+            var window = GetWindow<SystemManagerWindow>();
             window.titleContent.text = "System Manager";
 
             window.OnConstruct();

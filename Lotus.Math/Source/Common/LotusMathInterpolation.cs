@@ -53,7 +53,7 @@ namespace Lotus.Maths
         /// <param name="value">Промежуточное значение.</param>
         /// <returns>Параметр интерполяции в диапазоне [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double InverseLerp<TNumber>(TNumber start, TNumber end, TNumber value)
+        public static TNumber InverseLerp<TNumber>(TNumber start, TNumber end, TNumber value)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var s = double.CreateChecked(start);
@@ -63,10 +63,10 @@ namespace Lotus.Maths
 
             if (Math.Abs(delta) <= XMathConstants<TNumber>.ZeroTolerance)
             {
-                return 0.0;
+                return TNumber.Zero;
             }
 
-            return Math.Clamp((v - s) / delta, 0.0, 1.0);
+            return TNumber.CreateChecked(Math.Clamp((v - s) / delta, 0.0, 1.0));
         }
 
         /// <summary>
@@ -130,11 +130,11 @@ namespace Lotus.Maths
         /// <param name="amount">Значение в границах от 0 до 1.</param>
         /// <returns>Интерполированное значение в диапазоне [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double SmoothStep<TNumber>(this TNumber amount)
+        public static TNumber SmoothStep<TNumber>(this TNumber amount)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var t = Math.Clamp(double.CreateChecked(amount), 0.0, 1.0);
-            return t * t * (3.0 - (2.0 * t));
+            return TNumber.CreateChecked(t * t * (3.0 - (2.0 * t)));
         }
 
         /// <summary>
@@ -148,11 +148,11 @@ namespace Lotus.Maths
         /// <param name="amount">Значение в границах от 0 до 1.</param>
         /// <returns>Интерполированное значение в диапазоне [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double SmootherStep<TNumber>(this TNumber amount)
+        public static TNumber SmootherStep<TNumber>(this TNumber amount)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var t = Math.Clamp(double.CreateChecked(amount), 0.0, 1.0);
-            return t * t * t * ((t * ((t * 6.0) - 15.0)) + 10.0);
+            return TNumber.CreateChecked(t * t * t * ((t * ((t * 6.0) - 15.0)) + 10.0));
         }
 
         /// <summary>
@@ -165,11 +165,11 @@ namespace Lotus.Maths
         /// <param name="value">Входное значение.</param>
         /// <returns>Интерполированное значение в диапазоне [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double SmoothStep<TNumber>(TNumber start, TNumber end, TNumber value)
+        public static TNumber SmoothStep<TNumber>(TNumber start, TNumber end, TNumber value)
             where TNumber : unmanaged, INumber<TNumber>
         {
-            var t = InverseLerp(start, end, value);
-            return t * t * (3.0 - (2.0 * t));
+            var t = double.CreateChecked(InverseLerp(start, end, value));
+            return TNumber.CreateChecked(t * t * (3.0 - (2.0 * t)));
         }
 
         /// <summary>
@@ -182,11 +182,11 @@ namespace Lotus.Maths
         /// <param name="value">Входное значение.</param>
         /// <returns>Интерполированное значение в диапазоне [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double SmootherStep<TNumber>(TNumber start, TNumber end, TNumber value)
+        public static TNumber SmootherStep<TNumber>(TNumber start, TNumber end, TNumber value)
             where TNumber : unmanaged, INumber<TNumber>
         {
-            var t = InverseLerp(start, end, value);
-            return t * t * t * ((t * ((t * 6.0) - 15.0)) + 10.0);
+            var t = double.CreateChecked(InverseLerp(start, end, value));
+            return TNumber.CreateChecked(t * t * t * ((t * ((t * 6.0) - 15.0)) + 10.0));
         }
 
         /// <summary>
@@ -205,7 +205,7 @@ namespace Lotus.Maths
         /// <param name="sigmaY">Стандартное отклонение (ширина) по Y.</param>
         /// <returns>Значение функции Гаусса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double Gauss<TNumber>(TNumber amplitude, TNumber x, TNumber y, TNumber centerX, TNumber centerY,
+        public static TNumber Gauss<TNumber>(TNumber amplitude, TNumber x, TNumber y, TNumber centerX, TNumber centerY,
             TNumber sigmaX, TNumber sigmaY)
             where TNumber : unmanaged, INumber<TNumber>
         {
@@ -218,7 +218,7 @@ namespace Lotus.Maths
             var componentX = (cx * cx) / (2.0 * sx * sx);
             var componentY = (cy * cy) / (2.0 * sy * sy);
 
-            return amp * Math.Exp(-(componentX + componentY));
+            return TNumber.CreateChecked(amp * Math.Exp(-(componentX + componentY)));
         }
 
         /// <summary>
@@ -231,14 +231,14 @@ namespace Lotus.Maths
         /// <param name="sigma">Стандартное отклонение (ширина).</param>
         /// <returns>Значение функции Гаусса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double Gauss<TNumber>(TNumber amplitude, TNumber x, TNumber center, TNumber sigma)
+        public static TNumber Gauss<TNumber>(TNumber amplitude, TNumber x, TNumber center, TNumber sigma)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var amp = double.CreateChecked(amplitude);
             var cx = double.CreateChecked(x) - double.CreateChecked(center);
             var s = double.CreateChecked(sigma);
 
-            return amp * Math.Exp(-(cx * cx) / (2.0 * s * s));
+            return TNumber.CreateChecked(amp * Math.Exp(-(cx * cx) / (2.0 * s * s)));
         }
         #endregion
     }

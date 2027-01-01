@@ -16,7 +16,7 @@ namespace Lotus.Maths
             var c = new Vector2D(0, 1);
 
             // Act
-            var result = XIntersect2D.Orient2D(in a, in b, in c);
+            var result = XIntersect2.Orient2D(in a, in b, in c);
 
             // Assert
             ClassicAssert.Greater(result, 0.0);
@@ -31,7 +31,7 @@ namespace Lotus.Maths
             var c = new Vector2D(1, 0);
 
             // Act
-            var result = XIntersect2D.Orient2D(in a, in b, in c);
+            var result = XIntersect2.Orient2D(in a, in b, in c);
 
             // Assert
             ClassicAssert.Less(result, 0.0);
@@ -46,7 +46,7 @@ namespace Lotus.Maths
             var c = new Vector2D(2, 2);
 
             // Act
-            var result = XIntersect2D.Orient2D(in a, in b, in c);
+            var result = XIntersect2.Orient2D(in a, in b, in c);
 
             // Assert
             ClassicAssert.AreEqual(0.0, result, 1e-12);
@@ -64,7 +64,7 @@ namespace Lotus.Maths
             var point = new Vector2D(0.1, 0.1);
 
             // Act
-            var result = XIntersect2D.InCircle(in a, in b, in c, in point);
+            var result = XIntersect2.InCircle(in a, in b, in c, in point);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -80,7 +80,7 @@ namespace Lotus.Maths
             var point = new Vector2D(2, 2);
 
             // Act
-            var result = XIntersect2D.InCircle(in a, in b, in c, in point);
+            var result = XIntersect2.InCircle(in a, in b, in c, in point);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -98,7 +98,7 @@ namespace Lotus.Maths
             var point = new Vector2D(1, 1);
 
             // Act
-            var result = XIntersect2D.InCircle(in a, in b, in c, in point);
+            var result = XIntersect2.InCircle(in a, in b, in c, in point);
 
             // Assert — strict interior only
             ClassicAssert.IsFalse(result);

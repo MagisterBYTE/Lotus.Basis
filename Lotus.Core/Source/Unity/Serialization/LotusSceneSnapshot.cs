@@ -13,7 +13,6 @@ namespace Lotus.Core.Serialization
     /** \addtogroup CoreSerialization
      * @{
      */
-
     /// <summary>
     /// Снимок состояния одной сущности сцены.
     /// </summary>
@@ -60,7 +59,7 @@ namespace Lotus.Core.Serialization
         public Vector3 LocalScale { get; set; } = Vector3.one;
 
         /// <summary>
-        /// Состояния компонентов, реализующих <see cref="ILotusSceneComponentSerializable"/>.
+        /// Состояния пользовательских и выбранных системных компонентов.
         /// </summary>
         public List<SceneComponentSnapshot> Components { get; set; } = new();
     }
@@ -234,6 +233,7 @@ namespace Lotus.Core.Serialization
                 }
             }
 
+            var restoreOptions = serializer.CreateOptions(context);
             for (var i = 0; i < snapshot.Entities.Count; i++)
             {
                 var entitySnapshot = snapshot.Entities[i];
@@ -244,7 +244,7 @@ namespace Lotus.Core.Serialization
                     continue;
                 }
 
-                RestoreEntity(entity, entitySnapshot, entitiesById, serializer, context);
+                RestoreEntity(entity, entitySnapshot, entitiesById, restoreOptions, context);
             }
 
             if (destroyMissingEntities)
@@ -262,6 +262,10 @@ namespace Lotus.Core.Serialization
         #endregion
 
         #region Private methods
+        /// <summary>
+        /// Находит все сущности сцены.
+        /// </summary>
+        /// <returns>Список сущностей сцены.</returns>
         private static List<LotusSerializableEntity> FindSceneEntities()
         {
             var found =
@@ -288,6 +292,10 @@ namespace Lotus.Core.Serialization
             return result;
         }
 
+        /// <summary>
+        /// Исправляет идентификаторы сериализации сущностей сцены.
+        /// </summary>
+        /// <param name="entities">Список сущностей сцены.</param>
         private static void RepairSerializationIds(List<LotusSerializableEntity> entities)
         {
             var used = new HashSet<long>();
@@ -328,6 +336,13 @@ namespace Lotus.Core.Serialization
             }
         }
 
+        /// <summary>
+        /// Формирует снимок состояния одной сущности сцены.
+        /// </summary>
+        /// <param name="entity">Сущность сцены.</param>
+        /// <param name="serializer">JSON-сериализатор для состояний компонентов.</param>
+        /// <param name="context">Контекст текущей операции сериализации.</param>
+        /// <returns>Снимок состояния сущности сцены.</returns>
         private static SceneEntitySnapshot CaptureEntity(
             LotusSerializableEntity entity,
             JsonSerializerService serializer,
@@ -364,18 +379,32 @@ namespace Lotus.Core.Serialization
                 snapshot.Components.Add(new SceneComponentSnapshot
                 {
                     ComponentKey = component.ComponentKey,
-                    State = SerializeState(serializer, state, context)
+                    State = SerializeState(serializer, state)
                 });
             }
+
+            XUnityComponentCapture.Capture(
+                entity,
+                snapshot,
+                state => SerializeState(serializer, state),
+                context);
 
             return snapshot;
         }
 
+        /// <summary>
+        /// Восстанавливает состояние одной сущности сцены из снимка.
+        /// </summary>
+        /// <param name="entity">Сущность сцены.</param>
+        /// <param name="snapshot">Снимок состояния сущности сцены.</param>
+        /// <param name="entitiesById">Словарь сущностей сцены по идентификаторам.</param>
+        /// <param name="options">Настройки JSON-сериализатора для состояний компонентов.</param>
+        /// <param name="context">Контекст текущей операции десериализации.</param>
         private static void RestoreEntity(
             LotusSerializableEntity entity,
             SceneEntitySnapshot snapshot,
             Dictionary<long, LotusSerializableEntity> entitiesById,
-            JsonSerializerService serializer,
+            JsonSerializerOptions options,
             SerializationContext context)
         {
             entity.gameObject.name = snapshot.Name ?? string.Empty;
@@ -410,16 +439,33 @@ namespace Lotus.Core.Serialization
                     continue;
                 }
 
+                if (XUnityComponentCapture.IsUnityComponentKey(componentSnapshot.ComponentKey))
+                {
+                    XUnityComponentCapture.Restore(
+                        entity,
+                        componentSnapshot.ComponentKey,
+                        componentSnapshot.State,
+                        options,
+                        context);
+                    continue;
+                }
+
                 var component = FindComponent(entity, componentSnapshot.ComponentKey);
                 if (component == null)
                 {
                     continue;
                 }
 
-                component.RestoreState(componentSnapshot.State, serializer.Options, context);
+                component.RestoreState(componentSnapshot.State, options, context);
             }
         }
 
+        /// <summary>
+        /// Находит компонент по ключу в сущности сцены.
+        /// </summary>
+        /// <param name="entity">Сущность сцены.</param>
+        /// <param name="componentKey">Ключ компонента.</param>
+        /// <returns>Компонент или <c>null</c>, если компонент не найден.</returns>
         private static ILotusSceneComponentSerializable? FindComponent(
             LotusSerializableEntity entity,
             string componentKey)
@@ -437,12 +483,21 @@ namespace Lotus.Core.Serialization
             return null;
         }
 
+        /// <summary>
+        /// Создает новую сущность сцены из снимка.
+        /// </summary>
+        /// <param name="snapshot">Снимок состояния сущности сцены.</param>
+        /// <returns>Созданная сущность сцены.</returns>
         private static LotusSerializableEntity CreateEntity(SceneEntitySnapshot snapshot)
         {
             var go = new GameObject(string.IsNullOrEmpty(snapshot.Name) ? "Entity" : snapshot.Name);
             return go.AddComponent<LotusSerializableEntity>();
         }
 
+        /// <summary>
+        /// Уничтожает сущность сцены.
+        /// </summary>
+        /// <param name="entity">Сущность сцены.</param>
         private static void DestroyEntity(LotusSerializableEntity entity)
         {
             if (Application.isPlaying)
@@ -455,17 +510,24 @@ namespace Lotus.Core.Serialization
             }
         }
 
+        /// <summary>
+        /// Сериализует состояние компонента в JSON-элемент.
+        /// </summary>
+        /// <param name="serializer">JSON-сериализатор для состояний компонентов.</param>
+        /// <param name="state">Состояние компонента.</param>
+        /// <returns>JSON-элемент состояния компонента.</returns>
         private static JsonElement SerializeState(
             JsonSerializerService serializer,
-            object? state,
-            SerializationContext context)
+            object? state)
         {
             if (state == null)
             {
                 return default;
             }
 
-            var json = serializer.SerializeToString(state, context);
+            // Состояние компонента — обычный DTO: ссылки на сущности уже записаны как SerializationId.
+            // Контекст здесь включать нельзя: ReferenceHandler превращает списки в объекты $id/$values.
+            var json = serializer.SerializeToString(state);
             if (string.IsNullOrWhiteSpace(json))
             {
                 return default;
@@ -488,7 +550,6 @@ namespace Lotus.Core.Serialization
         }
         #endregion
     }
-
     /**@}*/
 }
 #endif

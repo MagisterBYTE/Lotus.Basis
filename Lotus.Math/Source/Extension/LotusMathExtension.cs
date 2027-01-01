@@ -56,7 +56,7 @@ namespace Lotus.Maths.Extensions
         public static TNumber Clamp01<TNumber>(this TNumber value)
             where TNumber : unmanaged, INumber<TNumber>
         {
-            return TNumber.Clamp(value, TNumber.CreateChecked(0), TNumber.CreateChecked(1));
+            return TNumber.Clamp(value, TNumber.Zero, TNumber.One);
         }
 
         /// <summary>

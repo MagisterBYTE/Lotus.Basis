@@ -4,8 +4,6 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
@@ -51,6 +49,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание прямой по двум точкам с нормализацией вектора направления.
         /// </summary>
+        /// <param name="startPoint">Начальная точка.</param>
+        /// <param name="endPoint">Конечная точка.</param>
+        /// <returns>Прямая, проходящая через две точки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Line2<TNumber> FromPoints(in Vector2<TNumber> startPoint, in Vector2<TNumber> endPoint)
         {
@@ -61,6 +62,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание прямой из точки и угла направления в радианах (от оси X против часовой стрелки).
         /// </summary>
+        /// <param name="position">Позиция точки на прямой.</param>
+        /// <param name="angleRadians">Угол направления в радианах (от оси X против часовой стрелки).</param>
+        /// <returns>Прямая, проходящая через точку и направленная под углом.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Line2<TNumber> FromAngle(in Vector2<TNumber> position, double angleRadians)
         {
@@ -72,6 +76,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск точки пересечения двух прямых. Возвращает <c>false</c>, если прямые параллельны или совпадают.
         /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак успешности поиска точки пересечения.</returns>
         public static bool TryIntersect(in Line2<TNumber> a, in Line2<TNumber> b, out Vector2<TNumber> intersection, double epsilon = 1e-9)
         {
             var denom = Vector2<TNumber>.DotPerp(in a.Direction, in b.Direction);
@@ -98,16 +107,23 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление угла между двумя прямыми в градусах в диапазоне [0, 90].
         /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <returns>Угол между двумя прямыми в градусах в диапазоне [0, 90].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double AngleBetween(in Line2<TNumber> a, in Line2<TNumber> b)
         {
-            var cos = Math.Abs(Vector2<TNumber>.Cos(in a.Direction, in b.Direction));
+            var cos = Math.Abs(double.CreateChecked(Vector2<TNumber>.Cos(in a.Direction, in b.Direction)));
             return Math.Acos(Math.Clamp(cos, 0.0, 1.0)) * (180.0 / Math.PI);
         }
 
         /// <summary>
         /// Проверка параллельности двух прямых.
         /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак параллельности двух прямых.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool AreParallel(in Line2<TNumber> a, in Line2<TNumber> b, double epsilon = 1e-6)
         {
@@ -117,15 +133,23 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка перпендикулярности двух прямых.
         /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак перпендикулярности двух прямых.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool ArePerpendicular(in Line2<TNumber> a, in Line2<TNumber> b, double epsilon = 1e-6)
         {
-            return Math.Abs(Vector2<TNumber>.Dot(in a.Direction, in b.Direction)) <= epsilon;
+            return Math.Abs(double.CreateChecked(Vector2<TNumber>.Dot(in a.Direction, in b.Direction))) <= epsilon;
         }
 
         /// <summary>
         /// Линейная интерполяция двух прямых.
         /// </summary>
+        /// <param name="from">Исходная прямая.</param>
+        /// <param name="to">Целевая прямая.</param>
+        /// <param name="time">Время интерполяции (0.0 - исходная прямая, 1.0 - целевая прямая).</param>
+        /// <returns>Интерполированная прямая.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Line2<TNumber> Lerp(in Line2<TNumber> from, in Line2<TNumber> to, double time)
         {
@@ -137,6 +161,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух прямых.
         /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух прямых.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Line2<TNumber> a, in Line2<TNumber> b, double epsilon = 0.001)
         {
@@ -147,6 +175,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация прямой из строки формата "PosX;PosY;DirX;DirY".
         /// </summary>
+        /// <param name="data">Строка формата "PosX;PosY;DirX;DirY".</param>
+        /// <returns>Прямая, десериализованная из строки.</returns>
+        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
         public static Line2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -233,6 +264,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую указанными позицией и направлением.
         /// </summary>
+        /// <param name="position">Позиция точки на прямой.</param>
+        /// <param name="direction">Вектор направления линии.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(Vector2<TNumber> position, Vector2<TNumber> direction)
         {
@@ -243,6 +276,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую координатами позиции и направления.
         /// </summary>
+        /// <param name="posX">Координата X позиции точки на прямой.</param>
+        /// <param name="posY">Координата Y позиции точки на прямой.</param>
+        /// <param name="dirX">Координата X направления линии.</param>
+        /// <param name="dirY">Координата Y направления линии.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(TNumber posX, TNumber posY, TNumber dirX, TNumber dirY)
         {
@@ -253,6 +290,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую копированием другой прямой.
         /// </summary>
+        /// <param name="source">Другая прямая для копирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(Line2<TNumber> source)
         {
@@ -263,6 +301,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую из векторов <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="position">Вектор позиции точки на прямой.</param>
+        /// <param name="direction">Вектор направления линии.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(System.Numerics.Vector2 position, System.Numerics.Vector2 direction)
         {
@@ -274,6 +314,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую из векторов <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="position">Вектор позиции точки на прямой.</param>
+        /// <param name="direction">Вектор направления линии.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(UnityEngine.Vector2 position, UnityEngine.Vector2 direction)
         {
@@ -284,6 +326,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует прямую из луча <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="ray">Луч для инициализации прямой.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2(UnityEngine.Ray2D ray)
         {
@@ -297,6 +340,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Line2<TNumber> line && Equals(line);
@@ -305,6 +350,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства прямых по значению.
         /// </summary>
+        /// <param name="other">Другая прямая для сравнения.</param>
+        /// <returns>Признак равенства текущей прямой другой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Line2<TNumber> other)
         {
@@ -314,6 +361,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение прямых (сначала по позиции, затем по направлению).
         /// </summary>
+        /// <param name="other">Другая прямая для сравнения.</param>
+        /// <returns>Результат лексикографического сравнения прямых (0 - равны, 1 - больше, -1 - меньше).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Line2<TNumber> other)
         {
@@ -324,6 +373,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода прямой.
         /// </summary>
+        /// <returns>Хеш-код прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -333,6 +383,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление прямой.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Position.X, Position.Y, Direction.X, Direction.Y);
@@ -341,6 +392,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление прямой с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -350,6 +404,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование прямой в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер символов.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -362,6 +421,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Текстовое представление только значений параметров прямой.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Position.X, Position.Y, Direction.X, Direction.Y);
@@ -370,6 +430,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений параметров прямой с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -381,6 +443,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение прямых на равенство.
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак равенства левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -390,6 +455,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение прямых на неравенство.
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак неравенства левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -399,6 +467,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак меньшести левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -408,6 +479,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак большести левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -417,6 +491,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак меньшести или равенства левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -426,6 +503,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левая прямая для сравнения.</param>
+        /// <param name="right">Правая прямая для сравнения.</param>
+        /// <returns>Признак большести или равенства левой прямой правой прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Line2<TNumber> left, Line2<TNumber> right)
         {
@@ -438,6 +518,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="line">Прямая для преобразования.</param>
+        /// <returns>Луч, преобразованный из прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator UnityEngine.Ray2D(Line2<TNumber> line)
         {
@@ -447,6 +529,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="ray">Луч для преобразования.</param>
+        /// <returns>Прямая, преобразованная из луча.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Line2<TNumber>(UnityEngine.Ray2D ray)
         {
@@ -459,36 +543,46 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию прямой с изменённой позицией.
         /// </summary>
+        /// <param name="position">Новая позиция точки на прямой.</param>
+        /// <returns>Копию прямой с изменённой позицией.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> WithPosition(in Vector2<TNumber> position) => new(position, Direction);
 
         /// <summary>
         /// Возвращает копию прямой с изменённым направлением.
         /// </summary>
+        /// <param name="direction">Новое направление линии.</param>
+        /// <returns>Копию прямой с изменённым направлением.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> WithDirection(in Vector2<TNumber> direction) => new(Position, direction);
 
         /// <summary>
         /// Возвращает прямую с нормализованным вектором направления.
         /// </summary>
+        /// <returns>Прямую с нормализованным вектором направления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> Normalized() => new(Position, Direction.Normalized);
 
         /// <summary>
         /// Возвращает прямую с противоположным направлением.
         /// </summary>
+        /// <returns>Прямую с противоположным направлением.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> Reversed() => new(Position, -Direction);
 
         /// <summary>
         /// Возвращает прямую, смещённую на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Прямую, смещённую на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> Offset(in Vector2<TNumber> offset) => new(Position + offset, Direction);
 
         /// <summary>
         /// Возвращает прямую, смещённую вдоль её нормали на указанное расстояние.
         /// </summary>
+        /// <param name="distance">Расстояние смещения вдоль нормали.</param>
+        /// <returns>Прямую, смещённую вдоль её нормали на указанное расстояние.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> OffsetAlongNormal(double distance)
         {
@@ -502,17 +596,32 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение точки на прямой по параметру смещения от <see cref="Position"/>.
         /// </summary>
+        /// <param name="distance">Расстояние смещения от позиции точки на прямой.</param>
+        /// <returns>Точка на прямой по параметру смещения от <see cref="Position"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> GetPoint(TNumber distance)
         {
+            return GetPoint(double.CreateChecked(distance));
+        }
+
+        /// <summary>
+        /// Получение точки на прямой по параметру смещения от <see cref="Position"/>.
+        /// </summary>
+        /// <param name="distance">Расстояние смещения от позиции точки на прямой.</param>
+        /// <returns>Точка на прямой по параметру смещения от <see cref="Position"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> GetPoint(double distance)
+        {
             return new Vector2<TNumber>(
-                TNumber.CreateChecked(Position.X) + (TNumber.CreateChecked(Direction.X) * distance),
-                TNumber.CreateChecked(Position.Y) + (TNumber.CreateChecked(Direction.Y) * distance));
+                TNumber.CreateChecked(double.CreateChecked(Position.X) + (double.CreateChecked(Direction.X) * distance)),
+                TNumber.CreateChecked(double.CreateChecked(Position.Y) + (double.CreateChecked(Direction.Y) * distance)));
         }
 
         /// <summary>
         /// Вычисление параметра проекции точки на прямую (расстояния вдоль направления от <see cref="Position"/>, если <see cref="Direction"/> единичный).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Параметр проекции точки на прямую (расстояния вдоль направления от <see cref="Position"/>, если <see cref="Direction"/> единичный).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
@@ -535,6 +644,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на прямой (ортогональной проекции) к заданной точке.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Ближайшая точка на прямой (ортогональной проекции) к заданной точке.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
@@ -545,24 +656,28 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление кратчайшего (перпендикулярного) расстояния от точки до прямой.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Кратчайшее (перпендикулярное) расстояние от точки до прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber DistanceToPoint(in Vector2<TNumber> point)
         {
             var closest = ClosestPoint(in point);
-            var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
+            var target = new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
             return Vector2<TNumber>.Distance(in closest, in target);
         }
 
         /// <summary>
         /// Вычисление знакового расстояния от точки до прямой (положительное — слева от направления, отрицательное — справа).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Знаковое расстояние от точки до прямой (положительное — слева от направления, отрицательное — справа).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double SignedDistanceToPoint(in Vector2<TNumber> point)
+        public TNumber SignedDistanceToPoint(in Vector2<TNumber> point)
         {
             var len = Direction.Length;
             if (len <= double.Epsilon)
             {
-                return 0.0;
+                return TNumber.Zero;
             }
 
             var diffX = double.CreateChecked(point.X) - double.CreateChecked(Position.X);
@@ -570,25 +685,31 @@ namespace Lotus.Maths
             var dirX = double.CreateChecked(Direction.X);
             var dirY = double.CreateChecked(Direction.Y);
 
-            return ((dirX * diffY) - (dirY * diffX)) / len;
+            return TNumber.CreateChecked(((dirX * diffY) - (dirY * diffX)) / len);
         }
 
         /// <summary>
         /// Определение, с какой стороны от прямой находится точка:
         /// <c>1</c> — слева, <c>-1</c> — справа, <c>0</c> — на прямой (в пределах <paramref name="epsilon"/>).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Определение, с какой стороны от прямой находится точка: <c>1</c> — слева, <c>-1</c> — справа, <c>0</c> — на прямой (в пределах <paramref name="epsilon"/>).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetSide(in Vector2<TNumber> point, double epsilon = 1e-6)
         {
             var signedDist = SignedDistanceToPoint(in point);
-            if (signedDist > epsilon) return 1;
-            if (signedDist < -epsilon) return -1;
+            if (double.CreateChecked(signedDist) > epsilon) return 1;
+            if (double.CreateChecked(signedDist) < -epsilon) return -1;
             return 0;
         }
 
         /// <summary>
         /// Проверка принадлежности точки прямой с заданной погрешностью.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак принадлежности точки прямой с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point, double epsilon = 0.001)
         {
@@ -598,18 +719,22 @@ namespace Lotus.Maths
         /// <summary>
         /// Отражение точки относительно данной прямой.
         /// </summary>
+        /// <param name="point">Точка для отражения.</param>
+        /// <returns>Отражённая точка относительно данной прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ReflectPoint(in Vector2<TNumber> point)
         {
             var closest = ClosestPoint(in point);
             return new Vector2<TNumber>(
                 (TNumber.CreateChecked(2.0) * closest.X) - TNumber.CreateChecked(point.X),
-                (TNumber.CreateChecked(2.0) * closest.Y)) - TNumber.CreateChecked(point.Y));
+                (TNumber.CreateChecked(2.0) * closest.Y) - TNumber.CreateChecked(point.Y));
         }
 
         /// <summary>
         /// Трансформация прямой матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Прямая, трансформированная матрицей <see cref="Matrix3x2{TNumber}"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> Transform(in Matrix3x2<TNumber> matrix)
         {
@@ -623,6 +748,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух прямых.
         /// </summary>
+        /// <param name="other">Другая прямая для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух прямых.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Line2<TNumber> other, double epsilon = 0.001)
         {
@@ -632,6 +760,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация прямой в строку формата "PosX;PosY;DirX;DirY".
         /// </summary>
+        /// <returns>Строка формата "PosX;PosY;DirX;DirY".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Position.X};{Position.Y};{Direction.X};{Direction.Y}");
@@ -640,6 +769,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация прямой в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
+        /// <returns>Прямую, преобразованную в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TTarget> ToLine2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -651,6 +782,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в луч <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <returns>Луч <see cref="UnityEngine.Ray2D"/>, преобразованный из прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Ray2D ToUnityRay2D()
         {

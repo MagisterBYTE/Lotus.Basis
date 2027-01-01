@@ -1,7 +1,7 @@
 namespace Lotus.Maths
 {
     /** \addtogroup MathCommon
-	*@{*/
+    *@{*/
     /// <summary>
     /// Тип компонента измерения пространства.
     /// </summary>

@@ -15,7 +15,7 @@ namespace Lotus.Maths
             var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointLine(in point, in line);
+            var result = XDistance2.PointLine(in point, in line);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.001f);
@@ -29,7 +29,7 @@ namespace Lotus.Maths
             var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointLine(in point, in line);
+            var result = XDistance2.PointLine(in point, in line);
 
             // Assert
             ClassicAssert.AreEqual(3.0f, result, 0.1f);
@@ -44,7 +44,7 @@ namespace Lotus.Maths
             var lineDir = new Vector2Df(1.0f, 0.0f);
 
             // Act
-            var result = XDistance2D.PointLine(in point, in linePos, in lineDir);
+            var result = XDistance2.PointLine(in point, in linePos, in lineDir);
 
             // Assert
             ClassicAssert.AreEqual(3.0f, result, 0.1f);
@@ -60,7 +60,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointRay(in point, in ray);
+            var result = XDistance2.PointRay(in point, in ray);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.001f);
@@ -74,7 +74,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointRay(in point, in ray);
+            var result = XDistance2.PointRay(in point, in ray);
 
             // Assert
             var expectedDistance = new Vector2Df(-5.0f, 3.0f).Length;
@@ -91,7 +91,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointSegment(in point, in segment);
+            var result = XDistance2.PointSegment(in point, in segment);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.001f);
@@ -105,7 +105,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointSegment(in point, in segment);
+            var result = XDistance2.PointSegment(in point, in segment);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result, 0.1f);
@@ -119,7 +119,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.PointSegment(in point, in segment);
+            var result = XDistance2.PointSegment(in point, in segment);
 
             // Assert
             ClassicAssert.AreEqual(3.0f, result, 0.1f);
@@ -135,7 +135,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.PointCircle(in point, in circle);
+            var result = XDistance2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -149,7 +149,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.PointCircle(in point, in circle);
+            var result = XDistance2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.AreEqual(-3.0f, result, 0.1f);
@@ -163,7 +163,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.PointCircle(in point, in circle);
+            var result = XDistance2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result, 0.1f);
@@ -179,7 +179,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XDistance2D.LineLine(in lineA, in lineB);
+            var result = XDistance2.LineLine(in lineA, in lineB);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -193,7 +193,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.LineLine(in lineA, in lineB);
+            var result = XDistance2.LineLine(in lineA, in lineB);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result, 0.1f);
@@ -209,7 +209,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XDistance2D.LineRay(in line, in ray);
+            var result = XDistance2.LineRay(in line, in ray);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -223,7 +223,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(5.0f, 5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XDistance2D.LineRay(in line, in ray);
+            var result = XDistance2.LineRay(in line, in ray);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result, 0.1f);
@@ -239,7 +239,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(5.0f, 5.0f));
 
             // Act
-            var result = XDistance2D.LineSegment(in line, in segment);
+            var result = XDistance2.LineSegment(in line, in segment);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -255,7 +255,7 @@ namespace Lotus.Maths
             var rayB = new Ray2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XDistance2D.RayRay(in rayA, in rayB);
+            var result = XDistance2.RayRay(in rayA, in rayB);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -269,7 +269,7 @@ namespace Lotus.Maths
             var rayB = new Ray2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XDistance2D.RayRay(in rayA, in rayB);
+            var result = XDistance2.RayRay(in rayA, in rayB);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result, 0.1f);
@@ -285,7 +285,7 @@ namespace Lotus.Maths
             var segment2 = new Segment2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(5.0f, 5.0f));
 
             // Act
-            var result = XDistance2D.SegmentSegment(in segment1, in segment2);
+            var result = XDistance2.SegmentSegment(in segment1, in segment2);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);
@@ -299,7 +299,7 @@ namespace Lotus.Maths
             var segment2 = new Segment2Df(new Vector2Df(15.0f, 5.0f), new Vector2Df(20.0f, 5.0f));
 
             // Act
-            var result = XDistance2D.SegmentSegment(in segment1, in segment2);
+            var result = XDistance2.SegmentSegment(in segment1, in segment2);
 
             // Assert
             ClassicAssert.Greater(result, 0.0f);
@@ -315,7 +315,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(8.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.CircleCircle(in circleA, in circleB);
+            var result = XDistance2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.Less(result, 0.0f);
@@ -329,7 +329,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(20.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.CircleCircle(in circleA, in circleB);
+            var result = XDistance2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.AreEqual(10.0f, result, 0.1f);
@@ -343,7 +343,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(10.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XDistance2D.CircleCircle(in circleA, in circleB);
+            var result = XDistance2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.1f);

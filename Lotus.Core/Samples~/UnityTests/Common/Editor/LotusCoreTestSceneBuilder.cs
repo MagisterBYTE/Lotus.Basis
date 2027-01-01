@@ -1,7 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -48,7 +47,6 @@ namespace Lotus.Core.UnityTests.Editor
 
         private static string ResourcesDataDir => TopicDir("Common", "Resources/Data");
         private static string ResourcesSamplesDir => TopicDir("Common", "Resources/Samples");
-        private static string LocalizationDir => TopicDir("Localization", "Resources/Localization");
         private static string TweenAssetsDir => TopicDir("Tween", "Assets");
         private static string ContainerAssetsDir => TopicDir("ContainerComponent", "Assets");
         private static string AssetsDir => Root + "/Assets";
@@ -369,41 +367,7 @@ namespace Lotus.Core.UnityTests.Editor
 
             var scene = NewScene("03_Localization");
             AddDefaultEnvironment();
-
-            var en = AssetDatabase.LoadAssetAtPath<TextAsset>(LocalizationDir + "/en.txt");
-            var ru = AssetDatabase.LoadAssetAtPath<TextAsset>(LocalizationDir + "/ru.txt");
-
-            var go = new GameObject("Localization");
-            var dispatcher = go.AddComponent<LotusLocalizationDispatcher>();
-            dispatcher.IsMainInstance = true;
-
-            var so = new SerializedObject(dispatcher);
-            var languages = so.FindProperty("_languages");
-            languages.arraySize = 2;
-            SetLanguageElement(languages.GetArrayElementAtIndex(0), "English", "en", en);
-            SetLanguageElement(languages.GetArrayElementAtIndex(1), "Russian", "ru", ru);
-            var currentIndex = so.FindProperty("_currentIndexLanguage");
-            if (currentIndex != null)
-            {
-                currentIndex.intValue = 0;
-            }
-
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            // AddComponent/Reset may create an empty list before FileData is assigned; clear and reload.
-            SetPrivateField(dispatcher, "_localizeListDefault", null);
-            SetPrivateField(dispatcher, "_localizeDictionaryDefault", null);
-            dispatcher.Reset();
-
-            go.AddComponent<LocalizationTestHarness>();
             return SaveScene(scene, "03_Localization");
-        }
-
-        private static void SetLanguageElement(SerializedProperty element, string name, string abbr, TextAsset file)
-        {
-            element.FindPropertyRelative("_name").stringValue = name;
-            element.FindPropertyRelative("_abbreviation").stringValue = abbr;
-            element.FindPropertyRelative("_fileData").objectReferenceValue = file;
         }
 
         private static string BuildSerialization()
@@ -417,27 +381,36 @@ namespace Lotus.Core.UnityTests.Editor
             AddDefaultEnvironment();
 
             var root = new GameObject("SerialRoot");
-            var rootSerial = root.AddComponent<LotusSerializationComponent>();
-            rootSerial.IDKeySerial = 100;
-            rootSerial.SerializationVolume = TSerializationVolume.Transform | TSerializationVolume.Renderer;
-            rootSerial.IsSerializableChild = true;
+            var rootSerial = root.AddComponent<Lotus.Core.Serialization.LotusSerializableEntity>();
+            rootSerial.SerializationId = 100;
+            rootSerial.SerializationVolume = Lotus.Core.Serialization.TSceneSerializationVolume.Transform;
+            var rootActor = root.AddComponent<WorldActorSerializableComponent>();
+            rootActor.DisplayName = "SerialRoot";
+            rootActor.Health = 100f;
+
+            var childVolume =
+                Lotus.Core.Serialization.TSceneSerializationVolume.Transform |
+                Lotus.Core.Serialization.TSceneSerializationVolume.Renderer |
+                Lotus.Core.Serialization.TSceneSerializationVolume.Collider3D |
+                Lotus.Core.Serialization.TSceneSerializationVolume.Model;
 
             var childA = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             childA.name = "SerialChild_A";
             childA.transform.SetParent(root.transform);
             childA.transform.localPosition = new Vector3(-1.5f, 1f, 0);
-            var serialA = childA.AddComponent<LotusSerializationComponent>();
-            serialA.IDKeySerial = 101;
-            serialA.SerializationVolume = TSerializationVolume.Transform;
+            var serialA = childA.AddComponent<Lotus.Core.Serialization.LotusSerializableEntity>();
+            serialA.SerializationId = 101;
+            serialA.SerializationVolume = childVolume;
 
             var childB = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             childB.name = "SerialChild_B";
             childB.transform.SetParent(root.transform);
             childB.transform.localPosition = new Vector3(1.5f, 1f, 0);
-            var serialB = childB.AddComponent<LotusSerializationComponent>();
-            serialB.IDKeySerial = 102;
-            serialB.IsSerializablePrefab = true;
-            serialB.SerializationVolume = TSerializationVolume.Transform | TSerializationVolume.Renderer;
+            var serialB = childB.AddComponent<Lotus.Core.Serialization.LotusSerializableEntity>();
+            serialB.SerializationId = 102;
+            serialB.SerializationVolume = childVolume;
+            rootActor.TargetEntity = serialA;
+            rootActor.Waypoints.Add(serialB);
 
             new GameObject("SerializationHarness").AddComponent<SerializationTestHarness>();
             return SaveScene(scene, "04_Serialization");
@@ -793,15 +766,6 @@ namespace Lotus.Core.UnityTests.Editor
             }
 
             EditorBuildSettings.scenes = list.ToArray();
-        }
-
-        private static void SetPrivateField(object target, string fieldName, object value)
-        {
-            var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (field != null)
-            {
-                field.SetValue(target, value);
-            }
         }
     }
 }

@@ -78,11 +78,11 @@ namespace Lotus.Maths
             var ll = from.Length * to.Length;
             if (ll <= XMathConstants<TNumber>.ZeroTolerance)
             {
-                return TNumber.CreateChecked(0);
+                return TNumber.Zero;
             }
 
-            var dot = Dot(in from, in to);
-            return TNumber.CreateChecked(Math.Clamp((double.CreateChecked(dot) / ll), -1.0, 1.0));
+            var dot = double.CreateChecked(Dot(in from, in to));
+            return TNumber.CreateChecked(Math.Clamp(dot / ll, -1.0, 1.0));
         }
 
         /// <summary>
@@ -135,8 +135,9 @@ namespace Lotus.Maths
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static TNumber Dot(in Vector2<TNumber> a, in Vector2<TNumber> b)
         {
-            return (TNumber.CreateChecked(a.X) * TNumber.CreateChecked(b.X)) +
-                   (TNumber.CreateChecked(a.Y) * TNumber.CreateChecked(b.Y));
+            return TNumber.CreateChecked(
+                (double.CreateChecked(a.X) * double.CreateChecked(b.X)) +
+                (double.CreateChecked(a.Y) * double.CreateChecked(b.Y)));
         }
 
         /// <summary>
@@ -823,6 +824,26 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Трансформация вектора как точки с помощью матрицы <see cref="Matrix3x2{TNumber}"/>.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> TransformAsPoint(in Matrix3x2<TNumber> matrix)
+        {
+            var vx = double.CreateChecked(X);
+            var vy = double.CreateChecked(Y);
+            var m11 = double.CreateChecked(matrix.M11);
+            var m12 = double.CreateChecked(matrix.M12);
+            var m21 = double.CreateChecked(matrix.M21);
+            var m22 = double.CreateChecked(matrix.M22);
+            var m31 = double.CreateChecked(matrix.M31);
+            var m32 = double.CreateChecked(matrix.M32);
+
+            return new Vector2<TNumber>(
+                TNumber.CreateChecked((vx * m11) + (vy * m21) + m31),
+                TNumber.CreateChecked((vx * m12) + (vy * m22) + m32));
+        }
+
+        /// <summary>
         /// Трансформация вектора как направления с помощью матрицы <see cref="Matrix3x2"/> (без учёта переноса).
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -834,6 +855,24 @@ namespace Lotus.Maths
             return new Vector2<TNumber>(
                 TNumber.CreateChecked((vx * matrix.M11) + (vy * matrix.M21)),
                 TNumber.CreateChecked((vx * matrix.M12) + (vy * matrix.M22)));
+        }
+
+        /// <summary>
+        /// Трансформация вектора как направления с помощью матрицы <see cref="Matrix3x2{TNumber}"/> (без учёта переноса).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> TransformAsVector(in Matrix3x2<TNumber> matrix)
+        {
+            var vx = double.CreateChecked(X);
+            var vy = double.CreateChecked(Y);
+            var m11 = double.CreateChecked(matrix.M11);
+            var m12 = double.CreateChecked(matrix.M12);
+            var m21 = double.CreateChecked(matrix.M21);
+            var m22 = double.CreateChecked(matrix.M22);
+
+            return new Vector2<TNumber>(
+                TNumber.CreateChecked((vx * m11) + (vy * m21)),
+                TNumber.CreateChecked((vx * m12) + (vy * m22)));
         }
 
         /// <summary>

@@ -100,7 +100,7 @@ namespace Lotus.Maths
             var ca = Distance(c, a);
             maxEdgeLength = Math.Max(ab, Math.Max(bc, ca));
 
-            var area2 = XIntersect2D.Orient2D(in a, in b, in c);
+            var area2 = XIntersect2.Orient2D(in a, in b, in c);
             area = Math.Abs(area2) * 0.5;
 
             minAngleDegrees = 180.0;
@@ -161,7 +161,7 @@ namespace Lotus.Maths
                     continue;
                 }
 
-                if (XIntersect2D.Orient2D(points[i0], points[i1], points[i2]) < 0.0)
+                if (XIntersect2.Orient2D(points[i0], points[i1], points[i2]) < 0.0)
                 {
                     (i1, i2) = (i2, i1);
                 }
@@ -312,9 +312,9 @@ namespace Lotus.Maths
         /// </summary>
         private static bool IsPointInTriangle(in Vector2D point, in Vector2D a, in Vector2D b, in Vector2D c, double epsilon)
         {
-            var o1 = XIntersect2D.Orient2D(in a, in b, in point);
-            var o2 = XIntersect2D.Orient2D(in b, in c, in point);
-            var o3 = XIntersect2D.Orient2D(in c, in a, in point);
+            var o1 = XIntersect2.Orient2D(in a, in b, in point);
+            var o2 = XIntersect2.Orient2D(in b, in c, in point);
+            var o3 = XIntersect2.Orient2D(in c, in a, in point);
             var hasNeg = (o1 < -epsilon) || (o2 < -epsilon) || (o3 < -epsilon);
             var hasPos = (o1 > epsilon) || (o2 > epsilon) || (o3 > epsilon);
             return !(hasNeg && hasPos);

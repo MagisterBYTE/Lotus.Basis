@@ -1,34 +1,37 @@
 using System.Text;
+
+using Lotus.Core.Serialization;
+
 using UnityEngine;
 
 namespace Lotus.Core.UnityTests
 {
     /// <summary>
-    /// Lists <see cref="LotusSerializationComponent"/> markers (full save pipeline not active).
+    /// Lists <see cref="LotusSerializableEntity"/> markers on the serialization sample scene.
     /// </summary>
     public sealed class SerializationTestHarness : LotusCoreTestHud
     {
         private void Start()
         {
             SetTitle("04_Serialization");
-            SetInstructions("Inspect hierarchy Serialization Components. Upstream Unity save dispatcher is commented out.");
+            SetInstructions("Inspect Serializable Entity flags. Use Lotus/Core/Serialization to save or restore a scene snapshot.");
 
-            var components = FindObjectsByType<LotusSerializationComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (components == null || components.Length == 0)
+            var entities = FindObjectsByType<LotusSerializableEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (entities == null || entities.Length == 0)
             {
-                Fail("No LotusSerializationComponent found");
+                Fail("No LotusSerializableEntity found");
                 return;
             }
 
             var sb = new StringBuilder();
-            foreach (var c in components)
+            foreach (var entity in entities)
             {
-                c.Init();
-                sb.AppendLine($"{c.gameObject.name}: id={c.IDKeySerial}, volume={c.SerializationVolume}, child={c.IsSerializableChild}");
+                entity.EnsureSerializationId();
+                sb.AppendLine($"{entity.gameObject.name}: id={entity.SerializationId}, volume={entity.SerializationVolume}");
             }
 
             Debug.Log(sb.ToString(), this);
-            Ok($"Found {components.Length} serialization markers");
+            Ok($"Found {entities.Length} serializable entities");
         }
     }
 }

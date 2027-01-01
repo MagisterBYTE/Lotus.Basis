@@ -1,14 +1,10 @@
 using System;
 using System.Numerics;
 
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
-	*@{*/
-    /** \addtogroup MathGeometry2D
-      *@{*/
+    *@{*/
     /// <summary>
     /// Статический класс, реализующий обобщённые методы нахождения ближайших точек между геометрическими примитивами в 2D.
     /// </summary>
@@ -22,6 +18,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между двумя прямыми.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="lineA">Первая прямая.</param>
+        /// <param name="lineB">Вторая прямая.</param>
+        /// <param name="pointA">Ближайшая точка на первой прямой.</param>
+        /// <param name="pointB">Ближайшая точка на второй прямой.</param>
         public static void LineLine<TNumber>(in Line2<TNumber> lineA, in Line2<TNumber> lineB,
             out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
             where TNumber : unmanaged, INumber<TNumber>
@@ -42,6 +43,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между прямой и лучом.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="line">Прямая.</param>
+        /// <param name="ray">Луч.</param>
+        /// <param name="linePoint">Ближайшая точка на прямой.</param>
+        /// <param name="rayPoint">Ближайшая точка на луче.</param>
         public static void LineRay<TNumber>(in Line2<TNumber> line, in Ray2<TNumber> ray,
             out Vector2<TNumber> linePoint, out Vector2<TNumber> rayPoint)
             where TNumber : unmanaged, INumber<TNumber>
@@ -69,6 +75,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между прямой и отрезком.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="line">Прямая.</param>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="linePoint">Ближайшая точка на прямой.</param>
+        /// <param name="segmentPoint">Ближайшая точка на отрезке.</param>
         public static void LineSegment<TNumber>(in Line2<TNumber> line, in Segment2<TNumber> segment,
             out Vector2<TNumber> linePoint, out Vector2<TNumber> segmentPoint)
             where TNumber : unmanaged, INumber<TNumber>
@@ -99,12 +110,17 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между прямой и окружностью.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="line">Прямая.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="linePoint">Ближайшая точка на прямой.</param>
+        /// <param name="circlePoint">Ближайшая точка на окружности.</param>
         public static void LineCircle<TNumber>(in Line2<TNumber> line, in Circle2<TNumber> circle,
             out Vector2<TNumber> linePoint, out Vector2<TNumber> circlePoint)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var closestOnLine = line.ClosestPoint(in circle.Center);
-            var dist = Vector2<TNumber>.Distance(in closestOnLine, in circle.Center);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in closestOnLine, in circle.Center));
             var radius = double.CreateChecked(circle.Radius);
 
             if (dist <= radius + XMathConstants<TNumber>.Epsilon)
@@ -137,14 +153,19 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между двумя лучами.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="rayA">Первый луч.</param>
+        /// <param name="rayB">Второй луч.</param>
+        /// <param name="pointA">Ближайшая точка на первом луче.</param>
+        /// <param name="pointB">Ближайшая точка на втором луче.</param>
         public static void RayRay<TNumber>(in Ray2<TNumber> rayA, in Ray2<TNumber> rayB,
             out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
             where TNumber : unmanaged, INumber<TNumber>
         {
             if (Ray2<TNumber>.TryIntersect(in rayA, in rayB, out var intersection))
             {
-                pointA = intersection;
-                pointB = intersection;
+                pointA = intersection.ToVector2<TNumber>();
+                pointB = intersection.ToVector2<TNumber>();
                 return;
             }
 
@@ -171,6 +192,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между лучом и отрезком.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="ray">Луч.</param>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="rayPoint">Ближайшая точка на луче.</param>
+        /// <param name="segmentPoint">Ближайшая точка на отрезке.</param>
         public static void RaySegment<TNumber>(in Ray2<TNumber> ray, in Segment2<TNumber> segment,
             out Vector2<TNumber> rayPoint, out Vector2<TNumber> segmentPoint)
             where TNumber : unmanaged, INumber<TNumber>
@@ -224,14 +250,19 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между лучом и окружностью.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="ray">Луч.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="rayPoint">Ближайшая точка на луче.</param>
+        /// <param name="circlePoint">Ближайшая точка на окружности.</param>
         public static void RayCircle<TNumber>(in Ray2<TNumber> ray, in Circle2<TNumber> circle,
             out Vector2<TNumber> rayPoint, out Vector2<TNumber> circlePoint)
             where TNumber : unmanaged, INumber<TNumber>
         {
-            if (ray.TryIntersect(in circle, out var intersection))
+            if (Ray2<TNumber>.TryIntersect(in ray, in circle, out var intersection))
             {
-                rayPoint = intersection;
-                circlePoint = intersection;
+                rayPoint = intersection.ToVector2<TNumber>();
+                circlePoint = intersection.ToVector2<TNumber>();
                 return;
             }
 
@@ -245,14 +276,19 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск ближайших точек между двумя отрезками.
         /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="segment1">Первый отрезок.</param>
+        /// <param name="segment2">Второй отрезок.</param>
+        /// <param name="segment1Point">Ближайшая точка на первом отрезке.</param>
+        /// <param name="segment2Point">Ближайшая точка на втором отрезке.</param>
         public static void SegmentSegment<TNumber>(in Segment2<TNumber> segment1, in Segment2<TNumber> segment2,
             out Vector2<TNumber> segment1Point, out Vector2<TNumber> segment2Point)
             where TNumber : unmanaged, INumber<TNumber>
         {
             if (Segment2<TNumber>.TryIntersect(in segment1, in segment2, out var intersection))
             {
-                segment1Point = intersection;
-                segment2Point = intersection;
+                segment1Point = intersection.ToVector2<TNumber>();
+                segment2Point = intersection.ToVector2<TNumber>();
                 return;
             }
             // Проверяем 4 проекции концов одного отрезка на другой и выбираем пару с минимальным расстоянием
@@ -287,21 +323,26 @@ namespace Lotus.Maths
         #endregion
 
         #region Segment - Circle
-        /// 
+        /// <summary>
         /// Поиск ближайших точек между отрезком и окружностью.
-        /// 
+        /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="segmentPoint">Ближайшая точка на отрезке.</param>
+        /// <param name="circlePoint">Ближайшая точка на окружности.</param>
         public static void SegmentCircle<TNumber>(in Segment2<TNumber> segment, in Circle2<TNumber> circle,
-        out Vector2<TNumber> segmentPoint, out Vector2<TNumber> circlePoint)
+            out Vector2<TNumber> segmentPoint, out Vector2<TNumber> circlePoint)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var closestOnSeg = segment.ClosestPoint(in circle.Center);
-            var dist = Vector2<TNumber>.Distance(in closestOnSeg, in circle.Center);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in closestOnSeg, in circle.Center));
             var radius = double.CreateChecked(circle.Radius);
             // Если отрезок пересекает окружность, ищем точку пересечения
             if (dist <= radius + XMathConstants<TNumber>.Epsilon)
             {
-                var startDist = Vector2<TNumber>.Distance(in segment.Start, in circle.Center);
-                var endDist = Vector2<TNumber>.Distance(in segment.End, in circle.Center);
+                var startDist = double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in circle.Center));
+                var endDist = double.CreateChecked(Vector2<TNumber>.Distance(in segment.End, in circle.Center));
                 // Если весь отрезок строго внутри окружности — контур окружности не пересекается, берём ближайший конец
                 if (startDist < radius - XMathConstants<TNumber>.Epsilon && endDist < radius - XMathConstants<TNumber>.Epsilon)
                 {
@@ -310,16 +351,19 @@ namespace Lotus.Maths
                     return;
                 }
                 // Отрезок пересекает контур окружности — находим первую точку пересечения через луч вдоль отрезка
-                var segLen = segment.Length;
+                var segLen = double.CreateChecked(segment.Length);
                 if (segLen > XMathConstants<TNumber>.ZeroTolerance)
                 {
                     var ray = segment.ToRay2();
-                    if (ray.TryIntersect(in circle, out var hit) &&
-                    Vector2<TNumber>.Distance(in segment.Start, in hit) <= segLen + XMathConstants<TNumber>.Epsilon)
+                    if (Ray2<TNumber>.TryIntersect(in ray, in circle, out var hit))
                     {
-                        segmentPoint = hit;
-                        circlePoint = hit;
-                        return;
+                        var hitPoint = hit.ToVector2<TNumber>();
+                        if (double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in hitPoint)) <= segLen + XMathConstants<TNumber>.Epsilon)
+                        {
+                            segmentPoint = hitPoint;
+                            circlePoint = hitPoint;
+                            return;
+                        }
                     }
                 }
                 segmentPoint = closestOnSeg;
@@ -332,11 +376,16 @@ namespace Lotus.Maths
         #endregion
 
         #region Circle - Circle
-        /// 
+        /// <summary>
         /// Поиск ближайших точек между двумя окружностями.
-        /// 
+        /// </summary>
+        /// <typeparam name="TNumber">Тип числа.</typeparam>
+        /// <param name="circleA">Первая окружность.</param>
+        /// <param name="circleB">Вторая окружность.</param>
+        /// <param name="pointA">Ближайшая точка на первой окружности.</param>
+        /// <param name="pointB">Ближайшая точка на второй окружности.</param>
         public static void CircleCircle<TNumber>(in Circle2<TNumber> circleA, in Circle2<TNumber> circleB,
-        out Vector2 pointA, out Vector2 pointB)
+            out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
             where TNumber : unmanaged, INumber<TNumber>
         {
             var diff = circleA.Center - circleB.Center;
@@ -345,22 +394,22 @@ namespace Lotus.Maths
             var rB = double.CreateChecked(circleB.Radius);
             if (dist <= XMathConstants<TNumber>.ZeroTolerance)
             {
-                pointA = new Vector2(
-                TNumber.CreateChecked(TNumber.CreateChecked(circleA.Center.X) + rA),
-                circleA.Center.Y);
-                pointB = new Vector2(
-                TNumber.CreateChecked(TNumber.CreateChecked(circleB.Center.X) + rB),
-                circleB.Center.Y);
+                pointA = new Vector2<TNumber>(
+                    TNumber.CreateChecked(double.CreateChecked(circleA.Center.X) + rA),
+                    circleA.Center.Y);
+                pointB = new Vector2<TNumber>(
+                    TNumber.CreateChecked(double.CreateChecked(circleB.Center.X) + rB),
+                    circleB.Center.Y);
                 return;
             }
             var dirX = double.CreateChecked(diff.X) / dist;
             var dirY = double.CreateChecked(diff.Y) / dist;
-            pointA = new Vector2(
-            TNumber.CreateChecked(TNumber.CreateChecked(circleA.Center.X) - (dirX * rA)),
-            TNumber.CreateChecked(TNumber.CreateChecked(circleA.Center.Y) - (dirY * rA)));
-            pointB = new Vector2(
-            TNumber.CreateChecked(TNumber.CreateChecked(circleB.Center.X) + (dirX * rB)),
-            TNumber.CreateChecked(TNumber.CreateChecked(circleB.Center.Y) + (dirY * rB)));
+            pointA = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(circleA.Center.X) - (dirX * rA)),
+                TNumber.CreateChecked(double.CreateChecked(circleA.Center.Y) - (dirY * rA)));
+            pointB = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(circleB.Center.X) + (dirX * rB)),
+                TNumber.CreateChecked(double.CreateChecked(circleB.Center.Y) + (dirY * rB)));
         }
         #endregion
     }

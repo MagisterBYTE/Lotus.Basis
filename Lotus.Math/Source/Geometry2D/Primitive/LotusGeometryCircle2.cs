@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
-	*@{*/
+    *@{*/
     /// <summary>
     /// Структура окружности (круга) в двухмерном пространстве.
     /// </summary>
@@ -49,12 +49,15 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание окружности по двум диаметрально противоположным точкам.
         /// </summary>
+        /// <param name="a">Первая диаметрально противоположная точка.</param>
+        /// <param name="b">Вторая диаметрально противоположная точка.</param>
+        /// <returns>Окружность, проходящая через две диаметрально противоположные точки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Circle2<TNumber> FromDiameter(in Vector2<TNumber> a, in Vector2<TNumber> b)
         {
             var cx = (double.CreateChecked(a.X) + double.CreateChecked(b.X)) * 0.5;
             var cy = (double.CreateChecked(a.Y) + double.CreateChecked(b.Y)) * 0.5;
-            var r = Vector2<TNumber>.Distance(in a, in b) * 0.5;
+            var r = double.CreateChecked(Vector2<TNumber>.Distance(in a, in b)) * 0.5;
 
             return new Circle2<TNumber>(
                 new Vector2<TNumber>(TNumber.CreateChecked(cx), TNumber.CreateChecked(cy)),
@@ -64,6 +67,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание описанной окружности вокруг прямоугольника.
         /// </summary>
+        /// <param name="rect">Прямоугольник для проверки.</param>
+        /// <returns>Окружность, описанная вокруг прямоугольника.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Circle2<TNumber> FromRect(in Rect2<TNumber> rect)
         {
@@ -78,6 +83,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание окружности, проходящей через три неколлинеарные точки.
         /// </summary>
+        /// <param name="p1">Первая точка.</param>
+        /// <param name="p2">Вторая точка.</param>
+        /// <param name="p3">Третья точка.</param>
+        /// <param name="result">Результат создания окружности.</param>
+        /// <returns>Признак успешности создания окружности.</returns>
         public static bool TryFromThreePoints(in Vector2<TNumber> p1, in Vector2<TNumber> p2, in Vector2<TNumber> p3, out Circle2<TNumber> result)
         {
             var x1 = double.CreateChecked(p1.X);
@@ -114,6 +124,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция двух окружностей.
         /// </summary>
+        /// <param name="from">Исходная окружность.</param>
+        /// <param name="to">Целевая окружность.</param>
+        /// <param name="time">Время интерполяции (0.0 - исходная окружность, 1.0 - целевая окружность).</param>
+        /// <returns>Интерполированная окружность.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Circle2<TNumber> Lerp(in Circle2<TNumber> from, in Circle2<TNumber> to, double time)
         {
@@ -128,6 +142,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух окружностей.
         /// </summary>
+        /// <param name="a">Первая окружность.</param>
+        /// <param name="b">Вторая окружность.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух окружностей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Circle2<TNumber> a, in Circle2<TNumber> b, double epsilon = 0.001)
         {
@@ -138,6 +156,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация окружности из строки формата "CenterX;CenterY;Radius".
         /// </summary>
+        /// <param name="data">Строка формата "CenterX;CenterY;Radius".</param>
+        /// <returns>Окружность, десериализованная из строки.</returns>
+        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
         public static Circle2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -185,44 +206,44 @@ namespace Lotus.Maths
         /// <summary>
         /// Длина окружности (2 * π * R).
         /// </summary>
-        public double Circumference
+        public TNumber Circumference
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => 2.0 * Math.PI * double.CreateChecked(Radius);
+            get => TNumber.CreateChecked(2.0 * Math.PI * double.CreateChecked(Radius));
         }
 
         /// <summary>
         /// Диаметр окружности (2 * R).
         /// </summary>
-        public double Diameter
+        public TNumber Diameter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => 2.0 * double.CreateChecked(Radius);
+            get => TNumber.CreateChecked(2.0 * double.CreateChecked(Radius));
         }
 
         /// <summary>
         /// Площадь круга (π * R²).
         /// </summary>
-        public double Area
+        public TNumber Area
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var r = double.CreateChecked(Radius);
-                return Math.PI * r * r;
+                return TNumber.CreateChecked(Math.PI * r * r);
             }
         }
 
         /// <summary>
         /// Ограничивающий прямоугольник (AABB) окружности.
         /// </summary>
-        public Rect2<TNumber> Bounds
+        public Bounds2<TNumber> Bounds
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var diameter = Radius + Radius;
-                return new Rect2<TNumber>(Center.X - Radius, Center.Y - Radius, diameter, diameter);
+                var extents = new Vector2<TNumber>(Radius, Radius);
+                return Bounds2<TNumber>.FromCenterAndExtents(in Center, in extents);
             }
         }
         #endregion
@@ -267,6 +288,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует окружность из центра <see cref="System.Numerics.Vector2"/> и радиуса.
         /// </summary>
+        /// <param name="center">Центр окружности.</param>
+        /// <param name="radius">Радиус окружности.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2(System.Numerics.Vector2 center, TNumber radius)
         {
@@ -278,6 +301,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует окружность из центра <see cref="UnityEngine.Vector2"/> и радиуса.
         /// </summary>
+        /// <param name="center">Центр окружности.</param>
+        /// <param name="radius">Радиус окружности.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2(UnityEngine.Vector2 center, TNumber radius)
         {
@@ -291,6 +316,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Circle2<TNumber> circle && Equals(circle);
@@ -299,6 +326,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства окружностей по значению.
         /// </summary>
+        /// <param name="other">Другая окружность для сравнения.</param>
+        /// <returns>Признак равенства текущей окружности другой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Circle2<TNumber> other)
         {
@@ -308,6 +337,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение окружностей (сначала по центру, затем по радиусу).
         /// </summary>
+        /// <param name="other">Другая окружность для сравнения.</param>
+        /// <returns>Результат лексикографического сравнения окружностей (0 - равны, 1 - больше, -1 - меньше).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Circle2<TNumber> other)
         {
@@ -318,6 +349,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода окружности.
         /// </summary>
+        /// <returns>Хеш-код окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -327,6 +359,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление окружности.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Center.X, Center.Y, Radius);
@@ -335,6 +368,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление окружности с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -344,6 +380,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование окружности в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер символов.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -356,6 +397,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Текстовое представление только значений параметров окружности.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Center.X, Center.Y, Radius);
@@ -364,6 +406,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений параметров окружности с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -375,6 +419,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение окружностей на равенство.
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак равенства левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -384,6 +431,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение окружностей на неравенство.
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак неравенства левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -393,6 +443,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак меньшести левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -402,6 +455,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак большести левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -411,6 +467,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак меньшести или равенства левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -420,6 +479,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левая окружность для сравнения.</param>
+        /// <param name="right">Правая окружность для сравнения.</param>
+        /// <returns>Признак большести или равенства левой окружности правой окружности.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Circle2<TNumber> left, Circle2<TNumber> right)
         {
@@ -431,56 +493,74 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию окружности с изменённым центром.
         /// </summary>
+        /// <param name="center">Новый центр окружности.</param>
+        /// <returns>Копию окружности с изменённым центром.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TNumber> WithCenter(in Vector2<TNumber> center) => new(center, Radius);
 
         /// <summary>
         /// Возвращает копию окружности с изменённым радиусом.
         /// </summary>
+        /// <param name="radius">Новый радиус окружности.</param>
+        /// <returns>Копию окружности с изменённым радиусом.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TNumber> WithRadius(TNumber radius) => new(Center, radius);
 
         /// <summary>
         /// Возвращает окружность, смещённую на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Окружность, смещённую на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TNumber> Offset(in Vector2<TNumber> offset) => new(Center + offset, Radius);
 
         /// <summary>
         /// Возвращает окружность, смещённую на заданные значения.
         /// </summary>
+        /// <param name="dx">Величина смещения по оси X.</param>
+        /// <param name="dy">Величина смещения по оси Y.</param>
+        /// <returns>Окружность, смещённую на заданные значения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TNumber> Offset(TNumber dx, TNumber dy) => new(Center.Offset(dx, dy), Radius);
 
         /// <summary>
         /// Возвращает окружность с радиусом, изменённым на заданную величину.
         /// </summary>
+        /// <param name="deltaRadius">Величина изменения радиуса.</param>
+        /// <returns>Окружность с радиусом, изменённым на заданную величину.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TNumber> Inflate(TNumber deltaRadius) => new(Center, Radius + deltaRadius);
 
         /// <summary>
         /// Проверка на попадание точки внутрь круга (включая границу окружности).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Признак попадания точки внутрь круга (включая границу окружности).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point)
         {
             var r = double.CreateChecked(Radius);
-            return Vector2<TNumber>.SqrDistance(in Center, in point) <= TNumber.CreateChecked(r * r);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) <= (r * r);
         }
 
         /// <summary>
         /// Проверка нахождение точки строго на контуре окружности с заданной погрешностью.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак нахождения точки строго на контуре окружности с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsOnCircumference(in Vector2<TNumber> point, double epsilon = 0.001)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in point);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
             return Math.Abs(dist - double.CreateChecked(Radius)) <= epsilon;
         }
 
         /// <summary>
         /// Проверка на полное вхождение другой окружности внутрь текущей.
         /// </summary>
+        /// <param name="other">Другая окружность для проверки.</param>
+        /// <returns>Признак полного вхождения другой окружности внутрь текущей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Circle2<TNumber> other)
         {
@@ -491,23 +571,27 @@ namespace Lotus.Maths
                 return false;
             }
 
-            var dist = Vector2<TNumber>.Distance(in Center, in other.Center);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
             return dist + r2 <= r1;
         }
 
         /// <summary>
         /// Проверка пересечения или касания с другой окружностью.
         /// </summary>
+        /// <param name="other">Другая окружность для проверки.</param>
+        /// <returns>Признак пересечения или касания с другой окружностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Circle2<TNumber> other)
         {
             var sumR = double.CreateChecked(Radius) + double.CreateChecked(other.Radius);
-            return Vector2<TNumber>.SqrDistance(in Center, in other.Center) <= TNumber.CreateChecked(sumR * sumR);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in other.Center)) <= (sumR * sumR);
         }
 
         /// <summary>
         /// Проверка пересечения окружности (круга) с прямоугольником.
         /// </summary>
+        /// <param name="rect">Прямоугольник для проверки.</param>
+        /// <returns>Признак пересечения окружности (круга) с прямоугольником.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Rect2<TNumber> rect)
         {
@@ -526,6 +610,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление точки на контуре окружности по заданному углу в радианах.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <returns>Точка на контуре окружности по заданному углу в радианах.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> GetPointAtAngle(double angleRadians)
         {
@@ -540,6 +626,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на круге (внутри или на границе) к заданной точке.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Ближайшая точка на круге (внутри или на границе) к заданной точке.</returns>
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
             var cx = double.CreateChecked(Center.X);
@@ -566,18 +654,22 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление знакового расстояния от точки до границы окружности (отрицательное — внутри, положительное — снаружи).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Знаковое расстояние от точки до границы окружности (отрицательное — внутри, положительное — снаружи).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double SignedDistance(in Vector2<TNumber> point)
+        public TNumber SignedDistance(in Vector2<TNumber> point)
         {
-            return Vector2<TNumber>.Distance(in Center, in point) - double.CreateChecked(Radius);
+            return TNumber.CreateChecked(double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point)) - double.CreateChecked(Radius));
         }
 
         /// <summary>
         /// Возвращает окружность, расширенную так, чтобы включать указанную точку.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Окружность, расширенную так, чтобы включать указанную точку.</returns>
         public Circle2<TNumber> Encapsulate(in Vector2<TNumber> point)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in point);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
             var r = double.CreateChecked(Radius);
 
             if (dist <= r)
@@ -595,6 +687,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух окружностей.
         /// </summary>
+        /// <param name="other">Другая окружность для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух окружностей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Circle2<TNumber> other, double epsilon = 0.001)
         {
@@ -604,6 +699,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация окружности в строку формата "CenterX;CenterY;Radius".
         /// </summary>
+        /// <returns>Строка формата "CenterX;CenterY;Radius".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{Radius}");
@@ -612,6 +708,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация окружности в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
+        /// <returns>Окружность, преобразованную в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Circle2<TTarget> ToCircle2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>

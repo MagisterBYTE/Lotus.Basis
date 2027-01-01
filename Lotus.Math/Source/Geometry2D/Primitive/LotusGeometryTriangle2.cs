@@ -44,6 +44,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание правильного (равностороннего) треугольника по центру, радиусу описанной окружности и углу поворота (в радианах).
         /// </summary>
+        /// <param name="center">Центр треугольника.</param>
+        /// <param name="circumradius">Радиус описанной окружности.</param>
+        /// <param name="angleRadians">Угол поворота в радианах.</param>
+        /// <returns>Равносторонний треугольник.</returns>
         public static Triangle2<TNumber> CreateEquilateral(in Vector2<TNumber> center, double circumradius, double angleRadians = 0.0)
         {
             var cx = double.CreateChecked(center.X);
@@ -64,6 +68,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция двух треугольников по их вершинам.
         /// </summary>
+        /// <param name="from">Исходный треугольник.</param>
+        /// <param name="to">Целевой треугольник.</param>
+        /// <param name="time">Время интерполяции (0..1).</param>
+        /// <returns>Интерполированный треугольник.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Triangle2<TNumber> Lerp(in Triangle2<TNumber> from, in Triangle2<TNumber> to, double time)
         {
@@ -76,6 +84,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух треугольников.
         /// </summary>
+        /// <param name="first">Первый треугольник для проверки.</param>
+        /// <param name="second">Второй треугольник для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак аппроксимации двух треугольников с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Triangle2<TNumber> first, in Triangle2<TNumber> second, double epsilon = 0.001)
         {
@@ -87,6 +99,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация треугольника из строки формата "AX;AY;BX;BY;CX;CY".
         /// </summary>
+        /// <param name="data">Строка для десериализации.</param>
+        /// <returns>Десериализованный треугольник.</returns>
         public static Triangle2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -163,34 +177,34 @@ namespace Lotus.Maths
         /// <summary>
         /// Длина стороны a (противолежащей вершине A, отрезок BC).
         /// </summary>
-        public double SideA
+        public TNumber SideA
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Vector2<TNumber>.Distance(in B, in C);
+            get => TNumber.CreateChecked(Vector2<TNumber>.Distance(in B, in C));
         }
 
         /// <summary>
         /// Длина стороны b (противолежащей вершине B, отрезок CA).
         /// </summary>
-        public double SideB
+        public TNumber SideB
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Vector2<TNumber>.Distance(in C, in A);
+            get => TNumber.CreateChecked(Vector2<TNumber>.Distance(in C, in A));
         }
 
         /// <summary>
         /// Длина стороны c (противолежащей вершине C, отрезок AB).
         /// </summary>
-        public double SideC
+        public TNumber SideC
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Vector2<TNumber>.Distance(in A, in B);
+            get => TNumber.CreateChecked(Vector2<TNumber>.Distance(in A, in B));
         }
 
         /// <summary>
         /// Периметр треугольника.
         /// </summary>
-        public double Perimeter
+        public TNumber Perimeter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => SideA + SideB + SideC;
@@ -199,17 +213,17 @@ namespace Lotus.Maths
         /// <summary>
         /// Полупериметр треугольника.
         /// </summary>
-        public double SemiPerimeter
+        public TNumber SemiPerimeter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Perimeter * 0.5;
+            get => Perimeter * TNumber.CreateChecked(0.5);
         }
 
         /// <summary>
         /// Знаковая удвоенная площадь треугольника: (B.X - A.X)*(C.Y - A.Y) - (B.Y - A.Y)*(C.X - A.X).
         /// Положительна при обходе вершин против часовой стрелки (CCW).
         /// </summary>
-        public double SignedDoubleArea
+        public TNumber SignedDoubleArea
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
@@ -218,17 +232,17 @@ namespace Lotus.Maths
                 var abY = double.CreateChecked(B.Y) - double.CreateChecked(A.Y);
                 var acX = double.CreateChecked(C.X) - double.CreateChecked(A.X);
                 var acY = double.CreateChecked(C.Y) - double.CreateChecked(A.Y);
-                return (abX * acY) - (abY * acX);
+                return TNumber.CreateChecked((abX * acY) - (abY * acX));
             }
         }
 
         /// <summary>
         /// Площадь треугольника.
         /// </summary>
-        public double Area
+        public TNumber Area
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.Abs(SignedDoubleArea) * 0.5;
+            get => TNumber.Abs(SignedDoubleArea) * TNumber.CreateChecked(0.5);
         }
 
         /// <summary>
@@ -237,7 +251,7 @@ namespace Lotus.Maths
         public bool IsDegenerate
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.Abs(SignedDoubleArea) <= double.Epsilon;
+            get => TNumber.Abs(SignedDoubleArea) <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance);
         }
 
         /// <summary>
@@ -246,24 +260,24 @@ namespace Lotus.Maths
         public bool IsCounterClockwise
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => SignedDoubleArea > 0.0;
+            get => SignedDoubleArea > TNumber.Zero;
         }
 
         /// <summary>
         /// Центроид (центр тяжести / точка пересечения медиан) треугольника.
         /// </summary>
-        public Vector2<double> Centroid
+        public Vector2<TNumber> Centroid
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => new(
-                (double.CreateChecked(A.X) + double.CreateChecked(B.X) + double.CreateChecked(C.X)) / 3.0,
-                (double.CreateChecked(A.Y) + double.CreateChecked(B.Y) + double.CreateChecked(C.Y)) / 3.0);
+                TNumber.CreateChecked((double.CreateChecked(A.X) + double.CreateChecked(B.X) + double.CreateChecked(C.X)) / 3.0),
+                TNumber.CreateChecked((double.CreateChecked(A.Y) + double.CreateChecked(B.Y) + double.CreateChecked(C.Y)) / 3.0));
         }
 
         /// <summary>
         /// Инцентр (центр вписанной окружности / точка пересечения биссектрис) треугольника.
         /// </summary>
-        public Vector2<double> Incenter
+        public Vector2<TNumber> Incenter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
@@ -272,34 +286,34 @@ namespace Lotus.Maths
                 var b = SideB;
                 var c = SideC;
                 var p = a + b + c;
-                if (p <= double.Epsilon)
+                if (p <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance))
                 {
                     return Centroid;
                 }
 
-                return new Vector2<double>(
-                    ((a * double.CreateChecked(A.X)) + (b * double.CreateChecked(B.X)) + (c * double.CreateChecked(C.X))) / p,
-                    ((a * double.CreateChecked(A.Y)) + (b * double.CreateChecked(B.Y)) + (c * double.CreateChecked(C.Y))) / p);
+                return new Vector2<TNumber>(
+                    ((a * TNumber.CreateChecked(A.X)) + (b * TNumber.CreateChecked(B.X)) + (c * TNumber.CreateChecked(C.X))) / p,
+                    ((a * TNumber.CreateChecked(A.Y)) + (b * TNumber.CreateChecked(B.Y)) + (c * TNumber.CreateChecked(C.Y))) / p);
             }
         }
 
         /// <summary>
         /// Радиус вписанной окружности (r = Area / SemiPerimeter).
         /// </summary>
-        public double Inradius
+        public TNumber Inradius
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var s = SemiPerimeter;
-                return s <= double.Epsilon ? 0.0 : Area / s;
+                return s <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance) ? TNumber.Zero : Area / s;
             }
         }
 
         /// <summary>
         /// Вписанная окружность треугольника.
         /// </summary>
-        public Circle2<double> InscribedCircle
+        public Circle2<TNumber> InscribedCircle
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => new(Incenter, Inradius);
@@ -308,84 +322,84 @@ namespace Lotus.Maths
         /// <summary>
         /// Описанная окружность треугольника (возвращает <see cref="Circle2{T}.Empty"/> для вырожденного треугольника).
         /// </summary>
-        public Circle2<double> CircumscribedCircle
+        public Circle2<TNumber> CircumscribedCircle
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Circle2<TNumber>.TryFromThreePoints(in A, in B, in C, out var circle)
-                ? circle.ToCircle2<double>()
-                : Circle2<double>.Empty;
+                ? circle.ToCircle2<TNumber>()
+                : Circle2<TNumber>.Empty;
         }
 
         /// <summary>
         /// Угол при вершине A в радианах.
         /// </summary>
-        public double AngleARadians
+        public TNumber AngleARadians
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var b = SideB;
-                var c = SideC;
+                var b = double.CreateChecked(SideB);
+                var c = double.CreateChecked(SideC);
                 var denom = 2.0 * b * c;
-                if (denom <= double.Epsilon) return 0.0;
-                var a = SideA;
-                return Math.Acos(Math.Clamp(((b * b) + (c * c) - (a * a)) / denom, -1.0, 1.0));
+                if (denom <= double.Epsilon) return TNumber.Zero;
+                var a = double.CreateChecked(SideA);
+                return TNumber.CreateChecked(Math.Acos(Math.Clamp(((b * b) + (c * c) - (a * a)) / denom, -1.0, 1.0)));
             }
         }
 
         /// <summary>
         /// Угол при вершине B в радианах.
         /// </summary>
-        public double AngleBRadians
+        public TNumber AngleBRadians
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var a = SideA;
-                var c = SideC;
+                var a = double.CreateChecked(SideA);
+                var c = double.CreateChecked(SideC);
                 var denom = 2.0 * a * c;
-                if (denom <= double.Epsilon) return 0.0;
-                var b = SideB;
-                return Math.Acos(Math.Clamp(((a * a) + (c * c) - (b * b)) / denom, -1.0, 1.0));
+                if (denom <= double.Epsilon) return TNumber.Zero;
+                var b = double.CreateChecked(SideB);
+                return TNumber.CreateChecked(Math.Acos(Math.Clamp(((a * a) + (c * c) - (b * b)) / denom, -1.0, 1.0)));
             }
         }
 
         /// <summary>
         /// Угол при вершине C в радианах.
         /// </summary>
-        public double AngleCRadians
+        public TNumber AngleCRadians
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var a = SideA;
-                var b = SideB;
+                var a = double.CreateChecked(SideA);
+                var b = double.CreateChecked(SideB);
                 var denom = 2.0 * a * b;
-                if (denom <= double.Epsilon) return 0.0;
-                var c = SideC;
-                return Math.Acos(Math.Clamp(((a * a) + (b * b) - (c * c)) / denom, -1.0, 1.0));
+                if (denom <= double.Epsilon) return TNumber.Zero;
+                var c = double.CreateChecked(SideC);
+                return TNumber.CreateChecked(Math.Acos(Math.Clamp(((a * a) + (b * b) - (c * c)) / denom, -1.0, 1.0)));
             }
         }
 
         /// <summary>
         /// Угол при вершине A в градусах.
         /// </summary>
-        public double AngleADegrees => AngleARadians * (180.0 / Math.PI);
+        public TNumber AngleADegrees =>  AngleARadians * TNumber.CreateChecked(180.0 / Math.PI);
 
         /// <summary>
         /// Угол при вершине B в градусах.
         /// </summary>
-        public double AngleBDegrees => AngleBRadians * (180.0 / Math.PI);
+        public TNumber AngleBDegrees => AngleBRadians * TNumber.CreateChecked(180.0 / Math.PI);
 
         /// <summary>
         /// Угол при вершине C в градусах.
         /// </summary>
-        public double AngleCDegrees => AngleCRadians * (180.0 / Math.PI);
+        public TNumber AngleCDegrees => AngleCRadians * TNumber.CreateChecked(180.0 / Math.PI);
 
         /// <summary>
         /// Ограничивающий прямоугольник (AABB) треугольника.
         /// </summary>
-        public Rect2<TNumber> Bounds
+        public Bounds2<TNumber> Bounds
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
@@ -394,7 +408,7 @@ namespace Lotus.Maths
                 var minY = TNumber.Min(A.Y, TNumber.Min(B.Y, C.Y));
                 var maxX = TNumber.Max(A.X, TNumber.Max(B.X, C.X));
                 var maxY = TNumber.Max(A.Y, TNumber.Max(B.Y, C.Y));
-                return new Rect2<TNumber>(minX, minY, maxX - minX, maxY - minY);
+                return new Bounds2<TNumber>(minX, minY, maxX, maxY);
             }
         }
         #endregion
@@ -403,6 +417,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует треугольник тремя вершинами.
         /// </summary>
+        /// <param name="a">Первая вершина треугольника.</param>
+        /// <param name="b">Вторая вершина треугольника.</param>
+        /// <param name="c">Третья вершина треугольника.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2(Vector2<TNumber> a, Vector2<TNumber> b, Vector2<TNumber> c)
         {
@@ -414,6 +431,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует треугольник координатами трёх вершин.
         /// </summary>
+        /// <param name="ax">X-координата первой вершины треугольника.</param>
+        /// <param name="ay">Y-координата первой вершины треугольника.</param>
+        /// <param name="bx">X-координата второй вершины треугольника.</param>
+        /// <param name="by">Y-координата второй вершины треугольника.</param>
+        /// <param name="cx">X-координата третьей вершины треугольника.</param>
+        /// <param name="cy">Y-координата третьей вершины треугольника.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2(TNumber ax, TNumber ay, TNumber bx, TNumber by, TNumber cx, TNumber cy)
         {
@@ -425,6 +448,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует треугольник копированием другого треугольника.
         /// </summary>
+        /// <param name="source">Исходный треугольник.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2(Triangle2<TNumber> source)
         {
@@ -436,6 +460,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует треугольник из векторов <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="a">Первая вершина треугольника.</param>
+        /// <param name="b">Вторая вершина треугольника.</param>
+        /// <param name="c">Третья вершина треугольника.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2(System.Numerics.Vector2 a, System.Numerics.Vector2 b, System.Numerics.Vector2 c)
         {
@@ -448,6 +475,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует треугольник из векторов <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="a">Первая вершина треугольника.</param>
+        /// <param name="b">Вторая вершина треугольника.</param>
+        /// <param name="c">Третья вершина треугольника.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2(UnityEngine.Vector2 a, UnityEngine.Vector2 b, UnityEngine.Vector2 c)
         {
@@ -462,6 +492,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Triangle2<TNumber> triangle && Equals(triangle);
@@ -470,6 +502,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства треугольников по значению.
         /// </summary>
+        /// <param name="other">Другой треугольник для сравнения.</param>
+        /// <returns>Признак равенства текущего треугольника другому треугольнику.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Triangle2<TNumber> other)
         {
@@ -479,6 +513,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение треугольников (последовательно по вершинам A, B и C).
         /// </summary>
+        /// <param name="other">Другой треугольник для сравнения.</param>
+        /// <returns>Результат лексикографического сравнения треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Triangle2<TNumber> other)
         {
@@ -492,6 +528,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода треугольника.
         /// </summary>
+        /// <returns>Хеш-код треугольника.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -501,6 +538,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление треугольника.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, A.X, A.Y, B.X, B.Y, C.X, C.Y);
@@ -509,6 +547,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление треугольника с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -520,6 +561,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование треугольника в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -534,6 +580,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений координат вершин.
         /// </summary>
+        /// <returns>Текстовое представление только значений координат вершин.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, A.X, A.Y, B.X, B.Y, C.X, C.Y);
@@ -542,6 +589,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений координат вершин с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений координат вершин с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -555,6 +604,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение треугольников на равенство.
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак равенства левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -564,6 +616,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение треугольников на неравенство.
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак неравенства левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -573,6 +628,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак меньшести левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -582,6 +640,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак большести левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -591,6 +652,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак меньшести или равенства левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -600,6 +664,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левый треугольник для сравнения.</param>
+        /// <param name="right">Правый треугольник для сравнения.</param>
+        /// <returns>Признак большести или равенства левого и правого треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Triangle2<TNumber> left, Triangle2<TNumber> right)
         {
@@ -611,6 +678,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Доступ к вершинам треугольника по индексу (0 — A, 1 — B, 2 — C).
         /// </summary>
+        /// <param name="index">Индекс вершины треугольника (0 — A, 1 — B, 2 — C).</param>
+        /// <returns>Вершина треугольника по индексу.</returns>
         public Vector2<TNumber> this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -628,55 +697,71 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию треугольника с изменённой вершиной A.
         /// </summary>
+        /// <param name="a">Новая вершина A.</param>
+        /// <returns>Копия треугольника с изменённой вершиной A.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> WithA(in Vector2<TNumber> a) => new(a, B, C);
 
         /// <summary>
         /// Возвращает копию треугольника с изменённой вершиной B.
         /// </summary>
+        /// <param name="b">Новая вершина B.</param>
+        /// <returns>Копия треугольника с изменённой вершиной B.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> WithB(in Vector2<TNumber> b) => new(A, b, C);
 
         /// <summary>
         /// Возвращает копию треугольника с изменённой вершиной C.
         /// </summary>
+        /// <param name="c">Новая вершина C.</param>
+        /// <returns>Копия треугольника с изменённой вершиной C.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> WithC(in Vector2<TNumber> c) => new(A, B, c);
 
         /// <summary>
         /// Возвращает треугольник с противоположным порядком обхода вершин (A, C, B).
         /// </summary>
+        /// <returns>Копия треугольника с противоположным порядком обхода вершин (A, C, B).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> Reversed() => new(A, C, B);
 
         /// <summary>
         /// Возвращает треугольник с гарантированным обходом вершин против часовой стрелки (CCW).
         /// </summary>
+        /// <returns>Копия треугольника с гарантированным обходом вершин против часовой стрелки (CCW).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Triangle2<TNumber> EnsureCounterClockwise() => SignedDoubleArea < 0.0 ? Reversed() : this;
+        public Triangle2<TNumber> EnsureCounterClockwise() => SignedDoubleArea < TNumber.Zero ? Reversed() : this;
 
         /// <summary>
         /// Возвращает треугольник с гарантированным обходом вершин по часовой стрелке (CW).
         /// </summary>
+        /// <returns>Копия треугольника с гарантированным обходом вершин по часовой стрелке (CW).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Triangle2<TNumber> EnsureClockwise() => SignedDoubleArea > 0.0 ? Reversed() : this;
+        public Triangle2<TNumber> EnsureClockwise() => SignedDoubleArea > TNumber.Zero ? Reversed() : this;
 
         /// <summary>
         /// Возвращает треугольник, смещённый на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Копия треугольника, смещённого на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> Offset(in Vector2<TNumber> offset) => new(A + offset, B + offset, C + offset);
 
         /// <summary>
         /// Возвращает треугольник, смещённый на заданные значения.
         /// </summary>
+        /// <param name="dx">Значение смещения по X.</param>
+        /// <param name="dy">Значение смещения по Y.</param>
+        /// <returns>Копия треугольника, смещённого на заданные значения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> Offset(TNumber dx, TNumber dy) => new(A.Offset(dx, dy), B.Offset(dx, dy), C.Offset(dx, dy));
 
         /// <summary>
         /// Вычисление барицентрических координат (u, v, w) точки относительно треугольника (u + v + w = 1).
         /// </summary>
-        public (double U, double V, double W) GetBarycentric(in Vector2<TNumber> point)
+        /// <param name="point">Точка для вычисления барицентрических координат.</param>
+        /// <returns>Барицентрические координаты точки относительно треугольника (u, v, w).</returns>
+        public (TNumber U, TNumber V, TNumber W) GetBarycentric(in Vector2<TNumber> point)
         {
             var ax = double.CreateChecked(A.X);
             var ay = double.CreateChecked(A.Y);
@@ -697,40 +782,54 @@ namespace Lotus.Maths
             var denom = (v0x * v1y) - (v1x * v0y);
             if (Math.Abs(denom) <= double.Epsilon)
             {
-                return (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0);
+                return (TNumber.One / TNumber.CreateChecked(3.0), 
+                        TNumber.One / TNumber.CreateChecked(3.0), 
+                        TNumber.One / TNumber.CreateChecked(3.0));
             }
 
             var v = ((v2x * v1y) - (v1x * v2y)) / denom;
             var w = ((v0x * v2y) - (v2x * v0y)) / denom;
             var u = 1.0 - v - w;
 
-            return (u, v, w);
+            return (TNumber.CreateChecked(u), TNumber.CreateChecked(v), TNumber.CreateChecked(w));
         }
 
         /// <summary>
         /// Получение точки по её барицентрическим координатам (u, v, w): u*A + v*B + w*C.
         /// </summary>
+        /// <param name="u">Барицентрическая координата u.</param>
+        /// <param name="v">Барицентрическая координата v.</param>
+        /// <param name="w">Барицентрическая координата w.</param>
+        /// <returns>Точка по барицентрическим координатам (u, v, w).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector2<double> FromBarycentric(double u, double v, double w)
+        public Vector2<TNumber> FromBarycentric(double u, double v, double w)
         {
-            return new Vector2<double>(
-                (u * double.CreateChecked(A.X)) + (v * double.CreateChecked(B.X)) + (w * double.CreateChecked(C.X)),
-                (u * double.CreateChecked(A.Y)) + (v * double.CreateChecked(B.Y)) + (w * double.CreateChecked(C.Y)));
+            return new Vector2<TNumber>(
+                TNumber.CreateChecked((u * double.CreateChecked(A.X)) + (v * double.CreateChecked(B.X)) + (w * double.CreateChecked(C.X))),
+                TNumber.CreateChecked((u * double.CreateChecked(A.Y)) + (v * double.CreateChecked(B.Y)) + (w * double.CreateChecked(C.Y))));
         }
 
         /// <summary>
         /// Проверка попадания точки внутрь треугольника (включая границы).
         /// </summary>
+        /// <param name="point">Точка для проверки попадания внутрь треугольника.</param>
+        /// <param name="epsilon">Порог точности.</param>
+        /// <returns>Признак попадания точки внутрь треугольника.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point, double epsilon = 1e-9)
         {
             var (u, v, w) = GetBarycentric(in point);
-            return u >= -epsilon && v >= -epsilon && w >= -epsilon;
+            return u >= -TNumber.CreateChecked(epsilon) && 
+                    v >= -TNumber.CreateChecked(epsilon) && 
+                    w >= -TNumber.CreateChecked(epsilon);
         }
 
         /// <summary>
         /// Проверка полного вхождения другого треугольника внутрь текущего.
         /// </summary>
+        /// <param name="other">Другой треугольник для проверки полного вхождения внутрь текущего.</param>
+        /// <param name="epsilon">Порог точности.</param>
+        /// <returns>Признак полного вхождения другого треугольника внутрь текущего.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Triangle2<TNumber> other, double epsilon = 1e-9)
         {
@@ -742,6 +841,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения с отрезком.
         /// </summary>
+        /// <param name="segment">Отрезок для проверки пересечения с треугольником.</param>
+        /// <returns>Признак пересечения отрезка с треугольником.</returns>
         public bool IntersectsWith(in Segment2<TNumber> segment)
         {
             if (Contains(in segment.Start) || Contains(in segment.End))
@@ -757,6 +858,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или наложения двух треугольников.
         /// </summary>
+        /// <param name="other">Другой треугольник для проверки пересечения или наложения.</param>
+        /// <returns>Признак пересечения или наложения двух треугольников.</returns>
         public bool IntersectsWith(in Triangle2<TNumber> other)
         {
             if (!Bounds.IntersectsWith(other.Bounds))
@@ -778,6 +881,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения треугольника с окружностью (кругом).
         /// </summary>
+        /// <param name="circle">Окружность для проверки пересечения с треугольником.</param>
+        /// <returns>Признак пересечения треугольника с окружностью (кругом).</returns>
         public bool IntersectsWith(in Circle2<TNumber> circle)
         {
             if (Contains(in circle.Center))
@@ -793,9 +898,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения треугольника с прямоугольником.
         /// </summary>
+        /// <param name="rect">Прямоугольник для проверки пересечения с треугольником.</param>
+        /// <returns>Признак пересечения треугольника с прямоугольником.</returns>
         public bool IntersectsWith(in Rect2<TNumber> rect)
         {
-            if (!Bounds.IntersectsWith(in rect))
+            var rectBounds = new Bounds2<TNumber>(rect);
+            if (!Bounds.IntersectsWith(in rectBounds))
             {
                 return false;
             }
@@ -815,42 +923,46 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на треугольнике (внутри или на сторонах) к заданной точке.
         /// </summary>
-        public Vector2<double> ClosestPoint(in Vector2<TNumber> point)
+        /// <param name="point">Точка для вычисления ближайшей точки на треугольнике.</param>
+        /// <returns>Ближайшая точка на треугольнике (внутри или на сторонах) к заданной точке.</returns>
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
             if (Contains(in point))
             {
-                return new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
+                return new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
             }
 
             var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
 
-            var pAB = EdgeAB.ClosestPoint(in point);
-            var pBC = EdgeBC.ClosestPoint(in point);
-            var pCA = EdgeCA.ClosestPoint(in point);
+            var pAB = EdgeAB.ClosestPoint(in point).ToVector2<double>();
+            var pBC = EdgeBC.ClosestPoint(in point).ToVector2<double>();
+            var pCA = EdgeCA.ClosestPoint(in point).ToVector2<double>();
 
             var dAB = Vector2<double>.SqrDistance(in pAB, in target);
             var dBC = Vector2<double>.SqrDistance(in pBC, in target);
             var dCA = Vector2<double>.SqrDistance(in pCA, in target);
 
-            if (dAB <= dBC && dAB <= dCA) return pAB;
-            if (dBC <= dCA) return pBC;
-            return pCA;
+            if (dAB <= dBC && dAB <= dCA) return pAB.ToVector2<TNumber>();
+            if (dBC <= dCA) return pBC.ToVector2<TNumber>();
+            return pCA.ToVector2<TNumber>();
         }
 
         /// <summary>
         /// Вычисление кратчайшего расстояния от точки до треугольника (0, если точка внутри).
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double DistanceToPoint(in Vector2<TNumber> point)
+        public TNumber DistanceToPoint(in Vector2<TNumber> point)
         {
-            var closest = ClosestPoint(in point);
+            var closest = ClosestPoint(in point).ToVector2<double>();
             var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
-            return Vector2<double>.Distance(in closest, in target);
+            return TNumber.CreateChecked(Vector2<double>.Distance(in closest, in target));
         }
 
         /// <summary>
         /// Трансформация треугольника матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Трансформированный треугольник.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TNumber> Transform(in Matrix3x2<TNumber> matrix)
         {
@@ -863,6 +975,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух треугольников.
         /// </summary>
+        /// <param name="other">Другой треугольник для проверки аппроксимации равенства.</param>
+        /// <param name="epsilon">Порог точности.</param>
+        /// <returns>Признак аппроксимации равенства двух треугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Triangle2<TNumber> other, double epsilon = 0.001)
         {
@@ -872,6 +987,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация треугольника в строку формата "AX;AY;BX;BY;CX;CY".
         /// </summary>
+        /// <returns>Строковое представление треугольника в формате "AX;AY;BX;BY;CX;CY".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{A.X};{A.Y};{B.X};{B.Y};{C.X};{C.Y}");
@@ -880,6 +996,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация треугольника в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числового формата.</typeparam>
+        /// <returns>Треугольник в другом числовом формате.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Triangle2<TTarget> ToTriangle2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>

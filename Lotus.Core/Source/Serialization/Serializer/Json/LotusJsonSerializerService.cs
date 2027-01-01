@@ -76,6 +76,16 @@ namespace Lotus.Core.Serialization
         /// Настройки следует конфигурировать до начала многопоточного использования сериализатора.
         /// </remarks>
         public JsonSerializerOptions Options => _baseOptions;
+
+        /// <summary>
+        /// Возвращает настройки JSON для текущей операции.
+        /// </summary>
+        /// <param name="context">Контекст ссылок или <c>null</c>, если ссылки не используются.</param>
+        /// <returns>Настройки сериализатора, при необходимости с обработчиком ссылок.</returns>
+        public JsonSerializerOptions CreateOptions(SerializationContext? context = null)
+        {
+            return ResolveEffectiveOptions(context, forPopulate: false);
+        }
         #endregion
 
         #region Constructors

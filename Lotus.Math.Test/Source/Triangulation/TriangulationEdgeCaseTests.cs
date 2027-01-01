@@ -403,10 +403,10 @@ namespace Lotus.Maths
 
         private static bool SegmentsProperlyIntersect(in Vector2D a, in Vector2D b, in Vector2D c, in Vector2D d)
         {
-            var o1 = XIntersect2D.Orient2D(in a, in b, in c);
-            var o2 = XIntersect2D.Orient2D(in a, in b, in d);
-            var o3 = XIntersect2D.Orient2D(in c, in d, in a);
-            var o4 = XIntersect2D.Orient2D(in c, in d, in b);
+            var o1 = XIntersect2.Orient2D(in a, in b, in c);
+            var o2 = XIntersect2.Orient2D(in a, in b, in d);
+            var o3 = XIntersect2.Orient2D(in c, in d, in a);
+            var o4 = XIntersect2.Orient2D(in c, in d, in b);
             return (o1 * o2 < 0.0) && (o3 * o4 < 0.0);
         }
         #endregion

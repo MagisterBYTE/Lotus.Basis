@@ -85,7 +85,7 @@ namespace Lotus.Maths
                 }
 
                 // Normalize to CCW for a stable mesh orientation.
-                if (XIntersect2D.Orient2D(vertices[i0], vertices[i1], vertices[i2]) < 0.0)
+                if (XIntersect2.Orient2D(vertices[i0], vertices[i1], vertices[i2]) < 0.0)
                 {
                     (i1, i2) = (i2, i1);
                 }

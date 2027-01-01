@@ -252,7 +252,7 @@ namespace Lotus.Maths
                 var seed2Y = _coords[(seed2 * 2) + 1];
 
                 // Delaunator Orient == standard Orient2D > 0; seed must be clockwise for the hull walk.
-                if (XIntersect2D.Orient2D(seed0X, seed0Y, seed1X, seed1Y, seed2X, seed2Y) > 0.0)
+                if (XIntersect2.Orient2D(seed0X, seed0Y, seed1X, seed1Y, seed2X, seed2Y) > 0.0)
                 {
                     (seed1, seed2) = (seed2, seed1);
                     (seed1X, seed2X) = (seed2X, seed1X);
@@ -431,7 +431,7 @@ namespace Lotus.Maths
                     var p1 = _triangles[bLeft];
 
                     // Mesh triangles are clockwise; convert to CCW for XIntersect2D.InCircle.
-                    var illegal = XIntersect2D.InCircle(
+                    var illegal = XIntersect2.InCircle(
                         _coords[p0 * 2], _coords[(p0 * 2) + 1],
                         _coords[pl * 2], _coords[(pl * 2) + 1],
                         _coords[pr * 2], _coords[(pr * 2) + 1],
@@ -512,7 +512,7 @@ namespace Lotus.Maths
 
             private static bool IsOrientPositive(double px, double py, double qx, double qy, double rx, double ry)
             {
-                return XIntersect2D.Orient2D(px, py, qx, qy, rx, ry) > 0.0;
+                return XIntersect2.Orient2D(px, py, qx, qy, rx, ry) > 0.0;
             }
 
             private static double PseudoAngle(double dx, double dy)

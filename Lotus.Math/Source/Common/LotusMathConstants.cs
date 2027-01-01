@@ -360,6 +360,7 @@ namespace Lotus.Maths
     public static class XMathConstants<TNumber>
         where TNumber : unmanaged, INumber<TNumber>
     {
+        #region Fields
         /// <summary>
         /// Порог нуля для типа <typeparamref name="TNumber"/> (1e-6 для float, 1e-9 для double, 0 для целых типов).
         /// </summary>
@@ -391,7 +392,13 @@ namespace Lotus.Maths
         /// Где применять: для UI, слайдеров и визуальной привязки к сетке в обобщённых компонентах.
         /// </remarks>
         public static readonly double Epsilon3 = GetEpsilon3();
+        #endregion
 
+        #region Methods
+        /// <summary>
+        /// Получение порога нуля для типа <typeparamref name="TNumber"/>.
+        /// </summary>
+        /// <returns>Порог нуля для типа <typeparamref name="TNumber"/>.</returns>
         private static double GetZeroTolerance()
         {
             if (typeof(TNumber) == typeof(float)) return XMathConstants.ZeroTolerance_F;
@@ -400,6 +407,10 @@ namespace Lotus.Maths
             return 0.0;
         }
 
+        /// <summary>
+        /// Получение порога нуля для квадратов длин и площадей типа <typeparamref name="TNumber"/>.
+        /// </summary>
+        /// <returns>Порог нуля для квадратов длин и площадей типа <typeparamref name="TNumber"/>.</returns>
         private static double GetZeroToleranceSqr()
         {
             if (typeof(TNumber) == typeof(float)) return XMathConstants.ZeroToleranceSqr_F;
@@ -408,6 +419,10 @@ namespace Lotus.Maths
             return 0.0;
         }
 
+        /// <summary>
+        /// Получение рабочего геометрического эпсилона для типа <typeparamref name="TNumber"/>.
+        /// </summary>
+        /// <returns>Рабочий геометрический эпсилон для типа <typeparamref name="TNumber"/>.</returns>
         private static double GetEpsilon()
         {
             if (typeof(TNumber) == typeof(float)) return XMathConstants.Epsilon_F;
@@ -416,6 +431,10 @@ namespace Lotus.Maths
             return 0.0;
         }
 
+        /// <summary>
+        /// Получение грубого пользовательского допуска для типа <typeparamref name="TNumber"/>.
+        /// </summary>
+        /// <returns>Грубый пользовательский допуска для типа <typeparamref name="TNumber"/>.</returns>
         private static double GetEpsilon3()
         {
             if (typeof(TNumber) == typeof(float)) return XMathConstants.Epsilon3_F;
@@ -423,6 +442,7 @@ namespace Lotus.Maths
             if (typeof(TNumber) == typeof(Half)) return 1e-2;
             return 0.0;
         }
+        #endregion
     }
     /**@}*/
 }

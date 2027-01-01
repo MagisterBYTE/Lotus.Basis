@@ -25,12 +25,22 @@ namespace Lotus.Maths
         /// <summary>
         /// Луч вдоль положительной оси X из начала координат.
         /// </summary>
-        public static readonly Ray2<TNumber> XAxis = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Right);
+        public static readonly Ray2<TNumber> XAxisPositive = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Right);
 
         /// <summary>
         /// Луч вдоль положительной оси Y из начала координат.
         /// </summary>
-        public static readonly Ray2<TNumber> YAxis = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Up);
+        public static readonly Ray2<TNumber> YAxisPositive = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Up);
+
+        /// <summary>
+        /// Луч вдоль отрицательной оси X из начала координат.
+        /// </summary>
+        public static readonly Ray2<TNumber> XAxisNegative = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Left);
+
+        /// <summary>
+        /// Луч вдоль отрицательной оси Y из начала координат.
+        /// </summary>
+        public static readonly Ray2<TNumber> YAxisNegative = new(Vector2<TNumber>.Zero, Vector2<TNumber>.Down);
         #endregion
 
         #region Static fields
@@ -49,6 +59,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание луча по начальной точке и точке, через которую он проходит (с нормализацией направления).
         /// </summary>
+        /// <param name="startPoint">Начальная точка луча.</param>
+        /// <param name="throughPoint">Точка, через которую проходит луч.</param>
+        /// <returns>Луч, созданный из начальной точки и точки, через которую он проходит.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ray2<TNumber> FromPoints(in Vector2<TNumber> startPoint, in Vector2<TNumber> throughPoint)
         {
@@ -59,6 +72,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание луча из начальной точки и угла направления в радианах (от оси X против часовой стрелки).
         /// </summary>
+        /// <param name="position">Начальная точка луча.</param>
+        /// <param name="angleRadians">Угол направления в радианах (от оси X против часовой стрелки).</param>
+        /// <returns>Луч, созданный из начальной точки и угла направления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ray2<TNumber> FromAngle(in Vector2<TNumber> position, double angleRadians)
         {
@@ -70,12 +86,17 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск точки пересечения двух лучей (учитывается только направление вперёд t >= 0, u >= 0).
         /// </summary>
-        public static bool TryIntersect(in Ray2<TNumber> a, in Ray2<TNumber> b, out Vector2<double> intersection, double epsilon = 1e-9)
+        /// <param name="a">Первый луч.</param>
+        /// <param name="b">Второй луч.</param>
+        /// <param name="intersection">Точка пересечения двух лучей.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак успешности поиска точки пересечения двух лучей.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> a, in Ray2<TNumber> b, out Vector2<TNumber> intersection, double epsilon = 1e-9)
         {
             var denom = Vector2<TNumber>.DotPerp(in a.Direction, in b.Direction);
             if (Math.Abs(denom) <= epsilon)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
@@ -92,26 +113,30 @@ namespace Lotus.Maths
 
             if (t < -epsilon || u < -epsilon)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
             t = Math.Max(0.0, t);
-            intersection = new Vector2<double>(
-                double.CreateChecked(a.Position.X) + (aDirX * t),
-                double.CreateChecked(a.Position.Y) + (aDirY * t));
+            intersection = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(a.Position.X) + (aDirX * t)),
+                TNumber.CreateChecked(double.CreateChecked(a.Position.Y) + (aDirY * t)));
             return true;
         }
 
         /// <summary>
         /// Поиск точки пересечения луча с окружностью (возвращает ближайшую точку пересечения при t >= 0).
         /// </summary>
-        public static bool TryIntersect(in Ray2<TNumber> ray, in Circle2<TNumber> circle, out Vector2<double> intersection)
+        /// <param name="ray">Луч для проверки.</param>
+        /// <param name="circle">Окружность для проверки.</param>
+        /// <param name="intersection">Точка пересечения луча с окружностью.</param>
+        /// <returns>Признак успешности поиска точки пересечения луча с окружностью.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> ray, in Circle2<TNumber> circle, out Vector2<TNumber> intersection)
         {
             var dirLen = ray.Direction.Length;
             if (dirLen <= double.Epsilon)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
@@ -131,14 +156,14 @@ namespace Lotus.Maths
 
             if (c > 0.0 && b > 0.0)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
             var discr = (b * b) - c;
             if (discr < 0.0)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
@@ -148,19 +173,24 @@ namespace Lotus.Maths
                 t = -b + Math.Sqrt(discr);
                 if (t < 0.0)
                 {
-                    intersection = Vector2<double>.Zero;
+                    intersection = Vector2<TNumber>.Zero;
                     return false;
                 }
             }
 
-            intersection = new Vector2<double>(ox + (dx * t), oy + (dy * t));
+            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * t)), 
+                                                TNumber.CreateChecked(double.CreateChecked(oy) + (dy * t)));
             return true;
         }
 
         /// <summary>
         /// Поиск точки пересечения луча с прямоугольником (AABB).
         /// </summary>
-        public static bool TryIntersect(in Ray2<TNumber> ray, in Rect2<TNumber> rect, out Vector2<double> intersection)
+        /// <param name="ray">Луч для проверки.</param>
+        /// <param name="rect">Прямоугольник для проверки.</param>
+        /// <param name="intersection">Точка пересечения луча с прямоугольником.</param>
+        /// <returns>Признак успешности поиска точки пересечения луча с прямоугольником.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> ray, in Rect2<TNumber> rect, out Vector2<TNumber> intersection)
         {
             var ox = double.CreateChecked(ray.Position.X);
             var oy = double.CreateChecked(ray.Position.Y);
@@ -179,7 +209,7 @@ namespace Lotus.Maths
             {
                 if (ox < minX || ox > maxX)
                 {
-                    intersection = Vector2<double>.Zero;
+                    intersection = Vector2<TNumber>.Zero;
                     return false;
                 }
             }
@@ -196,7 +226,7 @@ namespace Lotus.Maths
             {
                 if (oy < minY || oy > maxY)
                 {
-                    intersection = Vector2<double>.Zero;
+                    intersection = Vector2<TNumber>.Zero;
                     return false;
                 }
             }
@@ -211,17 +241,22 @@ namespace Lotus.Maths
 
             if (tMax < tMin || tMax < 0.0)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
-            intersection = new Vector2<double>(ox + (dx * tMin), oy + (dy * tMin));
+            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * tMin)), 
+                                                TNumber.CreateChecked(double.CreateChecked(oy) + (dy * tMin)));
             return true;
         }
 
         /// <summary>
         /// Линейная интерполяция двух лучей.
         /// </summary>
+        /// <param name="from">Начальный луч.</param>
+        /// <param name="to">Конечный луч.</param>
+        /// <param name="time">Время интерполяции (0.0 - 1.0).</param>
+        /// <returns>Интерполированный луч.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ray2<TNumber> Lerp(in Ray2<TNumber> from, in Ray2<TNumber> to, double time)
         {
@@ -233,6 +268,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух лучей.
         /// </summary>
+        /// <param name="a">Первый луч для проверки.</param>
+        /// <param name="b">Второй луч для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Ray2<TNumber> a, in Ray2<TNumber> b, double epsilon = 0.001)
         {
@@ -243,11 +282,14 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация луча из строки формата "PosX;PosY;DirX;DirY".
         /// </summary>
+        /// <param name="data">Строка для десериализации.</param>
+        /// <returns>Луч, десериализованный из строки.</param>
+        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
         public static Ray2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
             {
-                return XAxis;
+                return XAxisPositive;
             }
 
             Span<Range> ranges = stackalloc Range[5];
@@ -309,19 +351,19 @@ namespace Lotus.Maths
         /// <summary>
         /// Угол направления луча в радианах относительно оси X в диапазоне [-π, π].
         /// </summary>
-        public double AngleRadians
+        public TNumber AngleRadians
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.Atan2(double.CreateChecked(Direction.Y), double.CreateChecked(Direction.X));
+            get => TNumber.CreateChecked(Math.Atan2(double.CreateChecked(Direction.Y), double.CreateChecked(Direction.X)));
         }
 
         /// <summary>
         /// Угол направления луча в градусах относительно оси X в диапазоне [-180, 180].
         /// </summary>
-        public double AngleDegrees
+        public TNumber AngleDegrees
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => AngleRadians * (180.0 / Math.PI);
+            get => AngleRadians * TNumber.CreateChecked(double.CreateChecked(180.0 / Math.PI));
         }
         #endregion
 
@@ -329,6 +371,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч указанными позицией и направлением.
         /// </summary>
+        /// <param name="position">Начальная точка луча.</param>
+        /// <param name="direction">Вектор направления луча.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(Vector2<TNumber> position, Vector2<TNumber> direction)
         {
@@ -339,6 +383,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч координатами начала и направления.
         /// </summary>
+        /// <param name="posX">Координата X начальной точки луча.</param>
+        /// <param name="posY">Координата Y начальной точки луча.</param>
+        /// <param name="dirX">Координата X вектора направления луча.</param>
+        /// <param name="dirY">Координата Y вектора направления луча.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(TNumber posX, TNumber posY, TNumber dirX, TNumber dirY)
         {
@@ -349,6 +397,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч копированием другого луча.
         /// </summary>
+        /// <param name="source">Другой луч для копирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(Ray2<TNumber> source)
         {
@@ -359,6 +408,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч из векторов <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="position">Вектор начальной точки луча.</param>
+        /// <param name="direction">Вектор направления луча.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(System.Numerics.Vector2 position, System.Numerics.Vector2 direction)
         {
@@ -370,6 +421,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч из векторов <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="position">Вектор начальной точки луча.</param>
+        /// <param name="direction">Вектор направления луча.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(UnityEngine.Vector2 position, UnityEngine.Vector2 direction)
         {
@@ -380,6 +433,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует луч из <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="source">Другой луч для копирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2(UnityEngine.Ray2D source)
         {
@@ -393,6 +447,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Ray2<TNumber> ray && Equals(ray);
@@ -401,6 +457,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства лучей по значению.
         /// </summary>
+        /// <param name="other">Другой луч для сравнения.</param>
+        /// <returns>Признак равенства текущего луча другому лучу.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Ray2<TNumber> other)
         {
@@ -410,6 +468,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение лучей (сначала по позиции, затем по направлению).
         /// </summary>
+        /// <param name="other">Другой луч для сравнения.</param>
+        /// <returns>Результат сравнения: <c>0</c> — лучи равны, <c>1</c> — текущий луч больше, <c>-1</c> — текущий луч меньше.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Ray2<TNumber> other)
         {
@@ -420,6 +480,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода луча.
         /// </summary>
+        /// <returns>Хеш-код луча.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -429,6 +490,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление луча.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Position.X, Position.Y, Direction.X, Direction.Y);
@@ -437,6 +499,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление луча с указанным форматом.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -446,6 +511,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование луча в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для хранения результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -458,6 +528,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Текстовое представление только значений параметров луча.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Position.X, Position.Y, Direction.X, Direction.Y);
@@ -466,6 +537,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений параметров луча с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -477,6 +550,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение лучей на равенство.
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак равенства двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -486,6 +562,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение лучей на неравенство.
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак неравенства двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -495,6 +574,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак "меньше" двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -504,6 +586,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак "больше" двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -513,6 +598,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак "меньше или равно" двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -522,6 +610,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левый луч для сравнения.</param>
+        /// <param name="right">Правый луч для сравнения.</param>
+        /// <returns>Признак "больше или равно" двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Ray2<TNumber> left, Ray2<TNumber> right)
         {
@@ -531,6 +622,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Обратный луч (с противоположным направлением из той же точки).
         /// </summary>
+        /// <param name="ray">Луч для инвертирования.</param>
+        /// <returns>Инвертированный луч.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ray2<TNumber> operator -(Ray2<TNumber> ray)
         {
@@ -542,6 +635,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование луча в бесконечную прямую <see cref="Line2{TNumber}"/>.
         /// </summary>
+        /// <param name="ray">Луч для преобразования.</param>
+        /// <returns>Бесконечная прямая, соответствующая лучу.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator Line2<TNumber>(Ray2<TNumber> ray)
         {
@@ -551,6 +646,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование прямой <see cref="Line2{TNumber}"/> в луч.
         /// </summary>
+        /// <param name="line">Прямая для преобразования.</param>
+        /// <returns>Луч, соответствующий прямой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Ray2<TNumber>(Line2<TNumber> line)
         {
@@ -561,6 +658,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="ray">Луч для преобразования.</param>
+        /// <returns>Ray2D, соответствующий лучу.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator UnityEngine.Ray2D(Ray2<TNumber> ray)
         {
@@ -570,6 +669,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="ray">Ray2D для преобразования.</param>
+        /// <returns>Луч, соответствующий Ray2D.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Ray2<TNumber>(UnityEngine.Ray2D ray)
         {
@@ -582,47 +683,70 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию луча с изменённой позицией.
         /// </summary>
+        /// <param name="position">Новая позиция луча.</param>
+        /// <returns>Копию луча с изменённой позицией.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> WithPosition(in Vector2<TNumber> position) => new(position, Direction);
 
         /// <summary>
         /// Возвращает копию луча с изменённым направлением.
         /// </summary>
+        /// <param name="direction">Новое направление луча.</param>
+        /// <returns>Копию луча с изменённым направлением.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> WithDirection(in Vector2<TNumber> direction) => new(Position, direction);
 
         /// <summary>
         /// Возвращает луч с нормализованным вектором направления.
         /// </summary>
+        /// <returns>Луч с нормализованным вектором направления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> Normalized() => new(Position, Direction.Normalized);
 
         /// <summary>
         /// Возвращает луч с противоположным направлением.
         /// </summary>
+        /// <returns>Луч с противоположным направлением.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> Reversed() => new(Position, -Direction);
 
         /// <summary>
         /// Возвращает луч, смещённый на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Луч, смещённый на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> Offset(in Vector2<TNumber> offset) => new(Position + offset, Direction);
 
         /// <summary>
         /// Получение точки на луче по параметру расстояния от <see cref="Position"/> (для t >= 0).
         /// </summary>
+        /// <param name="distance">Расстояние от <see cref="Position"/>.</param>
+        /// <returns>Точка на луче по параметру расстояния от <see cref="Position"/> (для t >= 0).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> GetPoint(TNumber distance)
         {
+            return GetPoint(double.CreateChecked(distance));
+        }
+
+        /// <summary>
+        /// Получение точки на луче по параметру расстояния от <see cref="Position"/> (для t >= 0).
+        /// </summary>
+        /// <param name="distance">Расстояние от <see cref="Position"/>.</param>
+        /// <returns>Точка на луче по параметру расстояния от <see cref="Position"/> (для t >= 0).</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> GetPoint(double distance)
+        {
             return new Vector2<TNumber>(
-                TNumber.CreateChecked(Position.X) + (TNumber.CreateChecked(Direction.X) * distance),
-                TNumber.CreateChecked(Position.Y) + (TNumber.CreateChecked(Direction.Y) * distance));
+                TNumber.CreateChecked(double.CreateChecked(Position.X) + (double.CreateChecked(Direction.X) * distance)),
+                TNumber.CreateChecked(double.CreateChecked(Position.Y) + (double.CreateChecked(Direction.Y) * distance)));
         }
 
         /// <summary>
         /// Вычисление неотрицательного параметра проекции точки на луч (t >= 0).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Неотрицательный параметр проекции точки на луч (t >= 0).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
@@ -644,6 +768,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на луче (учитывая ограничение t >= 0) к заданной точке.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Ближайшая точка на луче (учитывая ограничение t >= 0) к заданной точке.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
@@ -654,6 +780,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление кратчайшего расстояния от точки до луча.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Кратчайшее расстояние от точки до луча.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber DistanceToPoint(in Vector2<TNumber> point)
         {
@@ -665,24 +793,31 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка принадлежности точки лучу (с учётом направления t >= 0) с заданной погрешностью.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак принадлежности точки лучу (с учётом направления t >= 0) с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point, TNumber epsilon = XMathConstants<TNumber>.Epsilon)
+        public bool Contains(in Vector2<TNumber> point, double epsilon = 0.001)
         {
-            return DistanceToPoint(in point) <= epsilon;
+            return DistanceToPoint(in point) <= TNumber.CreateChecked(epsilon);
         }
 
         /// <summary>
         /// Проверка пересечения с другим лучом (возвращает <see cref="TIntersectType2D"/>).
         /// </summary>
+        /// <param name="ray">Другой луч для проверки.</param>
+        /// <returns>Тип пересечения с другим лучом (возвращает <see cref="TIntersectType2D"/>).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TIntersectType2D IntersectRay(in Ray2<TNumber> ray)
         {
-            return XIntersect2D.RayToRay(in Position, in Direction, in ray.Position, in ray.Direction, out _);
+            return XIntersect2.RayToRay(in Position, in Direction, in ray.Position, in ray.Direction, out _);
         }
 
         /// <summary>
         /// Трансформация луча матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Трансформированный луч.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> Transform(in Matrix3x2<TNumber> matrix)
         {
@@ -696,6 +831,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование луча в бесконечную прямую <see cref="Line2{TNumber}"/>.
         /// </summary>
+        /// <returns>Бесконечная прямая, соответствующая лучу.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> ToLine2()
         {
@@ -705,6 +841,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух лучей.
         /// </summary>
+        /// <param name="other">Другой луч для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух лучей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Ray2<TNumber> other, double epsilon = 0.001)
         {
@@ -714,6 +853,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация луча в строку формата "PosX;PosY;DirX;DirY".
         /// </summary>
+        /// <returns>Строка, содержащая сериализованные значения луча.</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Position.X};{Position.Y};{Direction.X};{Direction.Y}");
@@ -722,6 +862,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация луча в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Числовой тип для конвертации.</typeparam>
+        /// <returns>Луч, конвертированный в другой числовой тип <typeparamref name="TTarget"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TTarget> ToRay2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -733,6 +875,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в луч <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <returns>Луч, преобразованный в <see cref="UnityEngine.Ray2D"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Ray2D ToUnityRay2D()
         {

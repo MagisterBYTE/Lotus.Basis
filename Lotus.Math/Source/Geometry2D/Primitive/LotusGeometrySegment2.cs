@@ -44,6 +44,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание отрезка из начальной точки, направления и длины.
         /// </summary>
+        /// <param name="origin">Начальная точка отрезка.</param>
+        /// <param name="direction">Вектор направления отрезка.</param>
+        /// <param name="length">Длина отрезка.</param>
+        /// <returns>Сформированный отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Segment2<TNumber> FromRay(in Vector2<TNumber> origin, in Vector2<TNumber> direction, double length)
         {
@@ -57,6 +61,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание отрезка из начальной точки, угла в радианах и длины.
         /// </summary>
+        /// <param name="origin">Начальная точка отрезка.</param>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="length">Длина отрезка.</param>
+        /// <returns>Сформированный отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Segment2<TNumber> FromAngle(in Vector2<TNumber> origin, double angleRadians, double length)
         {
@@ -70,7 +78,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск точки пересечения двух отрезков.
         /// </summary>
-        public static bool TryIntersect(in Segment2<TNumber> a, in Segment2<TNumber> b, out Vector2<double> intersection, double epsilon = 1e-9)
+        /// <param name="a">Первый отрезок для проверки пересечения.</param>
+        /// <param name="b">Второй отрезок для проверки пересечения.</param>
+        /// <param name="intersection">Точка пересечения, если она существует.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак пересечения двух отрезков с заданной погрешностью.</returns>
+        public static bool TryIntersect(in Segment2<TNumber> a, in Segment2<TNumber> b, out Vector2<TNumber> intersection, double epsilon = 1e-9)
         {
             var rX = double.CreateChecked(a.End.X) - double.CreateChecked(a.Start.X);
             var rY = double.CreateChecked(a.End.Y) - double.CreateChecked(a.Start.Y);
@@ -80,7 +93,7 @@ namespace Lotus.Maths
             var denom = (rX * sY) - (rY * sX);
             if (Math.Abs(denom) <= epsilon)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
@@ -92,20 +105,24 @@ namespace Lotus.Maths
 
             if (t < -epsilon || t > 1.0 + epsilon || u < -epsilon || u > 1.0 + epsilon)
             {
-                intersection = Vector2<double>.Zero;
+                intersection = Vector2<TNumber>.Zero;
                 return false;
             }
 
             t = Math.Clamp(t, 0.0, 1.0);
-            intersection = new Vector2<double>(
-                double.CreateChecked(a.Start.X) + (rX * t),
-                double.CreateChecked(a.Start.Y) + (rY * t));
+            intersection = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(a.Start.X) + (rX * t)),
+                TNumber.CreateChecked(double.CreateChecked(a.Start.Y) + (rY * t)));
             return true;
         }
 
         /// <summary>
         /// Линейная интерполяция двух отрезков.
         /// </summary>
+        /// <param name="from">Исходный отрезок.</param>
+        /// <param name="to">Целевой отрезок.</param>
+        /// <param name="time">Время интерполяции (0..1).</param>
+        /// <returns>Интерполированный отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Segment2<TNumber> Lerp(in Segment2<TNumber> from, in Segment2<TNumber> to, double time)
         {
@@ -117,6 +134,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух отрезков.
         /// </summary>
+        /// <param name="a">Первый отрезок для проверки.</param>
+        /// <param name="b">Второй отрезок для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак аппроксимации двух отрезков с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Segment2<TNumber> a, in Segment2<TNumber> b, double epsilon = 0.001)
         {
@@ -127,6 +148,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация отрезка из строки формата "StartX;StartY;EndX;EndY".
         /// </summary>
+        /// <param name="data">Строка для десериализации.</param>
+        /// <returns>Десериализованный отрезок.</returns>
         public static Segment2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -260,7 +283,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Ограничивающий прямоугольник (AABB) отрезка.
         /// </summary>
-        public Rect2<TNumber> Bounds
+        public Bounds2<TNumber> Bounds
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
@@ -269,7 +292,7 @@ namespace Lotus.Maths
                 var minY = TNumber.Min(Start.Y, End.Y);
                 var maxX = TNumber.Max(Start.X, End.X);
                 var maxY = TNumber.Max(Start.Y, End.Y);
-                return new Rect2<TNumber>(minX, minY, maxX - minX, maxY - minY);
+                return new Bounds2<TNumber>(minX, minY, maxX, maxY);
             }
         }
         #endregion
@@ -278,6 +301,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок указанными начальной и конечной точками.
         /// </summary>
+        /// <param name="start">Начальная точка отрезка.</param>
+        /// <param name="end">Конечная точка отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(Vector2<TNumber> start, Vector2<TNumber> end)
         {
@@ -288,6 +313,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок координатами начала и конца.
         /// </summary>
+        /// <param name="startX">Координата X начальной точки отрезка.</param>
+        /// <param name="startY">Координата Y начальной точки отрезка.</param>
+        /// <param name="endX">Координата X конечной точки отрезка.</param>
+        /// <param name="endY">Координата Y конечной точки отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(TNumber startX, TNumber startY, TNumber endX, TNumber endY)
         {
@@ -298,6 +327,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок копированием другого отрезка.
         /// </summary>
+        /// <param name="source">Исходный отрезок для копирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(Segment2<TNumber> source)
         {
@@ -308,6 +338,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок из луча и длины.
         /// </summary>
+        /// <param name="ray">Луч для инициализации отрезка.</param>
+        /// <param name="length">Длина отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(Ray2<TNumber> ray, double length)
         {
@@ -319,6 +351,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок из векторов <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="start">Начальная точка отрезка.</param>
+        /// <param name="end">Конечная точка отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(System.Numerics.Vector2 start, System.Numerics.Vector2 end)
         {
@@ -330,6 +364,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок из векторов <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="start">Начальная точка отрезка.</param>
+        /// <param name="end">Конечная точка отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(UnityEngine.Vector2 start, UnityEngine.Vector2 end)
         {
@@ -340,6 +376,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует отрезок из луча <see cref="UnityEngine.Ray2D"/> и длины.
         /// </summary>
+        /// <param name="ray">Луч для инициализации отрезка.</param>
+        /// <param name="length">Длина отрезка.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2(UnityEngine.Ray2D ray, double length)
         {
@@ -355,6 +393,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта и другого объекта того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Segment2<TNumber> segment && Equals(segment);
@@ -363,6 +403,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства отрезков по значению.
         /// </summary>
+        /// <param name="other">Другой отрезок для сравнения.</param>
+        /// <returns>Признак равенства текущего отрезка и другого отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Segment2<TNumber> other)
         {
@@ -372,6 +414,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение отрезков (сначала по началу, затем по концу).
         /// </summary>
+        /// <param name="other">Другой отрезок для сравнения.</param>
+        /// <returns>Результат сравнения отрезков.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Segment2<TNumber> other)
         {
@@ -382,6 +426,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода отрезка.
         /// </summary>
+        /// <returns>Хеш-код отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -391,6 +436,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Строковое представление отрезка.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Start.X, Start.Y, End.X, End.Y);
@@ -399,6 +445,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Строковое представление отрезка с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -408,6 +457,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование отрезка в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -420,6 +474,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Строковое представление отрезка только значений параметров.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Start.X, Start.Y, End.X, End.Y);
@@ -428,6 +483,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Строковое представление отрезка только значений параметров с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -439,6 +496,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение отрезков на равенство.
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак равенства левого и правого отрезков.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -448,6 +508,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение отрезков на неравенство.
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак неравенства левого и правого отрезков.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -457,6 +520,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак меньшести левого отрезка правого отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -466,6 +532,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак большести левого отрезка правого отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -475,6 +544,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак меньшести или равенства левого отрезка правому отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -484,6 +556,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левый отрезок для сравнения.</param>
+        /// <param name="right">Правый отрезок для сравнения.</param>
+        /// <returns>Признак большести или равенства левого отрезка правому отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Segment2<TNumber> left, Segment2<TNumber> right)
         {
@@ -493,6 +568,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Разворот отрезка (меняет местами начало и конец).
         /// </summary>
+        /// <param name="segment">Отрезок для разворота.</param>
+        /// <returns>Развёрнутый отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Segment2<TNumber> operator -(Segment2<TNumber> segment)
         {
@@ -504,6 +581,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование отрезка в луч <see cref="Ray2{TNumber}"/>.
         /// </summary>
+        /// <param name="segment">Отрезок для преобразования в луч.</param>
+        /// <returns>Луч, соответствующий отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Ray2<TNumber>(Segment2<TNumber> segment)
         {
@@ -513,6 +592,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование отрезка в бесконечную прямую <see cref="Line2{TNumber}"/>.
         /// </summary>
+        /// <param name="segment">Отрезок для преобразования в бесконечную прямую.</param>
+        /// <returns>Бесконечная прямая, соответствующая отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Line2<TNumber>(Segment2<TNumber> segment)
         {
@@ -523,6 +604,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <param name="segment">Отрезок для преобразования в луч.</param>
+        /// <returns>Луч, соответствующий отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator UnityEngine.Ray2D(Segment2<TNumber> segment)
         {
@@ -535,30 +618,39 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию отрезка с изменённой начальной точкой.
         /// </summary>
+        /// <param name="start">Новая начальная точка отрезка.</param>
+        /// <returns>Копию отрезка с изменённой начальной точкой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> WithStart(in Vector2<TNumber> start) => new(start, End);
 
         /// <summary>
         /// Возвращает копию отрезка с изменённой конечной точкой.
         /// </summary>
+        /// <param name="end">Новая конечная точка отрезка.</param>
+        /// <returns>Копию отрезка с изменённой конечной точкой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> WithEnd(in Vector2<TNumber> end) => new(Start, end);
 
         /// <summary>
         /// Возвращает развёрнутый отрезок (от <see cref="End"/> к <see cref="Start"/>).
         /// </summary>
+        /// <returns>Развёрнутый отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> Reversed() => new(End, Start);
 
         /// <summary>
         /// Возвращает отрезок, смещённый на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Отрезок, смещённый на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> Offset(in Vector2<TNumber> offset) => new(Start + offset, End + offset);
 
         /// <summary>
         /// Возвращает отрезок, смещённый вдоль его нормали на указанное расстояние.
         /// </summary>
+        /// <param name="distance">Расстояние смещения вдоль нормали.</param>
+        /// <returns>Отрезок, смещённый вдоль его нормали на указанное расстояние.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> OffsetAlongNormal(double distance)
         {
@@ -572,6 +664,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение точки на отрезке по нормализованному параметру <paramref name="t"/> (0 — начало, 1 — конец).
         /// </summary>
+        /// <param name="t">Нормализованный параметр (0 — начало, 1 — конец).</param>
+        /// <returns>Точка на отрезке по нормализованному параметру.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> GetPoint(TNumber t)
         {
@@ -584,8 +678,21 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Получение точки на отрезке по нормализованному параметру <paramref name="t"/> (0 — начало, 1 — конец).
+        /// </summary>
+        /// <param name="t">Нормализованный параметр (0 — начало, 1 — конец).</param>
+        /// <returns>Точка на отрезке по нормализованному параметру.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> GetPoint(double t)
+        {
+            return GetPoint(TNumber.CreateChecked(t));
+        }
+
+        /// <summary>
         /// Получение точки на отрезке на заданном расстоянии от <see cref="Start"/> вдоль направления к <see cref="End"/>.
         /// </summary>
+        /// <param name="distance">Расстояние от начала отрезка вдоль направления к концу отрезка.</param>
+        /// <returns>Точка на отрезке на заданном расстоянии от <see cref="Start"/> вдоль направления к <see cref="End"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> GetPointAtDistance(TNumber distance)
         {
@@ -601,6 +708,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление нормализованного параметра проекции точки на отрезок, ограниченного диапазоном [0, 1].
         /// </summary>
+        /// <param name="point">Точка для вычисления параметра проекции на отрезок.</param>
+        /// <returns>Нормализованный параметр проекции точки на отрезок, ограниченного диапазоном [0, 1].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
@@ -622,6 +731,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на отрезке к заданной точке.
         /// </summary>
+        /// <param name="point">Точка для вычисления ближайшей точки на отрезке.</param>
+        /// <returns>Ближайшая точка на отрезке к заданной точке.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
@@ -632,6 +743,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление квадрата кратчайшего расстояния от точки до отрезка.
         /// </summary>
+        /// <param name="point">Точка для вычисления квадрата кратчайшего расстояния до отрезка.</param>
+        /// <returns>Квадрат кратчайшего расстояния от точки до отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber SqrDistanceToPoint(in Vector2<TNumber> point)
         {
@@ -643,24 +756,31 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление кратчайшего расстояния от точки до отрезка.
         /// </summary>
+        /// <param name="point">Точка для вычисления кратчайшего расстояния до отрезка.</param>
+        /// <returns>Кратчайшее расстояние от точки до отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber DistanceToPoint(in Vector2<TNumber> point)
         {
-            return Math.Sqrt(SqrDistanceToPoint(in point));
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
         }
 
         /// <summary>
         /// Проверка попадания точки на отрезок с заданной погрешностью.
         /// </summary>
+        /// <param name="point">Точка для проверки попадания на отрезок.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак попадания точки на отрезок с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point, double epsilon = 0.001)
         {
-            return SqrDistanceToPoint(in point) <= TNumber.CreateChecked((epsilon * epsilon));
+            return SqrDistanceToPoint(in point) <= TNumber.CreateChecked(epsilon * epsilon);
         }
 
         /// <summary>
         /// Проверка пересечения с другим отрезком.
         /// </summary>
+        /// <param name="other">Другой отрезок для проверки пересечения.</param>
+        /// <returns>Признак пересечения с другим отрезком.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Segment2<TNumber> other)
         {
@@ -670,6 +790,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения отрезка с окружностью (кругом).
         /// </summary>
+        /// <param name="circle">Окружность для проверки пересечения.</param>
+        /// <returns>Признак пересечения с окружностью (кругом).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Circle2<TNumber> circle)
         {
@@ -680,6 +802,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения отрезка с прямоугольником (включая полное нахождение внутри).
         /// </summary>
+        /// <param name="rect">Прямоугольник для проверки пересечения.</param>
+        /// <returns>Признак пересечения с прямоугольником (включая полное нахождение внутри).</returns>
         public bool IntersectsWith(in Rect2<TNumber> rect)
         {
             if (rect.Contains(in Start) || rect.Contains(in End))
@@ -699,6 +823,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление отрезка на два подотрезка по нормализованному параметру <paramref name="t"/> в диапазоне [0, 1].
         /// </summary>
+        /// <param name="t">Нормализованный параметр (0 — начало, 1 — конец).</param>
+        /// <returns>Пара подотрезков, полученных в результате деления отрезка.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public (Segment2<TNumber> First, Segment2<TNumber> Second) Split(double t = 0.5)
         {
@@ -711,6 +837,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация отрезка матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Трансформированный отрезок.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TNumber> Transform(in Matrix3x2<TNumber> matrix)
         {
@@ -720,6 +848,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование отрезка в луч <see cref="Ray2{TNumber}"/>.
         /// </summary>
+        /// <returns>Луч, соответствующий отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ray2<TNumber> ToRay2()
         {
@@ -729,6 +858,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование отрезка в бесконечную прямую <see cref="Line2{TNumber}"/>.
         /// </summary>
+        /// <returns>Бесконечная прямая, соответствующая отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Line2<TNumber> ToLine2()
         {
@@ -738,6 +868,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух отрезков.
         /// </summary>
+        /// <param name="other">Другой отрезок для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак аппроксимации двух отрезков с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Segment2<TNumber> other, double epsilon = 0.001)
         {
@@ -747,6 +880,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация отрезка в строку формата "StartX;StartY;EndX;EndY".
         /// </summary>
+        /// <returns>Строковое представление отрезка в формате "StartX;StartY;EndX;EndY".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Start.X};{Start.Y};{End.X};{End.Y}");
@@ -755,6 +889,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация отрезка в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числа для конвертации.</typeparam>
+        /// <returns>Отрезок в другом числовом типе.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Segment2<TTarget> ToSegment2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -766,6 +902,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в луч <see cref="UnityEngine.Ray2D"/>.
         /// </summary>
+        /// <returns>Луч, соответствующий отрезку.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Ray2D ToUnityRay2D()
         {

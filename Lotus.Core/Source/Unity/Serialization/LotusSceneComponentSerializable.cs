@@ -6,7 +6,6 @@ namespace Lotus.Core.Serialization
     /** \addtogroup CoreSerialization
      * @{
      */
-
     /// <summary>
     /// Компонент сцены, который умеет сохранять и восстанавливать своё состояние
     /// в рамках снимка <see cref="LotusSerializableEntity"/>.
@@ -33,7 +32,6 @@ namespace Lotus.Core.Serialization
         /// <param name="context">Контекст текущей операции десериализации.</param>
         void RestoreState(JsonElement stateElement, JsonSerializerOptions options, SerializationContext context);
     }
-
     /**@}*/
 }
 #endif

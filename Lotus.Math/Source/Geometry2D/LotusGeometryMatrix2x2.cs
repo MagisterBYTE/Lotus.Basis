@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
-	*@{*/
+    *@{*/
     /// <summary>
     /// Двухмерная матрица размерностью 2х2.
     /// </summary>

@@ -15,7 +15,7 @@ namespace Lotus.Maths
             var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointLine(in point, in line);
+            var result = XIntersect2.PointLine(in point, in line);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -29,7 +29,7 @@ namespace Lotus.Maths
             var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointLine(in point, in line);
+            var result = XIntersect2.PointLine(in point, in line);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -43,7 +43,7 @@ namespace Lotus.Maths
             var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointLine(in point, in line, out var side);
+            var result = XIntersect2.PointLine(in point, in line, out var side);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -60,7 +60,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointRay(in point, in ray);
+            var result = XIntersect2.PointRay(in point, in ray);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -74,7 +74,7 @@ namespace Lotus.Maths
             var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointRay(in point, in ray);
+            var result = XIntersect2.PointRay(in point, in ray);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -90,7 +90,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointSegment(in point, in segment);
+            var result = XIntersect2.PointSegment(in point, in segment);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -104,7 +104,7 @@ namespace Lotus.Maths
             var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.PointSegment(in point, in segment);
+            var result = XIntersect2.PointSegment(in point, in segment);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -119,7 +119,7 @@ namespace Lotus.Maths
             var point = new Vector2Df(5.0f, 0.0f);
 
             // Act
-            var result = XIntersect2D.PointOnSegment(in start, in end, in point);
+            var result = XIntersect2.PointOnSegment(in start, in end, in point);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -135,7 +135,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.PointCircle(in point, in circle);
+            var result = XIntersect2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -149,7 +149,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.PointCircle(in point, in circle);
+            var result = XIntersect2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -163,7 +163,7 @@ namespace Lotus.Maths
             var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.PointCircle(in point, in circle);
+            var result = XIntersect2.PointCircle(in point, in circle);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -179,7 +179,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XIntersect2D.LineLine(in lineA, in lineB);
+            var result = XIntersect2.LineLine(in lineA, in lineB);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -193,7 +193,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.LineLine(in lineA, in lineB);
+            var result = XIntersect2.LineLine(in lineA, in lineB);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -207,7 +207,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
 
             // Act
-            var result = XIntersect2D.LineLine(in lineA, in lineB, out var hit);
+            var result = XIntersect2.LineLine(in lineA, in lineB, out var hit);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -224,7 +224,7 @@ namespace Lotus.Maths
             var lineB = new Line2Df(new Vector2Df(5.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
 
             // Act
-            var result = XIntersect2D.LineLine(in lineA, in lineB, out var hit);
+            var result = XIntersect2.LineLine(in lineA, in lineB, out var hit);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -243,7 +243,7 @@ namespace Lotus.Maths
             var rayDir2 = new Vector2Df(0.0f, 1.0f);
 
             // Act
-            var result = XIntersect2D.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
 
             // Assert
             ClassicAssert.AreEqual(TIntersectType2D.Point, result);
@@ -261,7 +261,7 @@ namespace Lotus.Maths
             var rayDir2 = new Vector2Df(0.0f, 1.0f);
 
             // Act
-            var result = XIntersect2D.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
 
             // Assert
             ClassicAssert.AreEqual(TIntersectType2D.None, result);
@@ -277,7 +277,7 @@ namespace Lotus.Maths
             var rayDir2 = new Vector2Df(1.0f, 0.0f);
 
             // Act
-            var result = XIntersect2D.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
 
             // Assert
             ClassicAssert.AreEqual(TIntersectType2D.Parallel, result);
@@ -295,7 +295,7 @@ namespace Lotus.Maths
             var end2 = new Vector2Df(5.0f, 5.0f);
 
             // Act
-            var result = XIntersect2D.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -311,7 +311,7 @@ namespace Lotus.Maths
             var end2 = new Vector2Df(15.0f, 5.0f);
 
             // Act
-            var result = XIntersect2D.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -327,7 +327,7 @@ namespace Lotus.Maths
             var end2 = new Vector2Df(15.0f, 0.0f);
 
             // Act
-            var result = XIntersect2D.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -343,7 +343,7 @@ namespace Lotus.Maths
             var end2 = new Vector2Df(10.0f, 5.0f);
 
             // Act
-            var result = XIntersect2D.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -359,7 +359,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(8.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.CircleCircle(in circleA, in circleB);
+            var result = XIntersect2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -373,7 +373,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(20.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.CircleCircle(in circleA, in circleB);
+            var result = XIntersect2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -387,7 +387,7 @@ namespace Lotus.Maths
             var circleB = new Circle2Df(new Vector2Df(10.0f, 0.0f), 5.0f);
 
             // Act
-            var result = XIntersect2D.CircleCircle(in circleA, in circleB);
+            var result = XIntersect2.CircleCircle(in circleA, in circleB);
 
             // Assert
             ClassicAssert.IsTrue(result);

@@ -26,7 +26,7 @@ Each test topic has its own folder with the subfolders it needs: `Editor`, `Scen
 | `Camera/Scenes/01_Camera` | Free / Editor / SmoothFollow / FixedFollow / Trackball / MouseEllipseOrbit |
 | `Tween/Scenes/02_Tween` | Tween MBs + `LotusTweenDispatcher` + Curve/Sprite storages |
 | `Localization/Scenes/03_Localization` | `LotusLocalizationDispatcher` + sample EN/RU TextAssets |
-| `Serialization/Scenes/04_Serialization` | `LotusSerializationComponent` hierarchy (save pipeline incomplete upstream) |
+| `Serialization/Scenes/04_Serialization` | `LotusSerializableEntity` hierarchy, system component flags and scene snapshot save/load |
 | `InputConsole/Scenes/05_InputConsole` | `XInputDispatcher` pointers + `XConsoleDispatcher` command |
 | `GameObjectComponents/Scenes/06_GameObjectComponents` | `XGameObjectDispatcher` / `XComponentDispatcher` + extensions |
 | `ResourcesHelpers/Scenes/07_ResourcesHelpers` | `XResourcesDispatcher` + color/texture helpers |
@@ -62,7 +62,7 @@ Each test topic has its own folder with the subfolders it needs: `Editor`, `Scen
 - Lotus → Core → Create SystemDispatcher / System Settings Service
 - Lotus → Core → Localization → Create Localization Dispatcher
 - Lotus → Core → Tween → Create Tween Dispatcher
-- Lotus → Core → Serialization → Service
+- Lotus → Core → Serialization → Scene Snapshot Window
 - Lotus → Core → BaseUtility → System Parameters / Viewer Editor Styles / Generate Code
 
 ## Legacy notes
@@ -70,4 +70,5 @@ Each test topic has its own folder with the subfolders it needs: `Editor`, `Scen
 - Cameras and harnesses use `XInputDispatcher` (Unity Input System). No `UnityEngine.Input` / `XUnityInput`.
 - Runtime IMGUI (`OnGUI` console text field) may not receive keyboard events when handling is Input System only — FPS overlay still draws.
 - WWW resource load modes and Yandex translator are obsolete — not covered.
-- Full Unity serialization dispatcher registration is commented out in Lotus.Core.
+- Scene snapshots are saved and restored through `SceneSerializationRegistry` and `Lotus/Core/Serialization`.
+- System Unity components are included only when the matching `SerializationVolume` flags are set on `LotusSerializableEntity`.

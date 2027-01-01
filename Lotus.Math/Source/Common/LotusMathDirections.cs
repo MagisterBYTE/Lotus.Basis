@@ -3,7 +3,7 @@ using System;
 namespace Lotus.Maths
 {
     /** \addtogroup MathCommon
-	*@{*/
+    *@{*/
     /// <summary>
     /// Направление в двухмерном пространстве.
     /// </summary>

@@ -52,6 +52,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание границ по центру и полному размеру (<see cref="Size2{TNumber}"/>).
         /// </summary>
+        /// <param name="center">Центр границ.</param>
+        /// <param name="size">Полный размер границ.</param>
+        /// <returns>Границы по центру и полному размеру.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> FromCenterAndSize(in Vector2<TNumber> center, in Size2<TNumber> size)
         {
@@ -66,6 +69,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание границ по центру и половинам размеров (Extents).
         /// </summary>
+        /// <param name="center">Центр границ.</param>
+        /// <param name="extents">Половины размеров границ.</param>
+        /// <returns>Границы по центру и половинам размеров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> FromCenterAndExtents(in Vector2<TNumber> center, in Vector2<TNumber> extents)
         {
@@ -75,6 +81,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание границ из двух произвольных точек с автоматическим упорядочиванием Min и Max.
         /// </summary>
+        /// <param name="a">Первая точка.</param>
+        /// <param name="b">Вторая точка.</param>
+        /// <returns>Границы из двух произвольных точек с автоматическим упорядочиванием Min и Max.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> FromMinMax(in Vector2<TNumber> a, in Vector2<TNumber> b)
         {
@@ -84,6 +93,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Построение минимального ограничивающего прямоугольника для набора точек.
         /// </summary>
+        /// <param name="points">Набор точек.</param>
+        /// <returns>Минимальный ограничивающий прямоугольник для набора точек.</returns>
         public static Bounds2<TNumber> FromPoints(ReadOnlySpan<Vector2<TNumber>> points)
         {
             if (points.IsEmpty)
@@ -106,6 +117,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Построение минимального ограничивающего прямоугольника для перечисления точек.
         /// </summary>
+        /// <param name="points">Перечисление точек.</param>
+        /// <returns>Минимальный ограничивающий прямоугольник для перечисления точек.</returns>
         public static Bounds2<TNumber> FromPoints(IEnumerable<Vector2<TNumber>> points)
         {
             ArgumentNullException.ThrowIfNull(points);
@@ -132,6 +145,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление пересечения двух ограничивающих прямоугольников.
         /// </summary>
+        /// <param name="a">Первые границы.</param>
+        /// <param name="b">Вторые границы.</param>
+        /// <returns>Пересечение двух ограничивающих прямоугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> Intersect(in Bounds2<TNumber> a, in Bounds2<TNumber> b)
         {
@@ -149,6 +165,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Объединение двух ограничивающих прямоугольников.
         /// </summary>
+        /// <param name="a">Первые границы.</param>
+        /// <param name="b">Вторые границы.</param>
+        /// <returns>Объединение двух ограничивающих прямоугольников.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> Union(in Bounds2<TNumber> a, in Bounds2<TNumber> b)
         {
@@ -160,6 +179,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция двух границ.
         /// </summary>
+        /// <param name="from">Начальные границы.</param>
+        /// <param name="to">Конечные границы.</param>
+        /// <param name="time">Время интерполяции (0.0 - 1.0).</param>
+        /// <returns>Линейно интерполированные границы.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Bounds2<TNumber> Lerp(in Bounds2<TNumber> from, in Bounds2<TNumber> to, double time)
         {
@@ -171,6 +194,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух границ.
         /// </summary>
+        /// <param name="a">Первые границы.</param>
+        /// <param name="b">Вторые границы.</param>
+        /// <param name="epsilon">Точность сравнения.</param>
+        /// <returns>Признак приблизительного равенства двух границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Bounds2<TNumber> a, in Bounds2<TNumber> b, double epsilon = 0.001)
         {
@@ -181,6 +208,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация границ из строки формата "MinX;MinY;MaxX;MaxY".
         /// </summary>
+        /// <param name="data">Строка формата "MinX;MinY;MaxX;MaxY".</param>
+        /// <returns>Границы из строки формата "MinX;MinY;MaxX;MaxY".</returns>
         public static Bounds2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -267,7 +296,7 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Признак пустых или некорректных границ (Width <= 0 или Height <= 0).
+        /// Признак пустых или некорректных границ (Width &lt;= 0 или Height &lt;= 0).
         /// </summary>
         public bool IsEmpty
         {
@@ -343,6 +372,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы указанными минимальной и максимальной точками.
         /// </summary>
+        /// <param name="min">Минимальная точка границ.</param>
+        /// <param name="max">Максимальная точка границ.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(Vector2<TNumber> min, Vector2<TNumber> max)
         {
@@ -353,6 +384,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы координатами минимальной и максимальной точек.
         /// </summary>
+        /// <param name="minX">Минимальная координата X.</param>
+        /// <param name="minY">Минимальная координата Y.</param>
+        /// <param name="maxX">Максимальная координата X.</param>
+        /// <param name="maxY">Максимальная координата Y.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(TNumber minX, TNumber minY, TNumber maxX, TNumber maxY)
         {
@@ -363,6 +398,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы из прямоугольника <see cref="Rect2{TNumber}"/>.
         /// </summary>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <returns>Границы из прямоугольника.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(Rect2<TNumber> rect)
         {
@@ -373,6 +410,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы копированием других границ.
         /// </summary>
+        /// <param name="source">Исходные границы.</param>
+        /// <returns>Границы копированием других границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(Bounds2<TNumber> source)
         {
@@ -383,6 +422,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы из векторов <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="min">Минимальная точка.</param>
+        /// <param name="max">Максимальная точка.</param>
+        /// <returns>Границы из векторов <see cref="System.Numerics.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(System.Numerics.Vector2 min, System.Numerics.Vector2 max)
         {
@@ -394,6 +436,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы из векторов <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="min">Минимальная точка.</param>
+        /// <param name="max">Максимальная точка.</param>
+        /// <returns>Границы из векторов <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(UnityEngine.Vector2 min, UnityEngine.Vector2 max)
         {
@@ -404,6 +449,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы из <see cref="UnityEngine.Rect"/>.
         /// </summary>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <returns>Границы из <see cref="UnityEngine.Rect"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(UnityEngine.Rect rect)
         {
@@ -414,6 +461,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует границы проекцией XY из 3D-границ <see cref="UnityEngine.Bounds"/>.
         /// </summary>
+        /// <param name="bounds">3D-границы.</param>
+        /// <returns>Границы из 3D-границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2(UnityEngine.Bounds bounds)
         {
@@ -427,6 +476,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Другой объект.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Bounds2<TNumber> bounds && Equals(bounds);
@@ -435,6 +486,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства границ по значению.
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <returns>Признак равенства границ по значению.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Bounds2<TNumber> other)
         {
@@ -444,6 +497,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение границ (сначала по Min, затем по Max).
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <returns>Результат лексикографического сравнения границ (сначала по Min, затем по Max).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Bounds2<TNumber> other)
         {
@@ -454,6 +509,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода границ.
         /// </summary>
+        /// <returns>Хеш-код границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -463,6 +519,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление границ.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Min.X, Min.Y, Max.X, Max.Y);
@@ -471,6 +528,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление границ с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -481,6 +541,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование границ в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер символов.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешного форматирования границ в буфер символов.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -494,6 +559,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Текстовое представление только значений параметров.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Min.X, Min.Y, Max.X, Max.Y);
@@ -502,6 +568,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений параметров с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -514,6 +582,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение границ на равенство.
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак равенства левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -523,6 +594,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение границ на неравенство.
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак неравенства левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -532,6 +606,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак меньшести левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -541,6 +618,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак большести левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -550,6 +630,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак меньшести или равенства левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -559,6 +642,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левая граница.</param>
+        /// <param name="right">Правая граница.</param>
+        /// <returns>Признак большести или равенства левой и правой границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Bounds2<TNumber> left, Bounds2<TNumber> right)
         {
@@ -570,6 +656,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование границ <see cref="Bounds2{TNumber}"/> в прямоугольник <see cref="Rect2{TNumber}"/>.
         /// </summary>
+        /// <param name="bounds">Границы.</param>
+        /// <returns>Прямоугольник из границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator Rect2<TNumber>(Bounds2<TNumber> bounds)
         {
@@ -579,6 +667,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование прямоугольника <see cref="Rect2{TNumber}"/> в границы <see cref="Bounds2{TNumber}"/>.
         /// </summary>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <returns>Границы из прямоугольника.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator Bounds2<TNumber>(Rect2<TNumber> rect)
         {
@@ -589,6 +679,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование в <see cref="UnityEngine.Rect"/>.
         /// </summary>
+        /// <param name="bounds">Границы.</param>
+        /// <returns>Прямоугольник из границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator UnityEngine.Rect(Bounds2<TNumber> bounds)
         {
@@ -602,6 +694,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Rect"/>.
         /// </summary>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <returns>Границы из <see cref="UnityEngine.Rect"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Bounds2<TNumber>(UnityEngine.Rect rect)
         {
@@ -614,30 +708,42 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию границ с изменённой минимальной точкой.
         /// </summary>
+        /// <param name="min">Минимальная точка.</param>
+        /// <returns>Границы с изменённой минимальной точкой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> WithMin(in Vector2<TNumber> min) => new(min, Max);
 
         /// <summary>
         /// Возвращает копию границ с изменённой максимальной точкой.
         /// </summary>
+        /// <param name="max">Максимальная точка.</param>
+        /// <returns>Границы с изменённой максимальной точкой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> WithMax(in Vector2<TNumber> max) => new(Min, max);
 
         /// <summary>
         /// Возвращает границы, смещённые на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Границы, смещённые на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Offset(in Vector2<TNumber> offset) => new(Min + offset, Max + offset);
 
         /// <summary>
         /// Возвращает границы, смещённые на заданные значения.
         /// </summary>
+        /// <param name="dx">Смещение по X.</param>
+        /// <param name="dy">Смещение по Y.</param>
+        /// <returns>Границы, смещённые на заданные значения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Offset(TNumber dx, TNumber dy) => new(Min.Offset(dx, dy), Max.Offset(dx, dy));
 
         /// <summary>
         /// Расширение границ во все стороны от центра на заданные величины по X и Y.
         /// </summary>
+        /// <param name="amountX">Величина смещения по X.</param>
+        /// <param name="amountY">Величина смещения по Y.</param>
+        /// <returns>Границы, расширенные на заданные величины.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Expand(TNumber amountX, TNumber amountY)
         {
@@ -648,12 +754,16 @@ namespace Lotus.Maths
         /// <summary>
         /// Расширение границ во все стороны от центра на одинаковую величину.
         /// </summary>
+        /// <param name="amount">Величина смещения по X и Y.</param>
+        /// <returns>Границы, расширенные на заданную величину.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Expand(TNumber amount) => Expand(amount, amount);
 
         /// <summary>
         /// Расширение границ для включения указанной точки.
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Границы, расширенные для включения указанной точки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Encapsulate(in Vector2<TNumber> point)
         {
@@ -665,6 +775,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Расширение границ для включения других границ.
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <returns>Границы, расширенные для включения других границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TNumber> Encapsulate(in Bounds2<TNumber> other)
         {
@@ -674,6 +786,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка попадания точки внутрь границ (включая края).
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Признак попадания точки внутрь границ (включая края).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point)
         {
@@ -684,6 +798,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка полного вхождения других границ внутрь текущих.
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <returns>Признак полного вхождения других границ внутрь текущих.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Bounds2<TNumber> other)
         {
@@ -694,6 +810,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка полного вхождения окружности внутрь границ.
         /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <returns>Признак полного вхождения окружности внутрь границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Circle2<TNumber> circle)
         {
@@ -706,6 +824,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания с другими границами.
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <returns>Признак пересечения или касания с другими границами.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Bounds2<TNumber> other)
         {
@@ -716,6 +836,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания с окружностью (кругом).
         /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <returns>Признак пересечения или касания с окружностью (кругом).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Circle2<TNumber> circle)
         {
@@ -728,6 +850,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания с лучом.
         /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <returns>Признак пересечения или касания с лучом.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Ray2<TNumber> ray)
         {
@@ -737,6 +861,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания с отрезком.
         /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <returns>Признак пересечения или касания с отрезком.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Segment2<TNumber> segment)
         {
@@ -746,6 +872,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление ближайшей точки на границах (внутри или на краях) к заданной точке.
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Ближайшая точка на границах (внутри или на краях) к заданной точке.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<double> ClosestPoint(in Vector2<TNumber> point)
         {
@@ -757,26 +885,33 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление квадрата кратчайшего расстояния от точки до границ (0, если точка внутри).
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Квадрат кратчайшего расстояния от точки до границ (0, если точка внутри).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber SqrDistanceToPoint(in Vector2<TNumber> point)
         {
             var closest = ClosestPoint(in point);
-            var target = new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
-            return Vector2<TNumber>.SqrDistance(in closest, in target);
+            var dx = closest.X - double.CreateChecked(point.X);
+            var dy = closest.Y - double.CreateChecked(point.Y);
+            return TNumber.CreateChecked((dx * dx) + (dy * dy));
         }
 
         /// <summary>
         /// Вычисление кратчайшего расстояния от точки до границ (0, если точка внутри).
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Кратчайшее расстояние от точки до границ (0, если точка внутри).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber DistanceToPoint(in Vector2<TNumber> point)
         {
-            return Math.Sqrt(SqrDistanceToPoint(in point));
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
         }
 
         /// <summary>
         /// Вычисление знакового расстояния от точки до границ (отрицательное — внутри, 0 — на границе, положительное — снаружи).
         /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Знаковое расстояние от точки до границ (отрицательное — внутри, 0 — на границе, положительное — снаружи).</returns>
         public TNumber SignedDistance(in Vector2<TNumber> point)
         {
             var center = Center;
@@ -796,6 +931,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация AABB матрицей <see cref="Matrix3x2{TNumber}"/> с пересчётом нового AABB по всем 4 вершинам.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Границы, трансформированные матрицей.</returns>
         public Bounds2<TNumber> Transform(in Matrix3x2<TNumber> matrix)
         {
             var p0 = BottomLeft.TransformAsPoint(in matrix);
@@ -812,6 +949,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование границ в прямоугольник <see cref="Rect2{TNumber}"/>.
         /// </summary>
+        /// <returns>Прямоугольник из границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Rect2<TNumber> ToRect2()
         {
@@ -821,6 +959,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух границ.
         /// </summary>
+        /// <param name="other">Другие границы.</param>
+        /// <param name="epsilon">Точность сравнения.</param>
+        /// <returns>Признак приблизительного равенства двух границ.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Bounds2<TNumber> other, double epsilon = 0.001)
         {
@@ -830,6 +971,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация границ в строку формата "MinX;MinY;MaxX;MaxY".
         /// </summary>
+        /// <returns>Строка формата "MinX;MinY;MaxX;MaxY".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Min.X};{Min.Y};{Max.X};{Max.Y}");
@@ -838,6 +980,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация границ в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
+        /// <returns>Границы, преобразованные в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Bounds2<TTarget> ToBounds2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>

@@ -175,6 +175,7 @@ GameObject:
   m_Component:
   - component: {fileID: 689906954}
   - component: {fileID: 689906953}
+  - component: {fileID: 689906955}
   m_Layer: 0
   m_Name: SerialRoot
   m_TagString: Untagged
@@ -191,13 +192,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 689906952}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0b7f52c01597124d801ecbec694132c, type: 3}
+  m_Script: {fileID: 11500000, guid: 8d5f2b0c3e9a4d7f0b2c4e6a81930572, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.LotusSerializationComponent
-  _idKeySerial: 100
-  _serializationVolume: 3
-  _isSerializablePrefab: 0
-  _isSerializableChild: 1
+  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.Serialization.LotusSerializableEntity
+  _serializationId: 100
+  _serializationVolume: 1
+--- !u!114 &689906955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 689906952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d156b89c5471a356b08234e9f567c18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Lotus.Core.UnityTests::Lotus.Core.UnityTests.WorldActorSerializableComponent
+  _displayName: SerialRoot
+  _health: 100
+  _tintColor: {r: 1, g: 1, b: 1, a: 1}
+  _patrolOrigin: {x: 0, y: 0, z: 0}
+  _targetEntity: {fileID: 1245071040}
+  _waypoints:
+  - {fileID: 2138830965}
+  _inventory: []
 --- !u!4 &689906954
 Transform:
   m_ObjectHideFlags: 0
@@ -464,13 +483,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 1245071038}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0b7f52c01597124d801ecbec694132c, type: 3}
+  m_Script: {fileID: 11500000, guid: 8d5f2b0c3e9a4d7f0b2c4e6a81930572, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.LotusSerializationComponent
-  _idKeySerial: 101
-  _serializationVolume: 1
-  _isSerializablePrefab: 0
-  _isSerializableChild: 0
+  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.Serialization.LotusSerializableEntity
+  _serializationId: 101
+  _serializationVolume: 75
 --- !u!23 &1245071041
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -690,13 +707,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 2138830963}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0b7f52c01597124d801ecbec694132c, type: 3}
+  m_Script: {fileID: 11500000, guid: 8d5f2b0c3e9a4d7f0b2c4e6a81930572, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.LotusSerializationComponent
-  _idKeySerial: 102
-  _serializationVolume: 3
-  _isSerializablePrefab: 1
-  _isSerializableChild: 0
+  m_EditorClassIdentifier: Lotus.Core::Lotus.Core.Serialization.LotusSerializableEntity
+  _serializationId: 102
+  _serializationVolume: 75
 --- !u!23 &2138830966
 MeshRenderer:
   m_ObjectHideFlags: 0

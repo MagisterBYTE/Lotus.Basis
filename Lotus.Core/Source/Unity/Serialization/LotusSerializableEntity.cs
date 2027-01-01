@@ -17,6 +17,9 @@ namespace Lotus.Core.Serialization
         #region Fields
         [SerializeField]
         private long _serializationId;
+
+        [SerializeField]
+        private TSceneSerializationVolume _serializationVolume = TSceneSerializationVolume.Transform;
         #endregion
 
         #region Properties
@@ -25,6 +28,15 @@ namespace Lotus.Core.Serialization
         {
             get { return _serializationId; }
             set { _serializationId = value; }
+        }
+
+        /// <summary>
+        /// Набор системных компонентов Unity, сохраняемых в снимке этой сущности.
+        /// </summary>
+        public TSceneSerializationVolume SerializationVolume
+        {
+            get { return _serializationVolume; }
+            set { _serializationVolume = value; }
         }
         #endregion
 

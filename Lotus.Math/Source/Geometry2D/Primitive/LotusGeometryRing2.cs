@@ -49,6 +49,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание кольца по центру, внутреннему и внешнему радиусам.
         /// </summary>
+        /// <param name="center">Центр кольца.</param>
+        /// <param name="innerRadius">Внутренний радиус кольца.</param>
+        /// <param name="outerRadius">Внешний радиус кольца.</param>
+        /// <returns>Кольцо, созданное по центру, внутреннему и внешнему радиусам.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ring2<TNumber> FromRadii(in Vector2<TNumber> center, TNumber innerRadius, TNumber outerRadius)
         {
@@ -59,6 +63,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание кольца по центру, внутреннему диаметру и толщине стенки.
         /// </summary>
+        /// <param name="center">Центр кольца.</param>
+        /// <param name="innerDiameter">Внутренний диаметр кольца.</param>
+        /// <param name="thickness">Толщина стенки кольца.</param>
+        /// <returns>Кольцо, созданное по центру, внутреннему диаметру и толщине стенки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ring2<TNumber> FromInnerDiameterAndThickness(in Vector2<TNumber> center, TNumber innerDiameter, TNumber thickness)
         {
@@ -69,6 +77,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание кольца по центру, внешнему диаметру и толщине стенки.
         /// </summary>
+        /// <param name="center">Центр кольца.</param>
+        /// <param name="outerDiameter">Внешний диаметр кольца.</param>
+        /// <param name="thickness">Толщина стенки кольца.</param>
+        /// <returns>Кольцо, созданное по центру, внешнему диаметру и толщине стенки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ring2<TNumber> FromOuterDiameterAndThickness(in Vector2<TNumber> center, TNumber outerDiameter, TNumber thickness)
         {
@@ -80,6 +92,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание кольца из двух концентрических окружностей (меньшая становится внутренней, большая — внешней).
         /// </summary>
+        /// <param name="a">Первая окружность.</param>
+        /// <param name="b">Вторая окружность.</param>
+        /// <returns>Кольцо, созданное из двух концентрических окружностей.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ring2<TNumber> FromCircles(in Circle2<TNumber> a, in Circle2<TNumber> b)
         {
@@ -92,6 +107,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция двух колец.
         /// </summary>
+        /// <param name="from">Начальное кольцо.</param>
+        /// <param name="to">Конечное кольцо.</param>
+        /// <param name="time">Время интерполяции (0.0 - 1.0).</param>
+        /// <returns>Интерполированное кольцо.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Ring2<TNumber> Lerp(in Ring2<TNumber> from, in Ring2<TNumber> to, double time)
         {
@@ -110,6 +129,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух колец.
         /// </summary>
+        /// <param name="a">Первое кольцо для сравнения.</param>
+        /// <param name="b">Второе кольцо для сравнения.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух колец.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Ring2<TNumber> a, in Ring2<TNumber> b, double epsilon = 0.001)
         {
@@ -121,6 +144,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Десериализация кольца из строки формата "CenterX;CenterY;InnerDiameter;OuterDiameter".
         /// </summary>
+        /// <param name="data">Строка для десериализации.</param>
+        /// <returns>Кольцо, десериализованное из строки.</param>
+        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
         public static Ring2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
             if (data.IsEmpty)
@@ -165,50 +191,50 @@ namespace Lotus.Maths
         /// <summary>
         /// Внутренний радиус кольца (InnerDiameter / 2).
         /// </summary>
-        public double InnerRadius
+        public TNumber InnerRadius
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => double.CreateChecked(InnerDiameter) * 0.5;
+            get => TNumber.CreateChecked(double.CreateChecked(InnerDiameter) * 0.5);
         }
 
         /// <summary>
         /// Внешний радиус кольца (OuterDiameter / 2).
         /// </summary>
-        public double OuterRadius
+        public TNumber OuterRadius
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => double.CreateChecked(OuterDiameter) * 0.5;
+            get => TNumber.CreateChecked(double.CreateChecked(OuterDiameter) * 0.5);
         }
 
         /// <summary>
         /// Средний диаметр кольца ((InnerDiameter + OuterDiameter) / 2).
         /// </summary>
-        public double MeanDiameter
+        public TNumber MeanDiameter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => (double.CreateChecked(InnerDiameter) + double.CreateChecked(OuterDiameter)) * 0.5;
+            get => TNumber.CreateChecked((double.CreateChecked(InnerDiameter) + double.CreateChecked(OuterDiameter)) * 0.5);
         }
 
         /// <summary>
         /// Средний радиус кольца ((InnerRadius + OuterRadius) / 2).
         /// </summary>
-        public double MeanRadius
+        public TNumber MeanRadius
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => MeanDiameter * 0.5;
+            get => TNumber.CreateChecked(double.CreateChecked(MeanDiameter) * 0.5);
         }
 
         /// <summary>
         /// Толщина (ширина) стенки кольца: (OuterDiameter - InnerDiameter) / 2.
         /// </summary>
-        public double Thickness
+        public TNumber Thickness
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => (double.CreateChecked(OuterDiameter) - double.CreateChecked(InnerDiameter)) * 0.5;
+            get => TNumber.CreateChecked((double.CreateChecked(OuterDiameter) - double.CreateChecked(InnerDiameter)) * 0.5);
         }
 
         /// <summary>
-        /// Признак вырожденного (пустого) кольца (толщина <= 0 или внешний диаметр <= 0).
+        /// Признак вырожденного (пустого) кольца (толщина &lt;= 0 или внешний диаметр &lt;= 0).
         /// </summary>
         public bool IsEmpty
         {
@@ -219,41 +245,41 @@ namespace Lotus.Maths
         /// <summary>
         /// Длина внутренней окружности (π * InnerDiameter).
         /// </summary>
-        public double InnerCircumference
+        public TNumber InnerCircumference
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.PI * double.CreateChecked(InnerDiameter);
+            get => TNumber.CreateChecked(Math.PI * double.CreateChecked(InnerDiameter));
         }
 
         /// <summary>
         /// Длина внешней окружности (π * OuterDiameter).
         /// </summary>
-        public double OuterCircumference
+        public TNumber OuterCircumference
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.PI * double.CreateChecked(OuterDiameter);
+            get => TNumber.CreateChecked(Math.PI * double.CreateChecked(OuterDiameter));
         }
 
         /// <summary>
         /// Суммарный периметр кольца (внутренняя + внешняя окружности).
         /// </summary>
-        public double TotalPerimeter
+        public TNumber TotalPerimeter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.PI * (double.CreateChecked(InnerDiameter) + double.CreateChecked(OuterDiameter));
+            get => TNumber.CreateChecked(Math.PI * (double.CreateChecked(InnerDiameter) + double.CreateChecked(OuterDiameter)));
         }
 
         /// <summary>
         /// Площадь кольца: π * (OuterRadius² - InnerRadius²) = (π / 4) * (OuterDiameter² - InnerDiameter²).
         /// </summary>
-        public double Area
+        public TNumber Area
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var dOut = double.CreateChecked(OuterDiameter);
                 var dIn = double.CreateChecked(InnerDiameter);
-                return (Math.PI * 0.25) * ((dOut * dOut) - (dIn * dIn));
+                return TNumber.CreateChecked((Math.PI * 0.25) * ((dOut * dOut) - (dIn * dIn)));
             }
         }
 
@@ -278,13 +304,14 @@ namespace Lotus.Maths
         /// <summary>
         /// Ограничивающий прямоугольник (AABB) по внешнему диаметру кольца.
         /// </summary>
-        public Rect2<TNumber> Bounds
+        public Bounds2<TNumber> Bounds
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var rOut = TNumber.CreateChecked(OuterRadius);
-                return new Rect2<TNumber>(Center.X - rOut, Center.Y - rOut, OuterDiameter, OuterDiameter);
+                var extents = new Vector2<TNumber>(rOut, rOut);
+                return Bounds2<TNumber>.FromCenterAndExtents(in Center, in extents);
             }
         }
         #endregion
@@ -307,6 +334,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует кольцо координатами центра, внутренним и внешним диаметрами.
         /// </summary>
+        /// <param name="centerX">Координата X центра кольца.</param>
+        /// <param name="centerY">Координата Y центра кольца.</param>
+        /// <param name="innerDiameter">Внутренний диаметр кольца.</param>
+        /// <param name="outerDiameter">Внешний диаметр кольца.</param>
+        /// <returns>Кольцо, созданное по координатам центра, внутреннему и внешнему диаметрам.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2(TNumber centerX, TNumber centerY, TNumber innerDiameter, TNumber outerDiameter)
         {
@@ -318,6 +350,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует кольцо копированием другого кольца.
         /// </summary>
+        /// <param name="source">Другое кольцо для копирования.</param>
+        /// <returns>Кольцо, созданное копированием другого кольца.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2(Ring2<TNumber> source)
         {
@@ -329,6 +363,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует кольцо из центра <see cref="System.Numerics.Vector2"/> и диаметров.
         /// </summary>
+        /// <param name="center">Центр кольца.</param>
+        /// <param name="innerDiameter">Внутренний диаметр кольца.</param>
+        /// <param name="outerDiameter">Внешний диаметр кольца.</param>
+        /// <returns>Кольцо, созданное из центра <see cref="System.Numerics.Vector2"/> и диаметров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2(System.Numerics.Vector2 center, TNumber innerDiameter, TNumber outerDiameter)
         {
@@ -341,6 +379,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Конструктор инициализирует кольцо из центра <see cref="UnityEngine.Vector2"/> и диаметров.
         /// </summary>
+        /// <param name="center">Центр кольца.</param>
+        /// <param name="innerDiameter">Внутренний диаметр кольца.</param>
+        /// <param name="outerDiameter">Внешний диаметр кольца.</param>
+        /// <returns>Кольцо, созданное из центра <see cref="UnityEngine.Vector2"/> и диаметров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2(UnityEngine.Vector2 center, TNumber innerDiameter, TNumber outerDiameter)
         {
@@ -355,6 +397,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, равен ли текущий объект другому объекту того же типа.
         /// </summary>
+        /// <param name="obj">Другой объект для сравнения.</param>
+        /// <returns>Признак равенства текущего объекта другому объекту того же типа.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Ring2<TNumber> ring && Equals(ring);
@@ -363,6 +407,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка равенства колец по значению.
         /// </summary>
+        /// <param name="other">Другое кольцо для сравнения.</param>
+        /// <returns>Признак равенства текущего кольца другому кольцу.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Ring2<TNumber> other)
         {
@@ -374,6 +420,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение колец (центр -> внешний диаметр -> внутренний диаметр).
         /// </summary>
+        /// <param name="other">Другое кольцо для сравнения.</param>
+        /// <returns>Результат сравнения (отрицательное значение, если текущее кольцо меньше, положительное значение, если больше, и 0, если равно).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Ring2<TNumber> other)
         {
@@ -387,6 +435,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение хеш-кода кольца.
         /// </summary>
+        /// <returns>Хеш-код кольца.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -396,6 +445,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление кольца.</returns>
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormat, Center.X, Center.Y, InnerDiameter, OuterDiameter);
@@ -404,6 +454,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом компонент.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление кольца с указанным форматом компонент.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -414,6 +467,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование кольца в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для хранения результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат компонент.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Признак успешности форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -427,6 +485,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <returns>Текстовое представление только значений параметров.</returns>
         public string ToStringValue()
         {
             return string.Format(CultureInfo.InvariantCulture, ToStringFormatValue, Center.X, Center.Y, InnerDiameter, OuterDiameter);
@@ -435,6 +494,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат компонент.</param>
+        /// <returns>Текстовое представление только значений параметров с указанным форматом.</returns>
         public string ToStringValue(string format)
         {
             var provider = CultureInfo.InvariantCulture;
@@ -447,6 +508,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение колец на равенство.
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак равенства левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -456,6 +520,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение колец на неравенство.
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак неравенства левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -465,6 +532,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак меньшести левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -474,6 +544,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак большести левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -483,6 +556,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак меньшести или равенства левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -492,6 +568,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Левый операнд сравнения.</param>
+        /// <param name="right">Правый операнд сравнения.</param>
+        /// <returns>Признак большести или равенства левого и правого операндов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Ring2<TNumber> left, Ring2<TNumber> right)
         {
@@ -503,42 +582,59 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию кольца с изменённым центром.
         /// </summary>
+        /// <param name="center">Новый центр кольца.</param>
+        /// <returns>Кольцо с изменённым центром.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> WithCenter(in Vector2<TNumber> center) => new(center, InnerDiameter, OuterDiameter);
 
         /// <summary>
         /// Возвращает копию кольца с изменённым внутренним диаметром.
         /// </summary>
+        /// <param name="innerDiameter">Новый внутренний диаметр кольца.</param>
+        /// <returns>Кольцо с изменённым внутренним диаметром.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> WithInnerDiameter(TNumber innerDiameter) => new(Center, innerDiameter, OuterDiameter);
 
         /// <summary>
         /// Возвращает копию кольца с изменённым внешним диаметром.
         /// </summary>
+        /// <param name="outerDiameter">Новый внешний диаметр кольца.</param>
+        /// <returns>Кольцо с изменённым внешним диаметром.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> WithOuterDiameter(TNumber outerDiameter) => new(Center, InnerDiameter, outerDiameter);
 
         /// <summary>
         /// Возвращает копию кольца с изменёнными диаметрами.
         /// </summary>
+        /// <param name="innerDiameter">Новый внутренний диаметр кольца.</param>
+        /// <param name="outerDiameter">Новый внешний диаметр кольца.</param>
+        /// <returns>Кольцо с изменёнными диаметрами.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> WithDiameters(TNumber innerDiameter, TNumber outerDiameter) => new(Center, innerDiameter, outerDiameter);
 
         /// <summary>
         /// Возвращает кольцо, смещённое на заданный вектор.
         /// </summary>
+        /// <param name="offset">Вектор смещения.</param>
+        /// <returns>Кольцо, смещённое на заданный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> Offset(in Vector2<TNumber> offset) => new(Center + offset, InnerDiameter, OuterDiameter);
 
         /// <summary>
         /// Возвращает кольцо, смещённое на заданные значения.
         /// </summary>
+        /// <param name="dx">Смещение по оси X.</param>
+        /// <param name="dy">Смещение по оси Y.</param>
+        /// <returns>Кольцо, смещённое на заданные значения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> Offset(TNumber dx, TNumber dy) => new(Center.Offset(dx, dy), InnerDiameter, OuterDiameter);
 
         /// <summary>
         /// Возвращает кольцо с расширенными или суженными диаметрами на заданные величины.
         /// </summary>
+        /// <param name="deltaInnerDiameter">Изменение внутреннего диаметра.</param>
+        /// <param name="deltaOuterDiameter">Изменение внешнего диаметра.</param>
+        /// <returns>Кольцо с расширенными или суженными диаметрами на заданные величины.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TNumber> Inflate(TNumber deltaInnerDiameter, TNumber deltaOuterDiameter)
         {
@@ -551,62 +647,73 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка на попадание точки внутрь тела кольца (между внутренним и внешним диаметрами включительно).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Признак попадания точки внутрь тела кольца.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point)
         {
-            var sqrDist = Vector2<TNumber>.SqrDistance(in Center, in point);
-            var rIn = InnerRadius;
-            var rOut = OuterRadius;
+            var sqrDist = double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point));
+            var rIn =  double.CreateChecked(InnerRadius);
+            var rOut = double.CreateChecked(OuterRadius);
             return sqrDist >= (rIn * rIn) && sqrDist <= (rOut * rOut);
         }
 
         /// <summary>
         /// Проверка на попадание точки строго во внутреннее отверстие кольца (меньше внутреннего радиуса).
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <returns>Признак попадания точки строго во внутреннее отверстие кольца.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsInHole(in Vector2<TNumber> point)
         {
-            var rIn = InnerRadius;
-            return Vector2<TNumber>.SqrDistance(in Center, in point) < (rIn * rIn);
+            var rIn = double.CreateChecked(InnerRadius);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) < (rIn * rIn);
         }
 
         /// <summary>
         /// Проверка нахождение точки на внутреннем или внешнем контуре кольца с заданной погрешностью.
         /// </summary>
+        /// <param name="point">Точка для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак нахождения точки на внутреннем или внешнем контуре кольца с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsOnBoundary(in Vector2<TNumber> point, double epsilon = 0.001)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in point);
-            return Math.Abs(dist - InnerRadius) <= epsilon || Math.Abs(dist - OuterRadius) <= epsilon;
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
+            return Math.Abs(dist - double.CreateChecked(InnerRadius)) <= epsilon || Math.Abs(dist - double.CreateChecked(OuterRadius)) <= epsilon;
         }
 
         /// <summary>
         /// Проверка на полное вхождение другого кольца в тело текущего кольца.
         /// </summary>
+        /// <param name="other">Другое кольцо для проверки.</param>
+        /// <returns>Признак полной вхождения другого кольца в тело текущего кольца.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Ring2<TNumber> other)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in other.Center);
-            return (dist + other.OuterRadius) <= OuterRadius &&
-                   (InnerRadius + dist) <= other.InnerRadius;
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
+            return (dist + double.CreateChecked(other.OuterRadius)) <= double.CreateChecked(OuterRadius) &&
+                   (double.CreateChecked(InnerRadius) + dist) <= double.CreateChecked(other.InnerRadius);
         }
 
         /// <summary>
         /// Проверка пересечения или касания тела кольца с окружностью (кругом).
         /// </summary>
+        /// <param name="circle">Окружность для проверки.</param>
+        /// <returns>Признак пересечения или касания тела кольца с окружностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Circle2<TNumber> circle)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in circle.Center);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in circle.Center));
             var cRadius = double.CreateChecked(circle.Radius);
 
             // Не пересекаются, если круг полностью снаружи внешнего контура или полностью внутри отверстия
-            if (dist > OuterRadius + cRadius)
+            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(cRadius))
             {
                 return false;
             }
 
-            if (dist + cRadius < InnerRadius)
+            if (dist + cRadius < double.CreateChecked(InnerRadius))
             {
                 return false;
             }
@@ -617,25 +724,27 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания тел двух колец.
         /// </summary>
+        /// <param name="other">Другое кольцо для проверки.</param>
+        /// <returns>Признак пересечения или касания тел двух колец.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Ring2<TNumber> other)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in other.Center);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
 
             // Внешние окружности не пересекаются
-            if (dist > OuterRadius + other.OuterRadius)
+            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(other.OuterRadius))
             {
                 return false;
             }
 
             // Другое кольцо целиком находится внутри отверстия текущего
-            if (dist + other.OuterRadius < InnerRadius)
+            if (dist + double.CreateChecked(other.OuterRadius) < double.CreateChecked(InnerRadius))
             {
                 return false;
             }
 
             // Текущее кольцо целиком находится внутри отверстия другого
-            if (dist + OuterRadius < other.InnerRadius)
+            if (dist + double.CreateChecked(OuterRadius) < double.CreateChecked(other.InnerRadius))
             {
                 return false;
             }
@@ -646,11 +755,13 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение точки на внутреннем контуре кольца по углу в радианах.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <returns>Точка на внутреннем контуре кольца по углу в радианах.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<double> GetInnerPointAtAngle(double angleRadians)
         {
             var (sin, cos) = Math.SinCos(angleRadians);
-            var r = InnerRadius;
+            var r = double.CreateChecked(InnerRadius);
             return new Vector2<double>(
                 double.CreateChecked(Center.X) + (r * cos),
                 double.CreateChecked(Center.Y) + (r * sin));
@@ -659,11 +770,13 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение точки на внешнем контуре кольца по углу в радианах.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <returns>Точка на внешнем контуре кольца по углу в радианах.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<double> GetOuterPointAtAngle(double angleRadians)
         {
             var (sin, cos) = Math.SinCos(angleRadians);
-            var r = OuterRadius;
+            var r = double.CreateChecked(OuterRadius);
             return new Vector2<double>(
                 double.CreateChecked(Center.X) + (r * cos),
                 double.CreateChecked(Center.Y) + (r * sin));
@@ -672,23 +785,28 @@ namespace Lotus.Maths
         /// <summary>
         /// Получение точки внутри тела кольца по углу (в радианах) и нормализованному радиальному фактору <paramref name="radialFactor"/> (0 — внутренний контур, 1 — внешний контур).
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="radialFactor">Нормализованный радиальный фактор.</param>
+        /// <returns>Точка внутри тела кольца по углу (в радианах) и нормализованному радиальному фактору.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector2<double> GetPoint(double angleRadians, double radialFactor)
+        public Vector2<TNumber> GetPoint(double angleRadians, double radialFactor)
         {
             var (sin, cos) = Math.SinCos(angleRadians);
-            var rIn = InnerRadius;
-            var rOut = OuterRadius;
+            var rIn = double.CreateChecked(InnerRadius);
+            var rOut = double.CreateChecked(OuterRadius);
             var r = rIn + ((rOut - rIn) * radialFactor);
 
-            return new Vector2<double>(
-                double.CreateChecked(Center.X) + (r * cos),
-                double.CreateChecked(Center.Y) + (r * sin));
+            return new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(Center.X) + (r * cos)),
+                TNumber.CreateChecked(double.CreateChecked(Center.Y) + (r * sin)));
         }
 
         /// <summary>
         /// Вычисление ближайшей точки на теле кольца (внутри стенки или на контурах) к заданной точке.
         /// </summary>
-        public Vector2<double> ClosestPoint(in Vector2<TNumber> point)
+        /// <param name="point">Точка для вычисления ближайшей точки на теле кольца.</param>
+        /// <returns>Ближайшая точка на теле кольца (внутри стенки или на контурах) к заданной точке.</returns>
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
             var cx = double.CreateChecked(Center.X);
             var cy = double.CreateChecked(Center.Y);
@@ -698,44 +816,49 @@ namespace Lotus.Maths
             var dx = px - cx;
             var dy = py - cy;
             var dist = Math.Sqrt((dx * dx) + (dy * dy));
-            var rIn = InnerRadius;
-            var rOut = OuterRadius;
+            var rIn = double.CreateChecked(InnerRadius);
+            var rOut = double.CreateChecked(OuterRadius);
 
             if (dist <= double.Epsilon)
             {
-                return new Vector2<double>(cx + rIn, cy);
+                return new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(cx + rIn)), TNumber.CreateChecked(double.CreateChecked(cy)));
             }
 
             if (dist < rIn)
             {
                 var scale = rIn / dist;
-                return new Vector2<double>(cx + (dx * scale), cy + (dy * scale));
+                return new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(cx + (dx * scale))), TNumber.CreateChecked(double.CreateChecked(cy + (dy * scale))));
             }
 
             if (dist > rOut)
             {
                 var scale = rOut / dist;
-                return new Vector2<double>(cx + (dx * scale), cy + (dy * scale));
+                return new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(cx + (dx * scale))), TNumber.CreateChecked(double.CreateChecked(cy + (dy * scale))));
             }
 
-            return new Vector2<double>(px, py);
+            return new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(px)), TNumber.CreateChecked(double.CreateChecked(py)));
         }
 
         /// <summary>
         /// Вычисление знакового расстояния от точки до тела кольца (отрицательное — внутри тела кольца, 0 — на границах, положительное — снаружи или в отверстии).
         /// </summary>
+        /// <param name="point">Точка для вычисления знакового расстояния до тела кольца.</param>
+        /// <returns>Знаковое расстояние от точки до тела кольца (отрицательное — внутри тела кольца, 0 — на границах, положительное — снаружи или в отверстии).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double SignedDistance(in Vector2<TNumber> point)
         {
-            var dist = Vector2<TNumber>.Distance(in Center, in point);
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
             var meanR = MeanRadius;
-            var halfThickness = Thickness * 0.5;
-            return Math.Abs(dist - meanR) - halfThickness;
+            var halfThickness = double.CreateChecked(Thickness) * double.CreateChecked(0.5);
+            return Math.Abs(dist - double.CreateChecked(meanR)) - halfThickness;
         }
 
         /// <summary>
         /// Аппроксимация равенства двух колец.
         /// </summary>
+        /// <param name="other">Другое кольцо для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак аппроксимации двух колец с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Ring2<TNumber> other, double epsilon = 0.001)
         {
@@ -745,6 +868,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация кольца в строку формата "CenterX;CenterY;InnerDiameter;OuterDiameter".
         /// </summary>
+        /// <returns>Строковое представление кольца в формате "CenterX;CenterY;InnerDiameter;OuterDiameter".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{InnerDiameter};{OuterDiameter}");
@@ -753,6 +877,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация кольца в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числа для конвертации.</typeparam>
+        /// <returns>Кольцо в другом числовом типе.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Ring2<TTarget> ToRing2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>

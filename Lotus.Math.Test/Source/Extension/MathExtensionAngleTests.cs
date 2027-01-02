@@ -4,7 +4,7 @@ using NUnit.Framework.Legacy;
 namespace Lotus.Maths
 {
     [TestFixture]
-    public class MathCommonAngleTests
+    public class MathExtensionAngleTests
     {
         #region NormalizationFull Tests
         [Test]

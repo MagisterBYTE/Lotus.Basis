@@ -181,5 +181,129 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(ray.Direction, line.Direction);
         }
         #endregion
+
+        #region Closest, distance and intersection tests
+        [Test]
+        public void Ray3f_ClosestPoint_WithPointOnRay_ReturnsProjectedPoint()
+        {
+            var point = new Vector3<float>(5.0f, 5.0f, 0.0f);
+            var ray = new Ray3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(1.0f, 0.0f, 0.0f));
+
+            var result = ray.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Z, 0.1f);
+        }
+
+        [Test]
+        public void Ray3f_ClosestPoint_WithPointBehindRay_ReturnsRayPosition()
+        {
+            var point = new Vector3<float>(-5.0f, 5.0f, 0.0f);
+            var ray = new Ray3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(1.0f, 0.0f, 0.0f));
+
+            var result = ray.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(ray.Position, result);
+        }
+
+        [Test]
+        public void Ray3f_ClosestPoints_WithSphere_ReturnsClosestPair()
+        {
+            var ray = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(0.0f, 5.0f, 0.0f), 1.0f);
+
+            ray.ClosestPoints(in sphere, out var rayPoint, out var spherePoint);
+
+            ClassicAssert.AreEqual(0.0f, rayPoint.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, rayPoint.Y, 0.1f);
+            ClassicAssert.AreEqual(0.0f, spherePoint.X, 0.1f);
+            ClassicAssert.AreEqual(4.0f, spherePoint.Y, 0.1f);
+        }
+
+        [Test]
+        public void Ray3f_DistanceToPoint_ReturnsCorrectDistance()
+        {
+            var point = new Vector3<float>(5.0f, 5.0f, 0.0f);
+            var ray = new Ray3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(1.0f, 0.0f, 0.0f));
+
+            var distance = ray.DistanceToPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, distance, 0.0001f);
+        }
+
+        [Test]
+        public void Ray3f_Distance_WithSphereIntersection_ReturnsZero()
+        {
+            var ray = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(5.0f, 0.0f, 0.0f), 1.0f);
+
+            var distance = ray.Distance(in sphere);
+
+            ClassicAssert.AreEqual(0.0f, distance, 0.0001f);
+        }
+
+        [Test]
+        public void Ray3f_TryIntersect_WithSphereIntersection_ReturnsTrue()
+        {
+            var ray = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(5.0f, 0.0f, 0.0f), 1.0f);
+            ClassicAssert.IsTrue(ray.TryIntersect(in sphere, out TIntersectHit3D<float> _));
+        }
+
+        [Test]
+        public void Ray3f_TryIntersect_WithNoSphereIntersection_ReturnsFalse()
+        {
+            var ray = new Ray3<float>(new Vector3<float>(0.0f, 10.0f, 0.0f), new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+            ClassicAssert.IsFalse(ray.TryIntersect(in sphere, out TIntersectHit3D<float> _));
+        }
+
+        [Test]
+        public void Ray3f_TryIntersect_WithIntersectingRays_ReturnsPoint()
+        {
+            var rayA = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var rayB = new Ray3<float>(new Vector3<float>(5.0f, -5.0f, 0.0f), new Vector3<float>(0.0f, 1.0f, 0.0f));
+
+            var type = Ray3<float>.TryIntersect(in rayA, in rayB, out var point);
+
+            ClassicAssert.AreEqual(TIntersectType3D.Point, type);
+            ClassicAssert.AreEqual(5.0f, point.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, point.Y, 0.1f);
+        }
+
+        [Test]
+        public void Ray3f_TryIntersect_WithRaysPointingAway_ReturnsNone()
+        {
+            var rayA = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var rayB = new Ray3<float>(new Vector3<float>(5.0f, 5.0f, 0.0f), new Vector3<float>(0.0f, 1.0f, 0.0f));
+
+            var type = Ray3<float>.TryIntersect(in rayA, in rayB, out _);
+
+            ClassicAssert.AreEqual(TIntersectType3D.None, type);
+        }
+
+        [Test]
+        public void Ray3f_TryIntersect_WithSkewRays_ReturnsNone()
+        {
+            var rayA = new Ray3<float>(Vector3<float>.Zero, new Vector3<float>(1.0f, 0.0f, 0.0f));
+            var rayB = new Ray3<float>(new Vector3<float>(0.0f, 1.0f, 1.0f), new Vector3<float>(0.0f, 1.0f, 0.0f));
+
+            var type = Ray3<float>.TryIntersect(in rayA, in rayB, out _);
+
+            ClassicAssert.AreEqual(TIntersectType3D.None, type);
+        }
+
+        [Test]
+        public void Ray3f_TryIntersectPlane_InFront_ReturnsPoint()
+        {
+            var ray = new Ray3<float>(new Vector3<float>(0.0f, 5.0f, 0.0f), new Vector3<float>(0.0f, -1.0f, 0.0f));
+
+            ClassicAssert.IsTrue(ray.TryIntersectPlane(Plane3<float>.XZ, out var point, out var distance));
+            ClassicAssert.AreEqual(0.0f, point.Y, 0.1f);
+            ClassicAssert.AreEqual(5.0f, distance, 0.1f);
+        }
+        #endregion
+
     }
 }

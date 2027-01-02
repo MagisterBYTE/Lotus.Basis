@@ -229,5 +229,121 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(new Vector3<double>(0.0, 0.0, 4.0), segment.GetPointAtDistance(4.0));
         }
         #endregion
+
+        #region Closest, distance and intersection tests
+        [Test]
+        public void Segment3f_ClosestPoint_WithPointOnSegment_ReturnsSamePoint()
+        {
+            var point = new Vector3<float>(5.0f, 0.0f, 0.0f);
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+
+            var result = segment.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Z, 0.1f);
+        }
+
+        [Test]
+        public void Segment3f_ClosestPoint_WithPointBeforeStart_ReturnsStart()
+        {
+            var point = new Vector3<float>(-5.0f, 5.0f, 0.0f);
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+
+            var result = segment.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(segment.Start, result);
+        }
+
+        [Test]
+        public void Segment3f_ClosestPoint_WithPointAfterEnd_ReturnsEnd()
+        {
+            var point = new Vector3<float>(15.0f, 5.0f, 0.0f);
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+
+            var result = segment.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(segment.End, result);
+        }
+
+        [Test]
+        public void Segment3f_ClosestPoints_WithIntersectingSegments_ReturnsIntersectionPoint()
+        {
+            var segmentA = new Segment3<float>(Vector3<float>.Zero, new Vector3<float>(10.0f, 0.0f, 0.0f));
+            var segmentB = new Segment3<float>(new Vector3<float>(5.0f, -5.0f, 0.0f), new Vector3<float>(5.0f, 5.0f, 0.0f));
+
+            Segment3<float>.ClosestPoints(in segmentA, in segmentB, out var pointA, out var pointB);
+
+            ClassicAssert.AreEqual(5.0f, pointA.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
+            ClassicAssert.AreEqual(5.0f, pointB.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, pointB.Y, 0.1f);
+        }
+
+        [Test]
+        public void Segment3f_ClosestPoints_WithSphere_ReturnsClosestPair()
+        {
+            var segment = new Segment3<float>(new Vector3<float>(-10.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(0.0f, 5.0f, 0.0f), 1.0f);
+
+            segment.ClosestPoints(in sphere, out var segmentPoint, out var spherePoint);
+
+            ClassicAssert.AreEqual(0.0f, segmentPoint.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, segmentPoint.Y, 0.1f);
+            ClassicAssert.AreEqual(0.0f, spherePoint.X, 0.1f);
+            ClassicAssert.AreEqual(4.0f, spherePoint.Y, 0.1f);
+        }
+
+        [Test]
+        public void Segment3f_DistanceToPoint_ReturnsCorrectDistance()
+        {
+            var point = new Vector3<float>(5.0f, 5.0f, 0.0f);
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+
+            var distance = segment.DistanceToPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Segment3f_Distance_WithSphereIntersection_ReturnsZero()
+        {
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(5.0f, 0.0f, 0.0f), 1.0f);
+
+            var distance = segment.Distance(in sphere);
+
+            ClassicAssert.AreEqual(0.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Segment3f_Distance_WithSeparatedSphere_ReturnsGap()
+        {
+            var segment = new Segment3<float>(new Vector3<float>(-10.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(0.0f, 5.0f, 0.0f), 1.0f);
+
+            var distance = segment.Distance(in sphere);
+
+            ClassicAssert.AreEqual(4.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Segment3f_TryIntersect_WithSphereIntersection_ReturnsTrue()
+        {
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, 0.0f, 0.0f), new Vector3<float>(10.0f, 0.0f, 0.0f));
+            var sphere = new Sphere3<float>(new Vector3<float>(5.0f, 0.0f, 0.0f), 1.0f);
+            ClassicAssert.IsTrue(segment.TryIntersect(in sphere, out var hit));
+            ClassicAssert.AreEqual(TIntersectType3D.Segment, hit.IntersectType);
+        }
+
+        [Test]
+        public void Segment3f_TryIntersectPlane_CrossingSegment_ReturnsPoint()
+        {
+            var segment = new Segment3<float>(new Vector3<float>(0.0f, -2.0f, 0.0f), new Vector3<float>(0.0f, 2.0f, 0.0f));
+            ClassicAssert.IsTrue(segment.TryIntersectPlane(Plane3<float>.XZ, out var point));
+            ClassicAssert.AreEqual(0.0f, point.Y, 0.1f);
+        }
+        #endregion
+
     }
 }

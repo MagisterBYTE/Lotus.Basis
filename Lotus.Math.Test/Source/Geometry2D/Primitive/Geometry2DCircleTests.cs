@@ -171,5 +171,213 @@ namespace Lotus.Maths
             // Assert
             ClassicAssert.IsFalse(result);
         }
+
+        #region Closest, distance and intersection tests
+        [Test]
+        public void Circle2f_ClosestPoint_WithPointOnCircle_ReturnsSamePoint()
+        {
+            var point = new Vector2f(5.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_ClosestPoint_WithPointOutsideCircle_ReturnsPointOnCircle()
+        {
+            var point = new Vector2f(10.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_ClosestPoint_WithPointInsideCircle_ReturnsSamePoint()
+        {
+            var point = new Vector2f(2.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(2.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_ClosestPoint_WithPointAtCenter_ReturnsCenter()
+        {
+            var point = new Vector2f(0.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(0.0f, result.Length, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_ClosestPoints_WithIntersectingCircles_ReturnsClosestPoints()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(8.0f, 0.0f), 5.0f);
+
+            Circle2f.ClosestPoints(in circleA, in circleB, out var pointA, out var pointB);
+
+            ClassicAssert.GreaterOrEqual(pointA.Length, 0.0f);
+            ClassicAssert.GreaterOrEqual(pointB.Length, 0.0f);
+        }
+
+        [Test]
+        public void Circle2f_ClosestPoints_WithNonIntersectingCircles_ReturnsClosestPoints()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(20.0f, 0.0f), 5.0f);
+
+            Circle2f.ClosestPoints(in circleA, in circleB, out var pointA, out var pointB);
+
+            ClassicAssert.AreEqual(5.0f, pointA.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
+            ClassicAssert.AreEqual(15.0f, pointB.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, pointB.Y, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_SignedDistance_WithPointOnCircle_ReturnsZero()
+        {
+            var point = new Vector2f(5.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.SignedDistance(in point);
+
+            ClassicAssert.AreEqual(0.0f, result, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_SignedDistance_WithPointInsideCircle_ReturnsNegativeDistance()
+        {
+            var point = new Vector2f(2.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.SignedDistance(in point);
+
+            ClassicAssert.AreEqual(-3.0f, result, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_SignedDistance_WithPointOutsideCircle_ReturnsPositiveDistance()
+        {
+            var point = new Vector2f(10.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.SignedDistance(in point);
+
+            ClassicAssert.AreEqual(5.0f, result, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_Distance_WithIntersectingCircles_ReturnsNegativeDistance()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(8.0f, 0.0f), 5.0f);
+
+            var result = Circle2f.Distance(in circleA, in circleB);
+
+            ClassicAssert.Less(result, 0.0f);
+        }
+
+        [Test]
+        public void Circle2f_Distance_WithNonIntersectingCircles_ReturnsPositiveDistance()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(20.0f, 0.0f), 5.0f);
+
+            var result = Circle2f.Distance(in circleA, in circleB);
+
+            ClassicAssert.AreEqual(10.0f, result, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_Distance_WithTouchingCircles_ReturnsZero()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(10.0f, 0.0f), 5.0f);
+
+            var result = Circle2f.Distance(in circleA, in circleB);
+
+            ClassicAssert.AreEqual(0.0f, result, 0.1f);
+        }
+
+        [Test]
+        public void Circle2f_IsOnCircumference_WithPointOnCircle_ReturnsTrue()
+        {
+            var point = new Vector2f(5.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.IsOnCircumference(in point);
+
+            ClassicAssert.IsTrue(result);
+        }
+
+        [Test]
+        public void Circle2f_Contains_WithPointInsideCircle_ReturnsTrue()
+        {
+            var point = new Vector2f(2.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.Contains(in point);
+
+            ClassicAssert.IsTrue(result);
+        }
+
+        [Test]
+        public void Circle2f_Contains_WithPointOutsideCircle_ReturnsFalse()
+        {
+            var point = new Vector2f(10.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+
+            var result = circle.Contains(in point);
+
+            ClassicAssert.IsFalse(result);
+        }
+
+        [Test]
+        public void Circle2f_IntersectsWith_WithIntersectingCircles_ReturnsTrue()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(8.0f, 0.0f), 5.0f);
+
+            var result = circleA.IntersectsWith(in circleB);
+
+            ClassicAssert.IsTrue(result);
+        }
+
+        [Test]
+        public void Circle2f_IntersectsWith_WithNonIntersectingCircles_ReturnsFalse()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(20.0f, 0.0f), 5.0f);
+
+            var result = circleA.IntersectsWith(in circleB);
+
+            ClassicAssert.IsFalse(result);
+        }
+
+        [Test]
+        public void Circle2f_IntersectsWith_WithTouchingCircles_ReturnsTrue()
+        {
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(10.0f, 0.0f), 5.0f);
+
+            var result = circleA.IntersectsWith(in circleB);
+
+            ClassicAssert.IsTrue(result);
+        }
+        #endregion
+
     }
 }

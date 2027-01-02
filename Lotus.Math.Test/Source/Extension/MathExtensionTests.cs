@@ -10,7 +10,7 @@ namespace Lotus.Maths
     /// <summary>
     /// Статический класс для тестирования методов математического модуля.
     /// </summary>
-    public static class XMathTests
+    public static class XMathExtensionTests
     {
         /// <summary>
         /// Тестирование методов <see cref="XMath"/>.

@@ -4,7 +4,7 @@ using NUnit.Framework.Legacy;
 namespace Lotus.Maths
 {
     [TestFixture]
-    public class MathCommonBaseTests
+    public class MathExtensionBaseTests
     {
         #region XMath - IsZero Tests
         [Test]

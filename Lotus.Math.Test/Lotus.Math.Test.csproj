@@ -11,12 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Source\Serialization\MathSerializationXmlTests.cs" />
-    <Compile Remove="Source\Geometry2D\Geometry2DTests.cs" />
-    <Compile Remove="Source\Geometry3D\Geometry3DTransformTests.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.3.1" />

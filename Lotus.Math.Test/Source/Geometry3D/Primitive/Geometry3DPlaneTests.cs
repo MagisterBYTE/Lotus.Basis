@@ -174,5 +174,52 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(plane, (Plane3<float>)numerics);
         }
         #endregion
+
+        #region Closest, distance and intersection tests
+        [Test]
+        public void Plane3f_ClosestPoint_ReturnsProjectedPoint()
+        {
+            var plane = Plane3<float>.XZ;
+            var point = new Vector3<float>(3.0f, 5.0f, 1.0f);
+
+            var result = plane.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(3.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+            ClassicAssert.AreEqual(1.0f, result.Z, 0.1f);
+        }
+
+        [Test]
+        public void Plane3f_DistanceToPoint_ReturnsCorrectDistance()
+        {
+            var plane = Plane3<float>.XZ;
+            var point = new Vector3<float>(3.0f, 5.0f, 1.0f);
+
+            var distance = plane.DistanceToPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Plane3f_TryIntersectLine_ReturnsPoint()
+        {
+            var plane = Plane3<float>.XZ;
+            var line = new Line3<float>(new Vector3<float>(1.0f, 2.0f, 0.0f), new Vector3<float>(0.0f, -1.0f, 0.0f));
+
+            ClassicAssert.IsTrue(plane.TryIntersectLine(in line, out var point, out var distance));
+            ClassicAssert.AreEqual(1.0f, point.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, point.Y, 0.1f);
+            ClassicAssert.AreEqual(2.0f, distance, 0.1f);
+        }
+
+        [Test]
+        public void Plane3f_Contains_WithPointOnPlane_ReturnsTrue()
+        {
+            var plane = Plane3<float>.XZ;
+            var point = new Vector3<float>(3.0f, 0.0f, 1.0f);
+            ClassicAssert.IsTrue(plane.Contains(in point, 0.001f));
+        }
+        #endregion
+
     }
 }

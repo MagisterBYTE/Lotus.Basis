@@ -162,5 +162,112 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(3.0, point.Z, EpsilonD);
         }
         #endregion
+
+        #region Closest, distance and intersection tests
+        [Test]
+        public void Sphere3f_ClosestPoint_WithPointOutsideSphere_ReturnsPointOnSurface()
+        {
+            var point = new Vector3<float>(10.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+
+            var result = sphere.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
+            ClassicAssert.AreEqual(0.0f, result.Z, 0.1f);
+        }
+
+        [Test]
+        public void Sphere3f_ClosestPoint_WithPointInsideSphere_ReturnsSamePoint()
+        {
+            var point = new Vector3<float>(2.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+
+            var result = sphere.ClosestPoint(in point);
+
+            ClassicAssert.AreEqual(point, result);
+        }
+
+        [Test]
+        public void Sphere3f_ClosestPoints_ReturnsSurfacePoints()
+        {
+            var sphereA = new Sphere3<float>(Vector3<float>.Zero, 2.0f);
+            var sphereB = new Sphere3<float>(new Vector3<float>(10.0f, 0.0f, 0.0f), 3.0f);
+
+            Sphere3<float>.ClosestPoints(in sphereA, in sphereB, out var pointA, out var pointB);
+
+            ClassicAssert.AreEqual(2.0f, pointA.X, 0.1f);
+            ClassicAssert.AreEqual(7.0f, pointB.X, 0.1f);
+        }
+
+        [Test]
+        public void Sphere3f_SignedDistanceToPoint_ReturnsCorrectDistance()
+        {
+            var point = new Vector3<float>(10.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+
+            var distance = sphere.SignedDistanceToPoint(in point);
+
+            ClassicAssert.AreEqual(5.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Sphere3f_SignedDistanceToPoint_WithPointInsideSphere_ReturnsNegativeDistance()
+        {
+            var point = new Vector3<float>(2.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+
+            var distance = sphere.SignedDistanceToPoint(in point);
+
+            ClassicAssert.AreEqual(-3.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Sphere3f_Distance_ReturnsCorrectDistance()
+        {
+            var sphereA = new Sphere3<float>(Vector3<float>.Zero, 2.0f);
+            var sphereB = new Sphere3<float>(new Vector3<float>(10.0f, 0.0f, 0.0f), 3.0f);
+
+            var distance = sphereA.Distance(in sphereB);
+
+            ClassicAssert.AreEqual(5.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Sphere3f_Distance_WithOverlappingSpheres_ReturnsNegativeDistance()
+        {
+            var sphereA = new Sphere3<float>(Vector3<float>.Zero, 3.0f);
+            var sphereB = new Sphere3<float>(new Vector3<float>(4.0f, 0.0f, 0.0f), 3.0f);
+
+            var distance = sphereA.Distance(in sphereB);
+
+            ClassicAssert.AreEqual(-2.0f, distance, EpsilonF);
+        }
+
+        [Test]
+        public void Sphere3f_Contains_WithPointOnSphere_ReturnsTrue()
+        {
+            var point = new Vector3<float>(5.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+            ClassicAssert.IsTrue(sphere.Contains(in point));
+        }
+
+        [Test]
+        public void Sphere3f_Contains_WithPointInsideSphere_ReturnsTrue()
+        {
+            var point = new Vector3<float>(2.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+            ClassicAssert.IsTrue(sphere.Contains(in point));
+        }
+
+        [Test]
+        public void Sphere3f_Contains_WithPointOutsideSphere_ReturnsFalse()
+        {
+            var point = new Vector3<float>(10.0f, 0.0f, 0.0f);
+            var sphere = new Sphere3<float>(Vector3<float>.Zero, 5.0f);
+            ClassicAssert.IsFalse(sphere.Contains(in point));
+        }
+        #endregion
+
     }
 }

@@ -383,15 +383,7 @@ namespace Lotus.Maths
                 if (point.Y > yMax) yMax = point.Y;
             }
 
-            var rectArea = new Rect2f
-            {
-                X = xMin,
-                Width = xMax - xMin,
-                Y = yMin,
-                Height = yMax - yMin
-            };
-
-            return rectArea;
+            return new Rect2f(xMin, yMin, xMax - xMin, yMax - yMin);
         }
         #endregion
 
@@ -641,7 +633,7 @@ namespace Lotus.Maths
         /// <param name="updateSpline">Статус обновления сплайна.</param>
         public virtual void InsertControlPoint(int index, Vector2f point, bool updateSpline = false)
         {
-            _controlPoints = XArrayHelper.InsertAt(_controlPoints, point, index);
+            _controlPoints = InsertPoint(_controlPoints, point, index);
             if (updateSpline)
             {
                 this.OnUpdateSpline();
@@ -655,7 +647,7 @@ namespace Lotus.Maths
         /// <param name="updateSpline">Статус обновления сплайна.</param>
         public virtual void RemoveControlPoint(int index, bool updateSpline = false)
         {
-            _controlPoints = XArrayHelper.RemoveAt(_controlPoints, index);
+            _controlPoints = RemovePoint(_controlPoints, index);
             if (updateSpline)
             {
                 this.OnUpdateSpline();
@@ -673,7 +665,7 @@ namespace Lotus.Maths
             {
                 if (_controlPoints[i].Approximately(point))
                 {
-                    _controlPoints = XArrayHelper.RemoveAt(_controlPoints, i);
+                    _controlPoints = RemovePoint(_controlPoints, i);
                     if (updateSpline)
                     {
                         this.OnUpdateSpline();
@@ -689,6 +681,34 @@ namespace Lotus.Maths
         public virtual void ClearControlPoints()
         {
             Array.Clear(_controlPoints, 0, _controlPoints.Length);
+        }
+
+        /// <summary>
+        /// Вставка точки в массив контрольных точек.
+        /// </summary>
+        private static Vector2f[] InsertPoint(Vector2f[] points, Vector2f point, int index)
+        {
+            var result = new Vector2f[points.Length + 1];
+            Array.Copy(points, 0, result, 0, index);
+            result[index] = point;
+            Array.Copy(points, index, result, index + 1, points.Length - index);
+            return result;
+        }
+
+        /// <summary>
+        /// Удаление точки из массива контрольных точек.
+        /// </summary>
+        private static Vector2f[] RemovePoint(Vector2f[] points, int index)
+        {
+            if (index < 0 || index >= points.Length)
+            {
+                return points;
+            }
+
+            var result = new Vector2f[points.Length - 1];
+            Array.Copy(points, 0, result, 0, index);
+            Array.Copy(points, index + 1, result, index, points.Length - index - 1);
+            return result;
         }
         #endregion
     }
@@ -929,15 +949,7 @@ namespace Lotus.Maths
                 if (point.Y > yMax) yMax = point.Y;
             }
 
-            var rectArea = new Rect2f
-            {
-                X = xMin,
-                Width = xMax - xMin,
-                Y = yMin,
-                Height = yMax - yMin
-            };
-
-            return rectArea;
+            return new Rect2f(xMin, yMin, xMax - xMin, yMax - yMin);
         }
         #endregion
 
@@ -1142,7 +1154,7 @@ namespace Lotus.Maths
         /// <param name="updateSpline">Статус обновления сплайна.</param>
         public virtual void InsertControlPoint(int index, Vector3f point, bool updateSpline = false)
         {
-            _controlPoints = XArrayHelper.InsertAt(_controlPoints, point, index);
+            _controlPoints = InsertPoint(_controlPoints, point, index);
             if (updateSpline)
             {
                 this.OnUpdateSpline();
@@ -1156,7 +1168,7 @@ namespace Lotus.Maths
         /// <param name="updateSpline">Статус обновления сплайна.</param>
         public virtual void RemoveControlPoint(int index, bool updateSpline = false)
         {
-            _controlPoints = XArrayHelper.RemoveAt(_controlPoints, index);
+            _controlPoints = RemovePoint(_controlPoints, index);
             if (updateSpline)
             {
                 this.OnUpdateSpline();
@@ -1172,9 +1184,9 @@ namespace Lotus.Maths
         {
             for (var i = 0; i < _controlPoints.Length; i++)
             {
-                if (_controlPoints[i].Approximately(point))
+                if (_controlPoints[i].Approximately(point, 0.001f))
                 {
-                    _controlPoints = XArrayHelper.RemoveAt(_controlPoints, i);
+                    _controlPoints = RemovePoint(_controlPoints, i);
                     if (updateSpline)
                     {
                         this.OnUpdateSpline();
@@ -1190,6 +1202,34 @@ namespace Lotus.Maths
         public virtual void ClearControlPoints()
         {
             Array.Clear(_controlPoints, 0, _controlPoints.Length);
+        }
+
+        /// <summary>
+        /// Вставка точки в массив контрольных точек.
+        /// </summary>
+        private static Vector3f[] InsertPoint(Vector3f[] points, Vector3f point, int index)
+        {
+            var result = new Vector3f[points.Length + 1];
+            Array.Copy(points, 0, result, 0, index);
+            result[index] = point;
+            Array.Copy(points, index, result, index + 1, points.Length - index);
+            return result;
+        }
+
+        /// <summary>
+        /// Удаление точки из массива контрольных точек.
+        /// </summary>
+        private static Vector3f[] RemovePoint(Vector3f[] points, int index)
+        {
+            if (index < 0 || index >= points.Length)
+            {
+                return points;
+            }
+
+            var result = new Vector3f[points.Length - 1];
+            Array.Copy(points, 0, result, 0, index);
+            Array.Copy(points, index + 1, result, index, points.Length - index - 1);
+            return result;
         }
         #endregion
     }

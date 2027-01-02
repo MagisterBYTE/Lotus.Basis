@@ -31,13 +31,24 @@ namespace Lotus.Maths
 
         #region Constructors
         /// <summary>
+        /// Инициализирует фабрику конвертеров с компактной строковой записью.
+        /// </summary>
+        /// <remarks>
+        /// Конструктор без параметров нужен для <see cref="JsonConverterAttribute"/> на типе <see cref="Vector2{TNumber}"/>.
+        /// </remarks>
+        public Vector2JsonConverterFactory()
+            : this(compactStrings: true)
+        {
+        }
+
+        /// <summary>
         /// Инициализирует фабрику конвертеров для указанного режима записи.
         /// </summary>
         /// <param name="compactStrings">
         /// <c>true</c>, если запись выполняется компактной строкой;
         /// <c>false</c>, если запись выполняется объектом.
         /// </param>
-        public Vector2JsonConverterFactory(bool compactStrings = true)
+        public Vector2JsonConverterFactory(bool compactStrings)
         {
             _compactStrings = compactStrings;
         }
@@ -204,13 +215,24 @@ namespace Lotus.Maths
 
         #region Constructors
         /// <summary>
+        /// Инициализирует фабрику конвертеров с компактной строковой записью.
+        /// </summary>
+        /// <remarks>
+        /// Конструктор без параметров нужен для <see cref="JsonConverterAttribute"/> на типе <see cref="Vector3{TNumber}"/>.
+        /// </remarks>
+        public Vector3JsonConverterFactory()
+            : this(compactStrings: true)
+        {
+        }
+
+        /// <summary>
         /// Инициализирует фабрику конвертеров для указанного режима записи.
         /// </summary>
         /// <param name="compactStrings">
         /// <c>true</c>, если запись выполняется компактной строкой;
         /// <c>false</c>, если запись выполняется объектом.
         /// </param>
-        public Vector3JsonConverterFactory(bool compactStrings = true)
+        public Vector3JsonConverterFactory(bool compactStrings)
         {
             _compactStrings = compactStrings;
         }
@@ -383,13 +405,24 @@ namespace Lotus.Maths
 
         #region Constructors
         /// <summary>
+        /// Инициализирует фабрику конвертеров с компактной строковой записью.
+        /// </summary>
+        /// <remarks>
+        /// Конструктор без параметров нужен для <see cref="JsonConverterAttribute"/> на типе <see cref="Vector4{TNumber}"/>.
+        /// </remarks>
+        public Vector4JsonConverterFactory()
+            : this(compactStrings: true)
+        {
+        }
+
+        /// <summary>
         /// Инициализирует фабрику конвертеров для указанного режима записи.
         /// </summary>
         /// <param name="compactStrings">
         /// <c>true</c>, если запись выполняется компактной строкой;
         /// <c>false</c>, если запись выполняется объектом.
         /// </param>
-        public Vector4JsonConverterFactory(bool compactStrings = true)
+        public Vector4JsonConverterFactory(bool compactStrings)
         {
             _compactStrings = compactStrings;
         }

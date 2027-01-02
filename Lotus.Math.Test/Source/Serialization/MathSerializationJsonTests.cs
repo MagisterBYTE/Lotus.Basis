@@ -220,6 +220,35 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Type attribute tests
+        [Test]
+        public void JsonConverterAttribute_WithoutOptions_UsesCompactFormat()
+        {
+            var original = new Vector2f(1.5f, 2.5f);
+
+            var json = JsonSerializer.Serialize(original);
+            var result = JsonSerializer.Deserialize<Vector2f>(json);
+
+            ClassicAssert.AreEqual("\"1.5;2.5\"", json);
+            ClassicAssert.AreEqual(original.X, result.X, EpsilonF);
+            ClassicAssert.AreEqual(original.Y, result.Y, EpsilonF);
+        }
+
+        [Test]
+        public void JsonConverterAttribute_CanBeOverriddenByObjectMode()
+        {
+            var original = new Rect2f(1.0f, 2.0f, 10.0f, 20.0f);
+            var settings = new JsonSerializerOptions().AddMathConverters(compactStrings: false);
+
+            var json = JsonSerializer.Serialize(original, settings);
+            var result = JsonSerializer.Deserialize<Rect2f>(json, settings);
+
+            ClassicAssert.AreEqual("{\"X\":1,\"Y\":2,\"Width\":10,\"Height\":20}", json);
+            ClassicAssert.AreEqual(original.Width, result.Width, EpsilonF);
+            ClassicAssert.AreEqual(original.Height, result.Height, EpsilonF);
+        }
+        #endregion
+
         #region Complex Object Tests
         [Test]
         public void AddMathConverters_WithComplexObject_RoundTrip()

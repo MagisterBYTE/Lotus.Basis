@@ -360,7 +360,7 @@ namespace Lotus.Maths
         public static void ClosestPoints(in Line2<TNumber> lineA, in Line2<TNumber> lineB,
             out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
         {
-            if (TryIntersect(in lineA, in lineB, out var intersection))
+            if (TryIntersect(in lineA, in lineB, out Vector2<TNumber> intersection))
             {
                 pointA = intersection;
                 pointB = intersection;

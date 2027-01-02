@@ -520,7 +520,7 @@ namespace Lotus.Maths
         public static void ClosestPoints(in Ray2<TNumber> rayA, in Ray2<TNumber> rayB,
             out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
         {
-            if (TryIntersect(in rayA, in rayB, out var intersection))
+            if (TryIntersect(in rayA, in rayB, out Vector2<TNumber> intersection))
             {
                 pointA = intersection;
                 pointB = intersection;
@@ -608,7 +608,7 @@ namespace Lotus.Maths
         public static void ClosestPoints(in Ray2<TNumber> ray, in Circle2<TNumber> circle,
             out Vector2<TNumber> rayPoint, out Vector2<TNumber> circlePoint)
         {
-            if (TryIntersect(in ray, in circle, out var intersection))
+            if (TryIntersect(in ray, in circle, out Vector2<TNumber> intersection))
             {
                 rayPoint = intersection;
                 circlePoint = intersection;

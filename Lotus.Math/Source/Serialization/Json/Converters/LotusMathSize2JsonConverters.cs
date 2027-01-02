@@ -31,13 +31,24 @@ namespace Lotus.Maths
 
         #region Constructors
         /// <summary>
+        /// Инициализирует фабрику конвертеров с компактной строковой записью.
+        /// </summary>
+        /// <remarks>
+        /// Конструктор без параметров нужен для <see cref="JsonConverterAttribute"/> на типе <see cref="Size2{TNumber}"/>.
+        /// </remarks>
+        public Size2JsonConverterFactory()
+            : this(compactStrings: true)
+        {
+        }
+
+        /// <summary>
         /// Инициализирует фабрику конвертеров для указанного режима записи.
         /// </summary>
         /// <param name="compactStrings">
         /// <c>true</c>, если запись выполняется компактной строкой;
         /// <c>false</c>, если запись выполняется объектом.
         /// </param>
-        public Size2JsonConverterFactory(bool compactStrings = true)
+        public Size2JsonConverterFactory(bool compactStrings)
         {
             _compactStrings = compactStrings;
         }

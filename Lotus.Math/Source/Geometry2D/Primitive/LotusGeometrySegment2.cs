@@ -184,9 +184,9 @@ namespace Lotus.Maths
         public static bool TryIntersect(in Segment2<TNumber> segment1, in Segment2<TNumber> segment2,
             out TIntersectHit2D<TNumber> hit)
         {
-            if (TryIntersect(in segment1, in segment2, out var point))
+            if (TryIntersect(in segment1, in segment2, out Vector2<TNumber> point))
             {
-                hit = TIntersectHit2D<TNumber>.Point(point.Cast<TNumber>());
+                hit = TIntersectHit2D<TNumber>.Point(in point);
                 return true;
             }
             var dir1 = segment1.Direction;
@@ -290,7 +290,7 @@ namespace Lotus.Maths
         public static void ClosestPoints(in Segment2<TNumber> segment1, in Segment2<TNumber> segment2,
             out Vector2<TNumber> segment1Point, out Vector2<TNumber> segment2Point)
         {
-            if (TryIntersect(in segment1, in segment2, out var intersection))
+            if (TryIntersect(in segment1, in segment2, out Vector2<TNumber> intersection))
             {
                 segment1Point = intersection;
                 segment2Point = intersection;
@@ -352,7 +352,7 @@ namespace Lotus.Maths
                 if (segLen > XMathConstants<TNumber>.ZeroTolerance)
                 {
                     var ray = segment.ToRay2();
-                    if (Ray2<TNumber>.TryIntersect(in ray, in circle, out var hit))
+                    if (Ray2<TNumber>.TryIntersect(in ray, in circle, out Vector2<TNumber> hit))
                     {
                         if (double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in hit)) <= segLen + XMathConstants<TNumber>.Epsilon)
                         {

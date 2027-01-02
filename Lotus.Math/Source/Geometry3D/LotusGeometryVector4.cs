@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
 
 namespace Lotus.Maths
 {
@@ -21,6 +22,7 @@ namespace Lotus.Maths
     /// <typeparam name="TNumber">Числовой тип компонентов вектора.</typeparam>
     [Serializable]
     [StructLayout(LayoutKind.Sequential)]
+    [JsonConverter(typeof(Vector4JsonConverterFactory))]
     public readonly struct Vector4<TNumber> :
         IEquatable<Vector4<TNumber>>,
         IComparable<Vector4<TNumber>>,

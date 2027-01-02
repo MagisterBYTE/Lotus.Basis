@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
 
 namespace Lotus.Maths
 {
@@ -18,6 +19,7 @@ namespace Lotus.Maths
     /// </remarks>
     [Serializable]
     [StructLayout(LayoutKind.Sequential)]
+    [JsonConverter(typeof(Size2JsonConverterFactory))]
     public readonly struct Size2<TNumber> : IEquatable<Size2<TNumber>>, IComparable<Size2<TNumber>>, ISpanFormattable
         where TNumber : unmanaged, INumber<TNumber>
     {

@@ -309,10 +309,14 @@ namespace Lotus.Maths
         public void CreateFromPivotPoint(Vector3f start, Vector3f point1, Vector3f point2, Vector3f end)
         {
             _controlPoints[0] = start;
-            _controlPoints[1].X = ((-5 * start.X) + (18 * point1.X) - (9 * point2.X) + (2 * end.X)) / 6;
-            _controlPoints[1].Y = ((-5 * start.Y) + (18 * point1.Y) - (9 * point2.Y) + (2 * end.Y)) / 6;
-            _controlPoints[2].X = ((2 * start.X) - (9 * point1.X) + (18 * point2.X) - (5 * end.X)) / 6;
-            _controlPoints[2].Y = ((2 * start.Y) - (9 * point1.Y) + (18 * point2.Y) - (5 * end.Y)) / 6;
+            _controlPoints[1] = new Vector3f(
+                ((-5 * start.X) + (18 * point1.X) - (9 * point2.X) + (2 * end.X)) / 6,
+                ((-5 * start.Y) + (18 * point1.Y) - (9 * point2.Y) + (2 * end.Y)) / 6,
+                ((-5 * start.Z) + (18 * point1.Z) - (9 * point2.Z) + (2 * end.Z)) / 6);
+            _controlPoints[2] = new Vector3f(
+                ((2 * start.X) - (9 * point1.X) + (18 * point2.X) - (5 * end.X)) / 6,
+                ((2 * start.Y) - (9 * point1.Y) + (18 * point2.Y) - (5 * end.Y)) / 6,
+                ((2 * start.Z) - (9 * point1.Z) + (18 * point2.Z) - (5 * end.Z)) / 6);
             _controlPoints[3] = end;
         }
 
@@ -442,7 +446,7 @@ namespace Lotus.Maths
             }
             else
             {
-                time = XMath.Clamp01(time) * CurveCount;
+                time = Math.Clamp(time, 0f, 1f) * CurveCount;
                 indexCurve = (int)time;
                 time -= indexCurve;
                 indexCurve *= 3;
@@ -679,11 +683,11 @@ namespace Lotus.Maths
         {
             var point = _controlPoints[_controlPoints.Length - 1];
             Array.Resize(ref _controlPoints, _controlPoints.Length + 3);
-            point.X += 100f;
+            point = point.WithX(point.X + 100f);
             _controlPoints[_controlPoints.Length - 3] = point;
-            point.X += 100f;
+            point = point.WithX(point.X + 100f);
             _controlPoints[_controlPoints.Length - 2] = point;
-            point.X += 100f;
+            point = point.WithX(point.X + 100f);
             _controlPoints[_controlPoints.Length - 1] = point;
 
             Array.Resize(ref _handleModes, _handleModes.Length + 1);

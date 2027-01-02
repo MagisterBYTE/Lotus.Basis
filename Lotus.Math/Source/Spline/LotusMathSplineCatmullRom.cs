@@ -197,7 +197,7 @@ namespace Lotus.Maths
             }
             else
             {
-                time = XMath.Clamp01(time) * CurveCount;
+                time = Math.Clamp(time, 0f, 1f) * CurveCount;
                 indexCurve = (int)time;
                 time -= indexCurve;
                 indexCurve *= 1;

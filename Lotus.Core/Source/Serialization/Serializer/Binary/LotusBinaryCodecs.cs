@@ -10,8 +10,8 @@ namespace Lotus.Core.Serialization
     /// (математических структур, геометрических примитивов и сторонних классов),
     /// которые не зависят от <c>Lotus.Core</c> и не реализуют <see cref="ILotusBinarySerializable"/>.
     /// </summary>
-    /// <typeparam name="T">Тип сериализуемого значения или объекта.</typeparam>
-    public interface ILotusBinaryCodec<T>
+    /// <typeparam name="TValue">Тип сериализуемого значения или объекта.</typeparam>
+    public interface ILotusBinaryCodec<TValue>
     {
         /// <summary>
         /// Записывает значение <paramref name="value"/> в буфер <paramref name="writer"/>.
@@ -19,17 +19,17 @@ namespace Lotus.Core.Serialization
         /// <param name="writer">Приемник байтов.</param>
         /// <param name="value">Сериализуемое значение (передается по ссылке для избежания копирования крупных структур).</param>
         /// <param name="context">Необязательный контекст сериализации.</param>
-        void Write(IBufferWriter<byte> writer, in T value, SerializationContext? context = null);
+        void Write(IBufferWriter<byte> writer, in TValue value, SerializationContext? context = null);
 
         /// <summary>
-        /// Читает значение типа <typeparamref name="T"/> из буфера <paramref name="source"/>,
+        /// Читает значение типа <typeparamref name="TValue"/> из буфера <paramref name="source"/>,
         /// сдвигая <paramref name="offset"/> на количество прочитанных байт.
         /// </summary>
         /// <param name="source">Входной срез байтов.</param>
         /// <param name="offset">Текущая позиция чтения в буфере.</param>
         /// <param name="context">Необязательный контекст десериализации.</param>
         /// <returns>Десериализованное значение.</returns>
-        T Read(ReadOnlySpan<byte> source, ref int offset, SerializationContext? context = null);
+        TValue Read(ReadOnlySpan<byte> source, ref int offset, SerializationContext? context = null);
     }
 
     /// <summary>

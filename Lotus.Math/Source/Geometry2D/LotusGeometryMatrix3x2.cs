@@ -43,6 +43,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сложение двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат сложения.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Add(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right, out Matrix3x2<TNumber> result)
         {
@@ -55,6 +58,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сложение двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат сложения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Add(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right)
         {
@@ -67,6 +73,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычитание двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат вычитания.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Subtract(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right, out Matrix3x2<TNumber> result)
         {
@@ -79,6 +88,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычитание двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат вычитания.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Subtract(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right)
         {
@@ -91,6 +103,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Масштабирование матрицы на скаляр.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат умножения.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Multiply(in Matrix3x2<TNumber> left, TNumber right, out Matrix3x2<TNumber> result)
         {
@@ -103,6 +118,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Масштабирование матрицы на скаляр.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Multiply(in Matrix3x2<TNumber> left, TNumber right)
         {
@@ -115,6 +133,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Масштабирование матрицы на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Multiply(in Matrix3x2<TNumber> left, double right)
         {
@@ -130,6 +151,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение двух матриц трансформации.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат умножения.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Multiply(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right, out Matrix3x2<TNumber> result)
         {
@@ -145,6 +169,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение двух матриц трансформации.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Multiply(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right)
         {
@@ -155,6 +182,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление матрицы на скаляр.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат деления.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Divide(in Matrix3x2<TNumber> left, TNumber right, out Matrix3x2<TNumber> result)
         {
@@ -167,6 +197,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление матрицы на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат деления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Divide(in Matrix3x2<TNumber> left, double right)
         {
@@ -177,6 +210,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Покомпонентное деление двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <param name="result">Результат деления.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Divide(in Matrix3x2<TNumber> left, in Matrix3x2<TNumber> right, out Matrix3x2<TNumber> result)
         {
@@ -189,6 +225,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Отрицание всех элементов матрицы.
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <param name="result">Результат отрицания.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Negate(in Matrix3x2<TNumber> value, out Matrix3x2<TNumber> result)
         {
@@ -201,6 +239,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Отрицание всех элементов матрицы.
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <returns>Результат отрицания.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Negate(in Matrix3x2<TNumber> value)
         {
@@ -211,6 +251,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция между двумя матрицами.
         /// </summary>
+        /// <param name="start">Начальная матрица.</param>
+        /// <param name="end">Конечная матрица.</param>
+        /// <param name="time">Время интерполяции.</param>
+        /// <param name="result">Результат интерполяции.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Lerp(in Matrix3x2<TNumber> start, in Matrix3x2<TNumber> end, double time, out Matrix3x2<TNumber> result)
         {
@@ -233,6 +277,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Линейная интерполяция между двумя матрицами.
         /// </summary>
+        /// <param name="start">Начальная матрица.</param>
+        /// <param name="end">Конечная матрица.</param>
+        /// <param name="time">Время интерполяции.</param>
+        /// <returns>Результат интерполяции.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Lerp(in Matrix3x2<TNumber> start, in Matrix3x2<TNumber> end, double time)
         {
@@ -243,6 +291,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Кубическая интерполяция (SmoothStep) между двумя матрицами.
         /// </summary>
+        /// <param name="start">Начальная матрица.</param>
+        /// <param name="end">Конечная матрица.</param>
+        /// <param name="time">Время интерполяции.</param>
+        /// <param name="result">Результат интерполяции.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void SmoothStep(in Matrix3x2<TNumber> start, in Matrix3x2<TNumber> end, double time, out Matrix3x2<TNumber> result)
         {
@@ -254,6 +306,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Кубическая интерполяция (SmoothStep) между двумя матрицами.
         /// </summary>
+        /// <param name="start">Начальная матрица.</param>
+        /// <param name="end">Конечная матрица.</param>
+        /// <param name="time">Время интерполяции.</param>
+        /// <returns>Результат интерполяции.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> SmoothStep(in Matrix3x2<TNumber> start, in Matrix3x2<TNumber> end, double time)
         {
@@ -264,6 +320,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования вдоль осей X и Y.
         /// </summary>
+        /// <param name="scale">Вектор масштабирования.</param>
+        /// <param name="result">Результат масштабирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Scaling(in Vector2<TNumber> scale, out Matrix3x2<TNumber> result)
         {
@@ -273,6 +331,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования вдоль осей X и Y.
         /// </summary>
+        /// <param name="scale">Вектор масштабирования.</param>
+        /// <returns>Результат масштабирования.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Scaling(in Vector2<TNumber> scale)
         {
@@ -282,6 +342,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования вдоль осей X и Y.
         /// </summary>
+        /// <param name="x">Масштаб по оси X.</param>
+        /// <param name="y">Масштаб по оси Y.</param>
+        /// <param name="result">Результат масштабирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Scaling(TNumber x, TNumber y, out Matrix3x2<TNumber> result)
         {
@@ -294,6 +357,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования вдоль осей X и Y.
         /// </summary>
+        /// <param name="x">Масштаб по оси X.</param>
+        /// <param name="y">Масштаб по оси Y.</param>
+        /// <returns>Результат масштабирования.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Scaling(TNumber x, TNumber y)
         {
@@ -306,6 +372,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы равномерного масштабирования вдоль обеих осей.
         /// </summary>
+        /// <param name="scale">Масштаб по оси X и Y.</param>
+        /// <param name="result">Результат масштабирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Scaling(TNumber scale, out Matrix3x2<TNumber> result)
         {
@@ -318,6 +386,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы равномерного масштабирования вдоль обеих осей.
         /// </summary>
+        /// <param name="scale">Масштаб по оси X и Y.</param>
+        /// <returns>Результат масштабирования.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Scaling(TNumber scale)
         {
@@ -327,6 +397,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования относительно заданного центра.
         /// </summary>
+        /// <param name="x">Масштаб по оси X.</param>
+        /// <param name="y">Масштаб по оси Y.</param>
+        /// <param name="center">Центр масштабирования.</param>
+        /// <returns>Результат масштабирования.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Scaling(TNumber x, TNumber y, in Vector2<TNumber> center)
         {
@@ -340,6 +414,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы масштабирования относительно заданного центра.
         /// </summary>
+        /// <param name="x">Масштаб по оси X.</param>
+        /// <param name="y">Масштаб по оси Y.</param>
+        /// <param name="center">Центр масштабирования.</param>
+        /// <param name="result">Результат масштабирования.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Scaling(TNumber x, TNumber y, in Vector2<TNumber> center, out Matrix3x2<TNumber> result)
         {
@@ -349,6 +427,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы вращения на заданный угол в радианах.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="result">Результат вращения.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Rotation(double angleRadians, out Matrix3x2<TNumber> result)
         {
@@ -365,6 +445,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы вращения на заданный угол в радианах.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <returns>Результат вращения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Rotation(double angleRadians)
         {
@@ -375,6 +457,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы вращения на заданный угол в радианах вокруг указанного центра.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="center">Центр вращения.</param>
+        /// <returns>Результат вращения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Rotation(double angleRadians, in Vector2<TNumber> center)
         {
@@ -385,6 +470,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы вращения на заданный угол в радианах вокруг указанного центра.
         /// </summary>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="center">Центр вращения.</param>
+        /// <param name="result">Результат вращения.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Rotation(double angleRadians, in Vector2<TNumber> center, out Matrix3x2<TNumber> result)
         {
@@ -408,6 +496,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание комбинированной матрицы трансформации (масштаб -> поворот -> перенос).
         /// </summary>
+        /// <param name="xScale">Масштаб по оси X.</param>
+        /// <param name="yScale">Масштаб по оси Y.</param>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="xOffset">Перенос по оси X.</param>
+        /// <param name="yOffset">Перенос по оси Y.</param>
+        /// <param name="result">Результат трансформации.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Transformation(TNumber xScale, TNumber yScale, double angleRadians, TNumber xOffset, TNumber yOffset, out Matrix3x2<TNumber> result)
         {
@@ -417,6 +511,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание комбинированной матрицы трансформации (масштаб -> поворот -> перенос).
         /// </summary>
+        /// <param name="xScale">Масштаб по оси X.</param>
+        /// <param name="yScale">Масштаб по оси Y.</param>
+        /// <param name="angleRadians">Угол в радианах.</param>
+        /// <param name="xOffset">Перенос по оси X.</param>
+        /// <param name="yOffset">Перенос по оси Y.</param>
+        /// <returns>Результат трансформации.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Transformation(TNumber xScale, TNumber yScale, double angleRadians, TNumber xOffset, TNumber yOffset)
         {
@@ -427,6 +527,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы переноса по заданному вектору.
         /// </summary>
+        /// <param name="value">Вектор переноса.</param>
+        /// <param name="result">Результат переноса.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Translation(in Vector2<TNumber> value, out Matrix3x2<TNumber> result)
         {
@@ -436,6 +538,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы переноса по заданному вектору.
         /// </summary>
+        /// <param name="value">Вектор переноса.</param>
+        /// <returns>Результат переноса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Translation(in Vector2<TNumber> value)
         {
@@ -445,6 +549,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы переноса по координатам X и Y.
         /// </summary>
+        /// <param name="x">Перенос по оси X.</param>
+        /// <param name="y">Перенос по оси Y.</param>
+        /// <param name="result">Результат переноса.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Translation(TNumber x, TNumber y, out Matrix3x2<TNumber> result)
         {
@@ -457,6 +564,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы переноса по координатам X и Y.
         /// </summary>
+        /// <param name="x">Перенос по оси X.</param>
+        /// <param name="y">Перенос по оси Y.</param>
+        /// <returns>Результат переноса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Translation(TNumber x, TNumber y)
         {
@@ -469,6 +579,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация точки матрицей (с учётом переноса).
         /// </summary>
+        /// <param name="matrix">Матрица.</param>
+        /// <param name="point">Точка.</param>
+        /// <returns>Результат трансформации точки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> TransformPoint(in Matrix3x2<TNumber> matrix, in Vector2<TNumber> point)
         {
@@ -480,6 +593,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация точки матрицей (с учётом переноса).
         /// </summary>
+        /// <param name="matrix">Матрица.</param>
+        /// <param name="point">Точка.</param>
+        /// <param name="result">Результат трансформации точки.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void TransformPoint(in Matrix3x2<TNumber> matrix, in Vector2<TNumber> point, out Vector2<TNumber> result)
         {
@@ -489,6 +605,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора направления матрицей (без учёта переноса).
         /// </summary>
+        /// <param name="matrix">Матрица.</param>
+        /// <param name="vector">Вектор направления.</param>
+        /// <returns>Результат трансформации вектора направления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> TransformVector(in Matrix3x2<TNumber> matrix, in Vector2<TNumber> vector)
         {
@@ -500,6 +619,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора направления матрицей (без учёта переноса).
         /// </summary>
+        /// <param name="matrix">Матрица.</param>
+        /// <param name="vector">Вектор направления.</param>
+        /// <param name="result">Результат трансформации вектора направления.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void TransformVector(in Matrix3x2<TNumber> matrix, in Vector2<TNumber> vector, out Vector2<TNumber> result)
         {
@@ -509,6 +631,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы наклона (сдвига) по углам в радианах.
         /// </summary>
+        /// <param name="angleXRadians">Угол в радианах по оси X.</param>
+        /// <param name="angleYRadians">Угол в радианах по оси Y.</param>
+        /// <returns>Результат создания матрицы наклона.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Skew(double angleXRadians, double angleYRadians)
         {
@@ -519,6 +644,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы наклона (сдвига) по углам в радианах.
         /// </summary>
+        /// <param name="angleXRadians">Угол в радианах по оси X.</param>
+        /// <param name="angleYRadians">Угол в радианах по оси Y.</param>
+        /// <param name="result">Результат создания матрицы наклона.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Skew(double angleXRadians, double angleYRadians, out Matrix3x2<TNumber> result)
         {
@@ -534,6 +662,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление обратной матрицы.
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <returns>Результат вычисления обратной матрицы.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> Invert(in Matrix3x2<TNumber> value)
         {
@@ -544,6 +674,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление обратной матрицы. Возвращает <see cref="Identity"/>, если определитель равен нулю.
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <param name="result">Результат вычисления обратной матрицы.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Invert(in Matrix3x2<TNumber> value, out Matrix3x2<TNumber> result)
         {
@@ -575,6 +707,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Попытка вычисления обратной матрицы.
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <param name="result">Результат вычисления обратной матрицы.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool TryInvert(in Matrix3x2<TNumber> value, out Matrix3x2<TNumber> result)
         {
@@ -593,6 +727,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства двух матриц.
         /// </summary>
+        /// <param name="a">Первая матрица.</param>
+        /// <param name="b">Вторая матрица.</param>
+        /// <param name="epsilon">Порог погрешности.</param>
+        /// <returns>Результат аппроксимации равенства двух матриц.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool Approximately(in Matrix3x2<TNumber> a, in Matrix3x2<TNumber> b, double epsilon = 0.0001)
         {
@@ -709,6 +847,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Инициализирует новый экземпляр матрицы указанными элементами.
         /// </summary>
+        /// <param name="m11">Элемент (1,1).</param>
+        /// <param name="m12">Элемент (1,2).</param>
+        /// <param name="m21">Элемент (2,1).</param>
+        /// <param name="m22">Элемент (2,2).</param>
+        /// <param name="m31">Элемент (3,1).</param>
+        /// <param name="m32">Элемент (3,2).</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2(TNumber m11, TNumber m12, TNumber m21, TNumber m22, TNumber m31, TNumber m32)
         {
@@ -723,6 +867,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Инициализирует новый экземпляр матрицы из диапазона из 6 элементов.
         /// </summary>
+        /// <param name="values">Диапазон из 6 элементов.</param>
         public Matrix3x2(ReadOnlySpan<TNumber> values)
         {
             if (values.Length < 6)
@@ -741,6 +886,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Инициализирует новый экземпляр матрицы из <see cref="System.Numerics.Matrix3x2"/>.
         /// </summary>
+        /// <param name="matrix">Матрица <see cref="System.Numerics.Matrix3x2"/>.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2(System.Numerics.Matrix3x2 matrix)
         {
@@ -757,6 +903,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет равенство текущего экземпляра с указанным объектом.
         /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Результат сравнения.</returns>
         public override bool Equals(object? obj)
         {
             return obj is Matrix3x2<TNumber> matrix && Equals(matrix);
@@ -765,6 +913,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет точное равенство двух матриц по компонентам.
         /// </summary>
+        /// <param name="other">Другая матрица.</param>
+        /// <returns>Результат сравнения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Equals(Matrix3x2<TNumber> other)
         {
@@ -776,6 +926,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает хеш-код матрицы.
         /// </summary>
+        /// <returns>Хеш-код матрицы.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()
         {
@@ -785,6 +936,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению.
         /// </summary>
+        /// <returns>Текстовое представление матрицы.</returns>
         public override string ToString()
         {
             return ToString(null, CultureInfo.InvariantCulture);
@@ -793,6 +945,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению с указанным форматом.
         /// </summary>
+        /// <param name="format">Формат.</param>
+        /// <param name="formatProvider">Поставщик формата.</param>
+        /// <returns>Текстовое представление матрицы.</returns>
         public string ToString(string? format, IFormatProvider? formatProvider = null)
         {
             var provider = formatProvider ?? CultureInfo.InvariantCulture;
@@ -805,6 +960,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование матрицы в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Результат форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -821,6 +981,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сложение двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат сложения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator +(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -830,6 +993,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Унарный плюс (возвращает матрицу без изменений).
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <returns>Результат унарного плюса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator +(Matrix3x2<TNumber> value)
         {
@@ -839,6 +1004,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычитание двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат вычитания.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator -(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -848,6 +1016,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Унарный минус (отрицание всех элементов матрицы).
         /// </summary>
+        /// <param name="value">Матрица.</param>
+        /// <returns>Результат унарного минуса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator -(Matrix3x2<TNumber> value)
         {
@@ -857,6 +1027,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра на матрицу.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator *(TNumber left, Matrix3x2<TNumber> right)
         {
@@ -866,6 +1039,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение матрицы на скаляр.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator *(Matrix3x2<TNumber> left, TNumber right)
         {
@@ -875,6 +1051,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра типа <see cref="double"/> на матрицу.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator *(double left, Matrix3x2<TNumber> right)
         {
@@ -884,6 +1063,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение матрицы на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator *(Matrix3x2<TNumber> left, double right)
         {
@@ -893,6 +1075,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат умножения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator *(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -902,6 +1087,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение вектора на матрицу (трансформация точки с учётом переноса).
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="matrix">Матрица.</param>
+        /// <returns>Результат трансформации точки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(Vector2<TNumber> vector, Matrix3x2<TNumber> matrix)
         {
@@ -911,6 +1099,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление матрицы на скаляр.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат деления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator /(Matrix3x2<TNumber> left, TNumber right)
         {
@@ -921,6 +1112,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление матрицы на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат деления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator /(Matrix3x2<TNumber> left, double right)
         {
@@ -930,6 +1124,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Покомпонентное деление двух матриц.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат деления.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix3x2<TNumber> operator /(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -940,6 +1137,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка матриц на точное равенство.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат равенства.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -949,6 +1149,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка матриц на неравенство.
         /// </summary>
+        /// <param name="left">Левая матрица.</param>
+        /// <param name="right">Правая матрица.</param>
+        /// <returns>Результат неравенства.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Matrix3x2<TNumber> left, Matrix3x2<TNumber> right)
         {
@@ -960,6 +1163,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="System.Numerics.Matrix3x2"/>.
         /// </summary>
+        /// <param name="matrix">Матрица.</param>
+        /// <returns>Результат преобразования в матрицу <see cref="System.Numerics.Matrix3x2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator System.Numerics.Matrix3x2(Matrix3x2<TNumber> matrix)
         {
@@ -972,6 +1177,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="System.Numerics.Matrix3x2"/>.
         /// </summary>
+        /// <param name="matrix">Матрица <see cref="System.Numerics.Matrix3x2"/>.</param>
+        /// <returns>Результат преобразования в матрицу <see cref="Matrix3x2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Matrix3x2<TNumber>(System.Numerics.Matrix3x2 matrix)
         {
@@ -986,6 +1193,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Доступ к элементу матрицы по линейному индексу [0..5].
         /// </summary>
+        /// <param name="index">Индекс элемента.</param>
+        /// <returns>Элемент матрицы.</returns>
         public TNumber this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1004,6 +1213,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Доступ к элементу матрицы по строке [0..2] и столбцу [0..1].
         /// </summary>
+        /// <param name="row">Индекс строки.</param>
+        /// <param name="column">Индекс столбца.</param>
+        /// <returns>Элемент матрицы.</returns>
         public TNumber this[int row, int column]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1027,6 +1239,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию матрицы с изменённым вектором переноса (M31, M32).
         /// </summary>
+        /// <param name="translation">Вектор переноса.</param>
+        /// <returns>Копия матрицы с изменённым вектором переноса.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2<TNumber> WithTranslation(in Vector2<TNumber> translation)
         {
@@ -1036,6 +1250,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию матрицы с изменённым масштабом (M11, M22).
         /// </summary>
+        /// <param name="scale">Вектор масштабирования.</param>
+        /// <returns>Копия матрицы с изменённым масштабом.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2<TNumber> WithScale(in Vector2<TNumber> scale)
         {
@@ -1045,6 +1261,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Создаёт массив из 6 элементов матрицы.
         /// </summary>
+        /// <returns>Массив из 6 элементов матрицы.</returns>
         public TNumber[] ToArray()
         {
             return [M11, M12, M21, M22, M31, M32];
@@ -1053,6 +1270,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисляет определитель матрицы (M11 * M22 - M12 * M21).
         /// </summary>
+        /// <returns>Определитель матрицы.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Determinant()
         {
@@ -1063,6 +1281,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает обратную матрицу.
         /// </summary>
+        /// <returns>Обратная матрица.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2<TNumber> Inverted()
         {
@@ -1072,6 +1291,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Аппроксимация равенства с другой матрицей.
         /// </summary>
+        /// <param name="other">Другая матрица.</param>
+        /// <param name="epsilon">Порог погрешности.</param>
+        /// <returns>Результат аппроксимации равенства двух матриц.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Matrix3x2<TNumber> other, double epsilon = 0.0001)
         {
@@ -1081,6 +1303,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация матрицы в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числа.</typeparam>
+        /// <returns>Результат преобразования в матрицу 3x2.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix3x2<TTarget> ToMatrix3x2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -1094,6 +1318,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в стандартную матрицу <see cref="System.Numerics.Matrix3x2"/>.
         /// </summary>
+        /// <returns>Результат преобразования в матрицу <see cref="System.Numerics.Matrix3x2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public System.Numerics.Matrix3x2 ToNumericsMatrix3x2()
         {

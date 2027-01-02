@@ -220,7 +220,7 @@ namespace Lotus.Maths
         public bool IsValid
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Direction.SqrLength > double.Epsilon;
+            get => double.CreateChecked(Direction.SqrLength) > XMathConstants.ZeroTolerance_D;
         }
 
         /// <summary>
@@ -625,8 +625,8 @@ namespace Lotus.Maths
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
-            var sqrLen = Direction.SqrLength;
-            if (sqrLen <= XMathConstants<TNumber>.ZeroTolerance)
+            var sqrLen = double.CreateChecked(Direction.SqrLength);
+            if (sqrLen <= XMathConstants.ZeroTolerance_D)
             {
                 return TNumber.CreateChecked(0.0);
             }
@@ -674,8 +674,8 @@ namespace Lotus.Maths
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber SignedDistanceToPoint(in Vector2<TNumber> point)
         {
-            var len = Direction.Length;
-            if (len <= double.Epsilon)
+            var len = double.CreateChecked(Direction.Length);
+            if (len <= XMathConstants.ZeroTolerance_D)
             {
                 return TNumber.Zero;
             }

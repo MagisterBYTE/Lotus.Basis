@@ -380,7 +380,7 @@ namespace Lotus.Maths
             }
             var posToCenter = circle.Center - line.Position;
             var centerProjection = double.CreateChecked(Vector2<TNumber>.Dot(in dirUnit, in posToCenter));
-            var sqrDistToLine = posToCenter.SqrLength - (centerProjection * centerProjection);
+            var sqrDistToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
             var radius = double.CreateChecked(circle.Radius);
             var sqrDistToIntersection = (radius * radius) - sqrDistToLine;
             if (sqrDistToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
@@ -581,7 +581,7 @@ namespace Lotus.Maths
                 hit = TIntersectHit2D<TNumber>.None();
                 return false;
             }
-            var sqrDistToLine = posToCenter.SqrLength - (centerProj * centerProj);
+            var sqrDistToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProj * centerProj);
             var sqrDistToIntersection = (radius * radius) - sqrDistToLine;
             if (sqrDistToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
             {
@@ -748,10 +748,10 @@ namespace Lotus.Maths
             where TNumber : unmanaged, INumber<TNumber>
         {
             var fromBToA = circleA.Center - circleB.Center;
-            var sqrDist = fromBToA.SqrLength;
+            var sqrDist = double.CreateChecked(fromBToA.SqrLength);
             var rA = double.CreateChecked(circleA.Radius);
             var rB = double.CreateChecked(circleB.Radius);
-            if (sqrDist <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDist <= XMathConstants.ZeroTolerance_D)
             {
                 hit = Math.Abs(rA - rB) <= XMathConstants<TNumber>.Epsilon
                 ? TIntersectHit2D<TNumber>.Parallel()

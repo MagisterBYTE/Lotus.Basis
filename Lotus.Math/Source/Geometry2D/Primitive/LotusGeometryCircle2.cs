@@ -73,7 +73,7 @@ namespace Lotus.Maths
         public static Circle2<TNumber> FromRect(in Rect2<TNumber> rect)
         {
             var center = rect.Center;
-            var radius = rect.Diagonal * 0.5;
+            var radius = double.CreateChecked(rect.Diagonal) * 0.5;
 
             return new Circle2<TNumber>(
                 new Vector2<TNumber>(TNumber.CreateChecked(center.X), TNumber.CreateChecked(center.Y)),

@@ -133,7 +133,7 @@ namespace Lotus.Maths
         /// <returns>Признак успешности поиска точки пересечения луча с окружностью.</returns>
         public static bool TryIntersect(in Ray2<TNumber> ray, in Circle2<TNumber> circle, out Vector2<TNumber> intersection)
         {
-            var dirLen = ray.Direction.Length;
+            var dirLen = double.CreateChecked(ray.Direction.Length);
             if (dirLen <= double.Epsilon)
             {
                 intersection = Vector2<TNumber>.Zero;
@@ -327,7 +327,7 @@ namespace Lotus.Maths
         public bool IsValid
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Direction.SqrLength > double.Epsilon;
+            get => double.CreateChecked(Direction.SqrLength) > XMathConstants.ZeroTolerance_D;
         }
 
         /// <summary>
@@ -750,8 +750,8 @@ namespace Lotus.Maths
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
-            var sqrLen = Direction.SqrLength;
-            if (sqrLen <= XMathConstants<TNumber>.ZeroTolerance)
+            var sqrLen = double.CreateChecked(Direction.SqrLength);
+            if (sqrLen <= XMathConstants.ZeroTolerance_D)
             {
                 return TNumber.CreateChecked(0.0);
             }

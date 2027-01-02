@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
-	*@{*/
+    *@{*/
     /// <summary>
     /// Структура размерности в двухмерном пространстве.
     /// </summary>
@@ -181,23 +181,23 @@ namespace Lotus.Maths
         /// <summary>
         /// Площадь.
         /// </summary>
-        public double Area
+        public TNumber Area
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => double.CreateChecked(Width) * double.CreateChecked(Height);
+            get => TNumber.CreateChecked(Width) * TNumber.CreateChecked(Height);
         }
 
         /// <summary>
         /// Диагональ.
         /// </summary>
-        public double Diagonal
+        public TNumber Diagonal
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var w = double.CreateChecked(Width);
                 var h = double.CreateChecked(Height);
-                return Math.Sqrt((w * w) + (h * h));
+                return TNumber.CreateChecked(Math.Sqrt((w * w) + (h * h)));
             }
         }
         #endregion
@@ -341,6 +341,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование размера в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Результат форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -350,6 +355,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование к текстовому представлению только значений параметров.
         /// </summary>
+        /// <param name="format">Формат отображения компонентов размера.</param>
         /// <returns>Текстовое представление значений размеров.</returns>
         public string ToStringValue()
         {
@@ -360,6 +366,7 @@ namespace Lotus.Maths
         /// Преобразование к текстовому представлению только значений параметров с указанным форматом.
         /// </summary>
         /// <param name="format">Формат отображения компонентов размера.</param>
+        /// <param name="provider">Поставщик формата.</param>
         /// <returns>Текстовое представление значений размеров.</returns>
         public string ToStringValue(string format)
         {
@@ -372,6 +379,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сложение размеров.
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат сложения размеров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator +(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -381,6 +391,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычитание размеров.
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат вычитания размеров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator -(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -390,6 +403,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение размера на скаляр.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат умножения размера на скаляр.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator *(Size2<TNumber> size, TNumber scalar)
         {
@@ -399,6 +415,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра на размер.
         /// </summary>
+        /// <param name="scalar">Скаляр.</param>
+        /// <param name="size">Размер.</param>
+        /// <returns>Результат умножения скаляра на размер.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator *(TNumber scalar, Size2<TNumber> size)
         {
@@ -408,6 +427,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение размера на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат умножения размера на скаляр типа <see cref="double"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator *(Size2<TNumber> size, double scalar)
         {
@@ -419,6 +441,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра типа <see cref="double"/> на размер.
         /// </summary>
+        /// <param name="scalar">Скаляр.</param>
+        /// <param name="size">Размер.</param>
+        /// <returns>Результат умножения скаляра типа <see cref="double"/> на размер.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator *(double scalar, Size2<TNumber> size)
         {
@@ -428,6 +453,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление размера на скаляр.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат деления размера на скаляр.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator /(Size2<TNumber> size, TNumber scalar)
         {
@@ -437,6 +465,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление размера на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат деления размера на скаляр типа <see cref="double"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator /(Size2<TNumber> size, double scalar)
         {
@@ -449,6 +480,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение размеров на равенство.
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат сравнения размеров на равенство.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -458,6 +492,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение размеров на неравенство.
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат сравнения размеров на неравенство.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -467,6 +504,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат лексикографического сравнения "меньше".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -476,6 +516,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат лексикографического сравнения "больше".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -485,6 +528,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат лексикографического сравнения "меньше или равно".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -494,6 +540,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Первый размер.</param>
+        /// <param name="right">Второй размер.</param>
+        /// <returns>Результат лексикографического сравнения "больше или равно".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Size2<TNumber> left, Size2<TNumber> right)
         {
@@ -503,6 +552,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Обратный размер.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <returns>Обратный размер.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Size2<TNumber> operator -(Size2<TNumber> size)
         {
@@ -514,6 +565,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="Vector2{TNumber}"/>.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <returns>Результат неявного преобразования в вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator Vector2<TNumber>(Size2<TNumber> size)
         {
@@ -523,6 +576,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="Vector2{TNumber}"/>.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Результат явного преобразования из вектора.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Size2<TNumber>(Vector2<TNumber> vector)
         {
@@ -532,6 +587,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <returns>Результат неявного преобразования в стандартный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator System.Numerics.Vector2(Size2<TNumber> size)
         {
@@ -541,6 +598,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Стандартный вектор.</param>
+        /// <returns>Результат явного преобразования из стандартного вектора.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Size2<TNumber>(System.Numerics.Vector2 vector)
         {
@@ -551,6 +610,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="size">Размер.</param>
+        /// <returns>Результат неявного преобразования в вектор <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator UnityEngine.Vector2(Size2<TNumber> size)
         {
@@ -560,6 +621,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Вектор <see cref="UnityEngine.Vector2"/>.</param>
+        /// <returns>Результат явного преобразования из вектора <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Size2<TNumber>(UnityEngine.Vector2 vector)
         {
@@ -569,6 +632,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Vector2Int"/>.
         /// </summary>
+        /// <param name="vector">Вектор <see cref="UnityEngine.Vector2Int"/>.</param>
+        /// <returns>Результат явного преобразования из вектора <see cref="UnityEngine.Vector2Int"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Size2<TNumber>(UnityEngine.Vector2Int vector)
         {
@@ -599,24 +664,32 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию размера с изменённой шириной.
         /// </summary>
+        /// <param name="width">Новая ширина.</param>
+        /// <returns>Копия размера с изменённой шириной.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Size2<TNumber> WithWidth(TNumber width) => new(width, Height);
 
         /// <summary>
         /// Возвращает копию размера с изменённой высотой.
         /// </summary>
+        /// <param name="height">Новая высота.</param>
+        /// <returns>Копия размера с изменённой высотой.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Size2<TNumber> WithHeight(TNumber height) => new(Width, height);
 
         /// <summary>
         /// Аппроксимация равенства значений размеров.
         /// </summary>
+        /// <param name="other">Другой размер.</param>
+        /// <param name="epsilon">Порог погрешности.</param>
+        /// <returns>Результат аппроксимации равенства значений размеров.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Size2<TNumber> other, double epsilon = 0.001) => Approximately(in this, in other, epsilon);
 
         /// <summary>
         /// Сериализация размера в строку формата "Width;Height".
         /// </summary>
+        /// <returns>Строковое представление размера в формате "Width;Height".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Width};{Height}");
@@ -627,6 +700,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация размера в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числа.</typeparam>
+        /// <returns>Результат конвертации размера в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Size2<TTarget> ToSize2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -637,6 +712,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в вектор <see cref="Vector2{TNumber}"/>.
         /// </summary>
+        /// <returns>Результат преобразования в вектор <see cref="Vector2{TNumber}"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ToVector2()
         {
@@ -646,6 +722,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в стандартный вектор <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <returns>Результат преобразования в стандартный вектор <see cref="System.Numerics.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public System.Numerics.Vector2 ToNumericsVector2()
         {
@@ -656,6 +733,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в вектор <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <returns>Результат преобразования в вектор <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Vector2 ToUnityVector2()
         {
@@ -665,6 +743,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в целочисленный вектор <see cref="UnityEngine.Vector2Int"/>.
         /// </summary>
+        /// <returns>Результат преобразования в целочисленный вектор <see cref="UnityEngine.Vector2Int"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Vector2Int ToUnityVector2Int()
         {

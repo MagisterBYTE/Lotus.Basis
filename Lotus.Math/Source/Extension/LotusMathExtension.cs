@@ -79,7 +79,7 @@ namespace Lotus.Maths.Extensions
             }
 
             var t = (value - inMin) / (inMax - inMin);
-            return outMin + t * (outMax - outMin);
+            return outMin + (t * (outMax - outMin));
         }
         #endregion
 
@@ -144,64 +144,194 @@ namespace Lotus.Maths.Extensions
         }
         #endregion
 
-        #region Comparison
+        #region Comparison Zero
         /// <summary>
-        /// Проверка на нулевое значение с учётом точности числового типа.
+        /// Проверка на нулевое значение с учётом точности числового типа (1e-12f / 1e-18).
         /// </summary>
+        /// <remarks>
+        /// Где применять: сравнение квадратов величин (<c>SqrLength</c>, <c>SqrDistance</c>, скалярное произведение),
+        /// чтобы избежать лишнего извлечения квадратного корня без потери точности.
+        /// </remarks>
         /// <typeparam name="TNumber">Числовой тип.</typeparam>
         /// <param name="value">Значение.</param>
         /// <returns>Статус проверки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsZero<TNumber>(this TNumber value)
-            where TNumber : unmanaged, INumber<TNumber>
-        {
-            var tolerance = XMathConstants<TNumber>.ZeroTolerance;
-            return tolerance == 0.0
-                ? value == TNumber.Zero
-                : Math.Abs(double.CreateChecked(value)) < tolerance;
-        }
+        public static bool IsZeroWithToleranceSqr<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.Zero, XMathConstants.ZeroToleranceSqr_F, XMathConstants.ZeroToleranceSqr_D, 1e-3f);
 
         /// <summary>
-        /// Проверка на нулевое значение с явным указанием погрешности.
+        /// Проверка на нулевое значение с учётом точности числового типа (1e-6 / 1e-9).
         /// </summary>
-        /// <typeparam name="TNumber">Числовой тип.</typeparam>
-        /// <param name="value">Значение.</param>
-        /// <param name="tolerance">Погрешность.</param>
-        /// <returns>Статус проверки.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsZero<TNumber>(this TNumber value, double tolerance)
-            where TNumber : unmanaged, INumber<TNumber>
-        {
-            return Math.Abs(double.CreateChecked(value)) < tolerance;
-        }
-
-        /// <summary>
-        /// Проверка на единичное значение с учётом точности числового типа.
-        /// </summary>
+        /// <remarks>
+        /// Где применять: защита от деления на ноль (<c>IsZero</c>, <c>InvSqrt</c>, нормализация векторов),
+        /// проверка вырожденности матриц (<c>Determinant</c>) и параллельности осей в 3D-геометрии.
+        /// </remarks>
         /// <typeparam name="TNumber">Числовой тип.</typeparam>
         /// <param name="value">Значение.</param>
         /// <returns>Статус проверки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsOne<TNumber>(this TNumber value)
-            where TNumber : unmanaged, INumber<TNumber>
-        {
-            return IsZero(value - TNumber.One);
-        }
+        public static bool IsZeroWithTolerance<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.Zero, XMathConstants.ZeroTolerance_F, XMathConstants.ZeroTolerance_D, 1e-3f);
 
         /// <summary>
-        /// Проверка на единичное значение с явным указанием погрешности.
+        /// Проверка на нулевое значение с учётом точности числового типа (1e-5f / 1e-7).
         /// </summary>
+        /// <remarks>
+        /// Где применять: приближённое сравнение координат (<c>Approximately</c>), проверка попадания точки на плоскость,
+        /// прямую или грань после цепочки матричных трансформаций и тригонометрических вычислений.
+        /// </remarks>
         /// <typeparam name="TNumber">Числовой тип.</typeparam>
         /// <param name="value">Значение.</param>
-        /// <param name="tolerance">Погрешность.</param>
         /// <returns>Статус проверки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsOne<TNumber>(this TNumber value, double tolerance)
-            where TNumber : unmanaged, INumber<TNumber>
-        {
-            return IsZero(value - TNumber.One, tolerance);
-        }
+        public static bool IsZeroWithEpsilon<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.Zero, XMathConstants.Epsilon_F, XMathConstants.Epsilon_D, 2e-3f);
 
+        /// <summary>
+        /// Проверка на нулевое значение с учётом точности числового типа (1e-3f / 1e-3).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: интерфейс пользователя (UI), слайдеры, гизмо в редакторе,
+        /// анимационные переходы и визуальная остановка объектов (например, завершение твина).
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsZeroWithEpsilon3<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.Zero, XMathConstants.Epsilon3_F, XMathConstants.Epsilon3_D, 1e-2f);
+        #endregion
+
+        #region Comparison One
+        /// <summary>
+        /// Проверка на единичное значение с учётом точности числового типа (1e-12f / 1e-18).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: проверка нормализованности векторов и кватернионов (<c>LengthSquared == 1</c>),
+        /// проверка ортонормированности базиса и единичного масштаба в матрицах трансформаций.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="value">Значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsOneWithToleranceSqr<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.One, XMathConstants.ZeroToleranceSqr_F, XMathConstants.ZeroToleranceSqr_D, 1e-3f);
+
+        /// <summary>
+        /// Проверка на единичное значение с учётом точности числового типа (1e-6 / 1e-9).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: проверка нормализованности векторов и кватернионов (<c>LengthSquared == 1</c>),
+        /// проверка ортонормированности базиса и единичного масштаба в матрицах трансформаций.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="value">Значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsOneWithTolerance<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.One, XMathConstants.ZeroTolerance_F, XMathConstants.ZeroTolerance_D, 1e-3f);
+
+        /// <summary>
+        /// Проверка на единичное значение с учётом точности числового типа (1e-5f / 1e-7).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: проверка нормализованности векторов и кватернионов (<c>LengthSquared == 1</c>),
+        /// проверка ортонормированности базиса и единичного масштаба в матрицах трансформаций.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="value">Значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsOneWithEpsilon<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.One, XMathConstants.Epsilon_F, XMathConstants.Epsilon_D, 2e-3f);
+
+        /// <summary>
+        /// Проверка на единичное значение с учётом точности числового типа (1e-3f / 1e-3).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: интерфейс пользователя (UI), слайдеры, гизмо в редакторе,
+        /// анимационные переходы и визуальная остановка объектов (например, завершение твина).
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="value">Значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsOneWithEpsilon3<TNumber>(this TNumber value)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(value, TNumber.One, XMathConstants.Epsilon3_F, XMathConstants.Epsilon3_D, 1e-2f);
+        #endregion
+
+        #region Approximately With Tolerance
+        /// <summary>
+        /// Приближённое сравнение двух значений с порогом квадратов величин (<c>ZeroToleranceSqr</c>).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: сравнение квадратов длин, расстояний и площадей (<c>SqrLength</c>, <c>SqrDistance</c>),
+        /// когда значения очень близки к нулю, чтобы избежать лишнего извлечения квадратного корня без потери точности.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="a">Первое значение.</param>
+        /// <param name="b">Второе значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ApproximatelyWithToleranceSqr<TNumber>(this TNumber a, TNumber b)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(a, b, XMathConstants.ZeroToleranceSqr_F, XMathConstants.ZeroToleranceSqr_D, 1e-3f);
+
+        /// <summary>
+        /// Приближённое сравнение двух значений с порогом нуля (<c>ZeroTolerance</c>).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: высокоточное сравнение скалярных результатов вычислений, детерминантов,
+        /// скалярных произведений и компонент матриц без накопленной погрешности.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="a">Первое значение.</param>
+        /// <param name="b">Второе значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ApproximatelyWithTolerance<TNumber>(this TNumber a, TNumber b)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(a, b, XMathConstants.ZeroTolerance_F, XMathConstants.ZeroTolerance_D, 1e-3f);
+
+        /// <summary>
+        /// Приближённое сравнение двух значений с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: сравнение координат точек, компонент векторов, углов и кватернионов после матричных трансформаций,
+        /// а также сшивка вершин мешей и геометрические пересечения (рейкасты).
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="a">Первое значение.</param>
+        /// <param name="b">Второе значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ApproximatelyWithEpsilon<TNumber>(this TNumber a, TNumber b)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(a, b, XMathConstants.Epsilon_F, XMathConstants.Epsilon_D, 2e-3f);
+
+        /// <summary>
+        /// Приближённое сравнение двух значений с грубым пользовательским допуском (<c>Epsilon3</c>).
+        /// </summary>
+        /// <remarks>
+        /// Где применять: сравнение значений в интерфейсе пользователя (UI), слайдерах, инспекторах свойств,
+        /// привязка к сетке (snapping) и определение достижения целевого значения в анимациях и твинах.
+        /// </remarks>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="a">Первое значение.</param>
+        /// <param name="b">Второе значение.</param>
+        /// <returns>Статус проверки.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ApproximatelyWithEpsilon3<TNumber>(this TNumber a, TNumber b)
+            where TNumber : unmanaged, INumber<TNumber> =>
+            IsDifferenceWithinTolerance(a, b, XMathConstants.Epsilon3_F, XMathConstants.Epsilon3_D, 1e-2f);
+        #endregion
+
+        #region Approximately
         /// <summary>
         /// Приближённое сравнение двух чисел с плавающей точкой с заданной погрешностью.
         /// </summary>
@@ -407,6 +537,43 @@ namespace Lotus.Maths.Extensions
         public static bool HasAnyFlag(this int value, int flags)
         {
             return (value & flags) != 0;
+        }
+        #endregion
+
+        #region Private Methods
+        /// <summary>
+        /// Проверка на разницу между двумя значениями с учётом точности числового типа.
+        /// </summary>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="a">Первое значение.</param>
+        /// <param name="b">Второе значение.</param>
+        /// <param name="toleranceF">Допустимая погрешность для float.</param>
+        /// <param name="toleranceD">Допустимая погрешность для double.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool IsDifferenceWithinTolerance<TNumber>(TNumber a, TNumber b, float toleranceF,
+            double toleranceD, float toleranceHalf) where TNumber : unmanaged, INumber<TNumber>
+        {
+            if (typeof(TNumber) == typeof(float))
+            {
+                return Math.Abs(float.CreateChecked(a) - float.CreateChecked(b)) < toleranceF;
+            }
+
+            if (typeof(TNumber) == typeof(double))
+            {
+                return Math.Abs(double.CreateChecked(a) - double.CreateChecked(b)) < toleranceD;
+            }
+
+            if (typeof(TNumber) == typeof(decimal))
+            {
+                return Math.Abs(decimal.CreateChecked(a) - decimal.CreateChecked(b)) < (decimal)toleranceD;
+            }
+
+            if (typeof(TNumber) == typeof(Half))
+            {
+                return Math.Abs(float.CreateChecked(a) - float.CreateChecked(b)) < toleranceHalf;
+            }
+
+            return a == b;
         }
         #endregion
     }

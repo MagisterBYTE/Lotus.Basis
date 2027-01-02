@@ -742,16 +742,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Конструктор инициализирует кватернион по оси и углу поворота в градусах.
-        /// </summary>
-        /// <param name="axis">Ось поворота.</param>
-        /// <param name="angle">Угол поворота в градусах.</param>
-        public Quaternion(Vector3<TNumber> axis, TNumber angle)
-        {
-            this = FromAxisAngle(in axis, angle);
-        }
-
-        /// <summary>
         /// Конструктор инициализирует кватернион указанным кватернионом.
         /// </summary>
         /// <param name="source">Исходный кватернион.</param>
@@ -1165,7 +1155,7 @@ namespace Lotus.Maths
 
             if (sinHalf <= XMathConstants.ZeroTolerance_D)
             {
-                axis = Vector3<TNumber>.UnitX;
+                axis = Vector3<TNumber>.Right;
                 angle = TNumber.Zero;
             }
             else

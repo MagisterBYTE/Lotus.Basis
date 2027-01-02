@@ -1,6 +1,8 @@
 using System;
 using System.Numerics;
 
+using Lotus.Maths.Extensions;
+
 namespace Lotus.Maths
 {
     /** \addtogroup MathGeometry2D
@@ -389,10 +391,10 @@ namespace Lotus.Maths
             where TNumber : unmanaged, INumber<TNumber>
         {
             var diff = circleA.Center - circleB.Center;
-            var dist = diff.Length;
+            var dist = double.CreateChecked(diff.Length);
             var rA = double.CreateChecked(circleA.Radius);
             var rB = double.CreateChecked(circleB.Radius);
-            if (dist <= XMathConstants<TNumber>.ZeroTolerance)
+            if (dist <= XMathConstants.ZeroTolerance_D)
             {
                 pointA = new Vector2<TNumber>(
                     TNumber.CreateChecked(double.CreateChecked(circleA.Center.X) + rA),

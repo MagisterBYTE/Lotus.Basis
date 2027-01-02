@@ -448,7 +448,7 @@
 14. `Service methods` — методы с префиксом `Raise` и служебные оповещения
 15. `Interface <Name>` — пользовательские интерфейсы
 16. `Main methods`
-17. Другие тематические группы (`Add methods`, `Search methods`, …)
+17. Другие тематические группы (`Add methods`, `Search methods`, `With methods`…)
 18. `Serialization methods`
 
 ### 10.4. Тестирование

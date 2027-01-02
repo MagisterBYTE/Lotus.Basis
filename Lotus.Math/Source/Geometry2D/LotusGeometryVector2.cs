@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -76,13 +77,13 @@ namespace Lotus.Maths
         public static TNumber Cos(in Vector2<TNumber> from, in Vector2<TNumber> to)
         {
             var ll = from.Length * to.Length;
-            if (ll <= XMathConstants<TNumber>.ZeroTolerance)
+            if (ll.IsZeroWithTolerance())
             {
                 return TNumber.Zero;
             }
 
             var dot = double.CreateChecked(Dot(in from, in to));
-            return TNumber.CreateChecked(Math.Clamp(dot / ll, -1.0, 1.0));
+            return TNumber.CreateChecked(Math.Clamp(dot / double.CreateChecked(ll), -1.0, 1.0));
         }
 
         /// <summary>
@@ -92,7 +93,7 @@ namespace Lotus.Maths
         /// <param name="to">Конечный вектор.</param>
         /// <returns>Угол в градусах в диапазоне [0, 180].</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double Angle(in Vector2<TNumber> from, in Vector2<TNumber> to)
+        public static double AngleDegrees(in Vector2<TNumber> from, in Vector2<TNumber> to)
         {
             var cos = Cos(in from, in to);
             return Math.Acos(double.CreateChecked(cos)) * (180.0 / Math.PI);
@@ -323,24 +324,24 @@ namespace Lotus.Maths
         /// <summary>
         /// Квадрат длины вектора.
         /// </summary>
-        public double SqrLength
+        public TNumber SqrLength
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
                 var x = double.CreateChecked(X);
                 var y = double.CreateChecked(Y);
-                return (x * x) + (y * y);
+                return TNumber.CreateChecked((x * x) + (y * y));
             }
         }
 
         /// <summary>
         /// Длина вектора.
         /// </summary>
-        public double Length
+        public TNumber Length
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.Sqrt(SqrLength);
+            get => TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrLength)));
         }
 
         /// <summary>
@@ -351,7 +352,7 @@ namespace Lotus.Maths
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var length = Length;
+                var length = double.CreateChecked(Length);
                 if (length <= double.Epsilon)
                 {
                     return Zero;
@@ -493,6 +494,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Форматирование вектора в буфер символов без аллокаций.
         /// </summary>
+        /// <param name="destination">Буфер для результата.</param>
+        /// <param name="charsWritten">Количество записанных символов.</param>
+        /// <param name="format">Формат.</param>
+        /// <param name="provider">Поставщик формата.</param>
+        /// <returns>Результат форматирования.</returns>
         public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
         {
             var fmtProvider = provider ?? CultureInfo.InvariantCulture;
@@ -524,6 +530,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сложение векторов.
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат сложения векторов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator +(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -533,6 +542,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычитание векторов.
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат вычитания векторов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator -(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -542,6 +554,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение вектора на скаляр.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат умножения вектора на скаляр.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(Vector2<TNumber> vector, TNumber scalar)
         {
@@ -551,6 +566,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра на вектор.
         /// </summary>
+        /// <param name="scalar">Скаляр.</param>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Результат умножения скаляра на вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(TNumber scalar, Vector2<TNumber> vector)
         {
@@ -560,6 +578,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение вектора на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат умножения вектора на скаляр типа <see cref="double"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(Vector2<TNumber> vector, double scalar)
         {
@@ -571,6 +592,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение скаляра типа <see cref="double"/> на вектор.
         /// </summary>
+        /// <param name="scalar">Скаляр.</param>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Результат умножения скаляра типа <see cref="double"/> на вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(double scalar, Vector2<TNumber> vector)
         {
@@ -580,6 +604,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление вектора на скаляр.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат деления вектора на скаляр.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator /(Vector2<TNumber> vector, TNumber scalar)
         {
@@ -589,6 +616,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Деление вектора на скаляр типа <see cref="double"/>.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="scalar">Скаляр.</param>
+        /// <returns>Результат деления вектора на скаляр типа <see cref="double"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator /(Vector2<TNumber> vector, double scalar)
         {
@@ -601,6 +631,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Скалярное произведение векторов.
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат скалярного произведения векторов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static TNumber operator *(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -610,6 +643,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение вектора на матрицу трансформации <see cref="Matrix3x2"/> (с учётом переноса).
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат умножения вектора на матрицу трансформации <see cref="Matrix3x2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(Vector2<TNumber> vector, Matrix3x2 matrix)
         {
@@ -624,6 +660,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Умножение вектора на матрицу трансформации <see cref="Matrix4x4"/> (с учётом переноса).
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат умножения вектора на матрицу трансформации <see cref="Matrix4x4"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator *(Vector2<TNumber> vector, Matrix4x4 matrix)
         {
@@ -638,6 +677,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение векторов на равенство.
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат сравнения векторов на равенство.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator ==(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -647,6 +689,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнение векторов на неравенство.
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат сравнения векторов на неравенство.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator !=(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -656,6 +701,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше".
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат лексикографического сравнения "меньше".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -665,6 +713,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше".
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат лексикографического сравнения "больше".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -674,6 +725,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "меньше или равно".
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат лексикографического сравнения "меньше или равно".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator <=(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -683,6 +737,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Лексикографическое сравнение "больше или равно".
         /// </summary>
+        /// <param name="left">Первый вектор.</param>
+        /// <param name="right">Второй вектор.</param>
+        /// <returns>Результат лексикографического сравнения "больше или равно".</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool operator >=(Vector2<TNumber> left, Vector2<TNumber> right)
         {
@@ -692,6 +749,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Обратный вектор.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Обратный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2<TNumber> operator -(Vector2<TNumber> vector)
         {
@@ -703,6 +762,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Результат неявного преобразования в стандартный вектор.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator System.Numerics.Vector2(Vector2<TNumber> vector)
         {
@@ -712,6 +773,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Стандартный вектор.</param>
+        /// <returns>Результат явного преобразования из стандартного вектора.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Vector2<TNumber>(System.Numerics.Vector2 vector)
         {
@@ -722,6 +785,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Вектор.</param>
+        /// <returns>Результат неявного преобразования в вектор <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static implicit operator UnityEngine.Vector2(Vector2<TNumber> vector)
         {
@@ -731,6 +796,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <param name="vector">Вектор <see cref="UnityEngine.Vector2"/>.</param>
+        /// <returns>Результат явного преобразования из вектора <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Vector2<TNumber>(UnityEngine.Vector2 vector)
         {
@@ -740,6 +807,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="UnityEngine.Vector2Int"/>.
         /// </summary>
+        /// <param name="vector">Вектор <see cref="UnityEngine.Vector2Int"/>.</param>
+        /// <returns>Результат явного преобразования из вектора <see cref="UnityEngine.Vector2Int"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static explicit operator Vector2<TNumber>(UnityEngine.Vector2Int vector)
         {
@@ -770,48 +839,66 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает копию вектора с изменённой компонентой X.
         /// </summary>
+        /// <param name="x">Новая компонента X.</param>
+        /// <returns>Копия вектора с изменённой компонентой X.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> WithX(TNumber x) => new(x, Y);
 
         /// <summary>
         /// Возвращает копию вектора с изменённой компонентой Y.
         /// </summary>
+        /// <param name="y">Новая компонента Y.</param>
+        /// <returns>Копия вектора с изменённой компонентой Y.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> WithY(TNumber y) => new(X, y);
 
         /// <summary>
         /// Возвращает вектор, смещённый на заданные значения.
         /// </summary>
+        /// <param name="dx">Сдвиг по X.</param>
+        /// <param name="dy">Сдвиг по Y.</param>
+        /// <returns>Вектор, смещённый на заданные значения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> Offset(TNumber dx, TNumber dy) => new(X + dx, Y + dy);
 
         /// <summary>
         /// Вычисление расстояния до другого вектора.
         /// </summary>
+        /// <param name="vector">Другой вектор.</param>
+        /// <returns>Расстояние до другого вектора.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber Distance(in Vector2<TNumber> vector) => Distance(in this, in vector);
 
         /// <summary>
         /// Вычисление скалярного произведения с другим вектором.
         /// </summary>
+        /// <param name="vector">Другой вектор.</param>
+        /// <returns>Скалярное произведение с другим вектором.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber Dot(in Vector2<TNumber> vector) => Dot(in this, in vector);
 
         /// <summary>
         /// Вычисление псевдоскалярного произведения с другим вектором.
         /// </summary>
+        /// <param name="vector">Другой вектор.</param>
+        /// <returns>Псевдоскалярное произведение с другим вектором.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double DotPerp(in Vector2<TNumber> vector) => DotPerp(in this, in vector);
 
         /// <summary>
         /// Аппроксимация равенства значений векторов.
         /// </summary>
+        /// <param name="other">Другой вектор.</param>
+        /// <param name="epsilon">Порог погрешности.</param>
+        /// <returns>Результат аппроксимации равенства значений векторов.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Approximately(in Vector2<TNumber> other, double epsilon = 0.001) => Approximately(in this, in other, epsilon);
 
         /// <summary>
         /// Трансформация вектора как точки с помощью матрицы <see cref="Matrix3x2"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как точки с помощью матрицы <see cref="Matrix3x2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsPoint(in Matrix3x2 matrix)
         {
@@ -826,6 +913,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора как точки с помощью матрицы <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как точки с помощью матрицы <see cref="Matrix3x2{TNumber}"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsPoint(in Matrix3x2<TNumber> matrix)
         {
@@ -846,6 +935,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора как направления с помощью матрицы <see cref="Matrix3x2"/> (без учёта переноса).
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как направления с помощью матрицы <see cref="Matrix3x2"/> (без учёта переноса).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsVector(in Matrix3x2 matrix)
         {
@@ -860,6 +951,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора как направления с помощью матрицы <see cref="Matrix3x2{TNumber}"/> (без учёта переноса).
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как направления с помощью матрицы <see cref="Matrix3x2{TNumber}"/> (без учёта переноса).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsVector(in Matrix3x2<TNumber> matrix)
         {
@@ -878,6 +971,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора как точки с помощью матрицы <see cref="Matrix4x4"/>.
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как точки с помощью матрицы <see cref="Matrix4x4"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsPoint(in Matrix4x4 matrix)
         {
@@ -892,6 +987,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Трансформация вектора как направления с помощью матрицы <see cref="Matrix4x4"/> (без учёта переноса).
         /// </summary>
+        /// <param name="matrix">Матрица трансформации.</param>
+        /// <returns>Результат трансформации вектора как направления с помощью матрицы <see cref="Matrix4x4"/> (без учёта переноса).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> TransformAsVector(in Matrix4x4 matrix)
         {
@@ -906,6 +1003,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращение перпендикулярного вектора, повёрнутого против часовой стрелки (-Y, X).
         /// </summary>
+        /// <returns>Перпендикулярный вектор, повёрнутый против часовой стрелки (-Y, X).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> PerpToCCW()
         {
@@ -915,6 +1013,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращение перпендикулярного вектора, повёрнутого по часовой стрелке (Y, -X).
         /// </summary>
+        /// <returns>Перпендикулярный вектор, повёрнутый по часовой стрелке (Y, -X).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> PerpToCW()
         {
@@ -924,6 +1023,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращение единичного перпендикулярного вектора, повёрнутого против часовой стрелки.
         /// </summary>
+        /// <returns>Единичный перпендикулярный вектор, повёрнутый против часовой стрелки.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> UnitPerpToCCW()
         {
@@ -933,6 +1033,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращение единичного перпендикулярного вектора, повёрнутого по часовой стрелке.
         /// </summary>
+        /// <returns>Единичный перпендикулярный вектор, повёрнутый по часовой стрелке.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> UnitPerpToCW()
         {
@@ -942,6 +1043,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сериализация вектора в строку формата "X;Y".
         /// </summary>
+        /// <returns>Строковое представление вектора в формате "X;Y".</returns>
         public string SerializeToString()
         {
             return string.Create(CultureInfo.InvariantCulture, $"{X};{Y}");
@@ -952,6 +1054,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Конвертация вектора в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
+        /// <typeparam name="TTarget">Тип числа.</typeparam>
+        /// <returns>Результат конвертации вектора в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TTarget> ToVector2<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
@@ -962,6 +1066,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в вектор с нулевой Y компонентой (X, 0).
         /// </summary>
+        /// <returns>Вектор с нулевой Y компонентой (X, 0).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ToVector2X()
         {
@@ -971,6 +1076,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в вектор с нулевой X компонентой (0, Y).
         /// </summary>
+        /// <returns>Вектор с нулевой X компонентой (0, Y).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2<TNumber> ToVector2Y()
         {
@@ -980,6 +1086,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в стандартный вектор <see cref="System.Numerics.Vector2"/>.
         /// </summary>
+        /// <returns>Результат преобразования в стандартный вектор <see cref="System.Numerics.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public System.Numerics.Vector2 ToNumericsVector2()
         {
@@ -990,6 +1097,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в вектор <see cref="UnityEngine.Vector2"/>.
         /// </summary>
+        /// <returns>Результат преобразования в вектор <see cref="UnityEngine.Vector2"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Vector2 ToUnityVector2()
         {
@@ -999,6 +1107,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Преобразование в целочисленный вектор <see cref="UnityEngine.Vector2Int"/>.
         /// </summary>
+        /// <returns>Результат преобразования в целочисленный вектор <see cref="UnityEngine.Vector2Int"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public UnityEngine.Vector2Int ToUnityVector2Int()
         {

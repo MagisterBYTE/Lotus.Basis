@@ -78,40 +78,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Определение пересечения двух прямоугольников.
-        /// </summary>
-        /// <param name="a">Первый прямоугольник.</param>
-        /// <param name="b">Второй прямоугольник.</param>
-        /// <returns>Прямоугольник, полученный в результате пересечения, или <see cref="Empty"/>.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Rect2<TNumber> Intersect(in Rect2<TNumber> a, in Rect2<TNumber> b)
-        {
-            var x1 = TNumber.Max(a.X, b.X);
-            var x2 = TNumber.Min(a.X + a.Width, b.X + b.Width);
-            var y1 = TNumber.Max(a.Y, b.Y);
-            var y2 = TNumber.Min(a.Y + a.Height, b.Y + b.Height);
-
-            if (x2 >= x1 && y2 >= y1)
-            {
-                return new Rect2<TNumber>(x1, y1, x2 - x1, y2 - y1);
-            }
-
-            return Empty;
-        }
-
-        /// <summary>
-        /// Определение пересечения двух прямоугольников.
-        /// </summary>
-        /// <param name="a">Первый прямоугольник.</param>
-        /// <param name="b">Второй прямоугольник.</param>
-        /// <param name="result">Прямоугольник, полученный в результате пересечения.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Intersect(in Rect2<TNumber> a, in Rect2<TNumber> b, out Rect2<TNumber> result)
-        {
-            result = Intersect(in a, in b);
-        }
-
-        /// <summary>
         /// Объединение двух прямоугольников.
         /// </summary>
         /// <param name="a">Первый прямоугольник.</param>
@@ -240,6 +206,36 @@ namespace Lotus.Maths
             var height = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
 
             return new Rect2<TNumber>(x, y, width, height);
+        }
+        #endregion
+
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Определение пересечения двух прямоугольников.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Rect2<TNumber> Intersect(in Rect2<TNumber> a, in Rect2<TNumber> b)
+        {
+            var x1 = TNumber.Max(a.X, b.X);
+            var x2 = TNumber.Min(a.X + a.Width, b.X + b.Width);
+            var y1 = TNumber.Max(a.Y, b.Y);
+            var y2 = TNumber.Min(a.Y + a.Height, b.Y + b.Height);
+
+            if (x2 >= x1 && y2 >= y1)
+            {
+                return new Rect2<TNumber>(x1, y1, x2 - x1, y2 - y1);
+            }
+
+            return Empty;
+        }
+
+        /// <summary>
+        /// Определение пересечения двух прямоугольников.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void Intersect(in Rect2<TNumber> a, in Rect2<TNumber> b, out Rect2<TNumber> result)
+        {
+            result = Intersect(in a, in b);
         }
         #endregion
 
@@ -809,41 +805,6 @@ namespace Lotus.Maths
         public Rect2<TNumber> WithSize(in Size2<TNumber> size) => new(X, Y, size.Width, size.Height);
 
         /// <summary>
-        /// Проверка на попадание точки в область прямоугольника (включительно).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Результат проверки на попадание точки в область прямоугольника.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point)
-        {
-            return X <= point.X && X + Width >= point.X && Y <= point.Y && Y + Height >= point.Y;
-        }
-
-        /// <summary>
-        /// Проверка на полное вхождение другого прямоугольника в область текущего.
-        /// </summary>
-        /// <param name="rect">Другой прямоугольник.</param>
-        /// <returns>Результат проверки на полное вхождение другого прямоугольника в область текущего.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Rect2<TNumber> rect)
-        {
-            return X <= rect.X && rect.X + rect.Width <= X + Width &&
-                   Y <= rect.Y && rect.Y + rect.Height <= Y + Height;
-        }
-
-        /// <summary>
-        /// Проверка на пересечение с другим прямоугольником.
-        /// </summary>
-        /// <param name="rect">Другой прямоугольник.</param>
-        /// <returns>Результат проверки на пересечение с другим прямоугольником.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Rect2<TNumber> rect)
-        {
-            return rect.X < X + Width && X < rect.X + rect.Width &&
-                   rect.Y < Y + Height && Y < rect.Y + rect.Height;
-        }
-
-        /// <summary>
         /// Возвращает прямоугольник, смещённый на заданный вектор.
         /// </summary>
         /// <param name="offset">Вектор смещения.</param>
@@ -921,6 +882,37 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка на попадание точки в область прямоугольника (включительно).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point)
+        {
+            return X <= point.X && X + Width >= point.X && Y <= point.Y && Y + Height >= point.Y;
+        }
+
+        /// <summary>
+        /// Проверка на полное вхождение другого прямоугольника в область текущего.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Rect2<TNumber> rect)
+        {
+            return X <= rect.X && rect.X + rect.Width <= X + Width &&
+                   Y <= rect.Y && rect.Y + rect.Height <= Y + Height;
+        }
+
+        /// <summary>
+        /// Проверка на пересечение с другим прямоугольником.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Rect2<TNumber> rect)
+        {
+            return rect.X < X + Width && X < rect.X + rect.Width &&
+                   rect.Y < Y + Height && Y < rect.Y + rect.Height;
+        }
+        #endregion
+
         #region Convert methods
         /// <summary>
         /// Конвертация прямоугольника в другой числовой тип <typeparamref name="TTarget"/>.
@@ -928,7 +920,7 @@ namespace Lotus.Maths
         /// <typeparam name="TTarget">Тип числа.</typeparam>
         /// <returns>Результат преобразования в прямоугольник другого числового типа.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Rect2<TTarget> ToRect2<TTarget>()
+        public Rect2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Rect2<TTarget>(

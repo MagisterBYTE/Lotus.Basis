@@ -8,44 +8,36 @@ namespace Lotus.Maths
     {
         #region PointLine Tests
         [Test]
-        public void XIntersect2D_PointLine_WithPointOnLine_ReturnsTrue()
+        public void Line2f_Contains_WithPointOnLine_ReturnsTrue()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointLine(in point, in line);
+            var result = line.Contains(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_PointLine_WithPointOffLine_ReturnsFalse()
+        public void Line2f_Contains_WithPointOffLine_ReturnsFalse()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 1.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 1.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointLine(in point, in line);
+            var result = line.Contains(in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_PointLine_WithSide_ReturnsCorrectSide()
+        public void Line2f_SignedDistanceToPoint_WithPointOffLine_ReturnsNonZeroSide()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 1.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 1.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointLine(in point, in line, out var side);
+            var result = line.Contains(in point);
+            var side = line.SignedDistanceToPoint(in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
             ClassicAssert.AreNotEqual(0, side);
         }
@@ -53,163 +45,131 @@ namespace Lotus.Maths
 
         #region PointRay Tests
         [Test]
-        public void XIntersect2D_PointRay_WithPointOnRay_ReturnsTrue()
+        public void Ray2f_Contains_WithPointOnRay_ReturnsTrue()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var ray = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointRay(in point, in ray);
+            var result = ray.Contains(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_PointRay_WithPointBehindRay_ReturnsFalse()
+        public void Ray2f_Contains_WithPointBehindRay_ReturnsFalse()
         {
-            // Arrange
-            var point = new Vector2Df(-5.0f, 0.0f);
-            var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(-5.0f, 0.0f);
+            var ray = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointRay(in point, in ray);
+            var result = ray.Contains(in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
         #endregion
 
         #region PointSegment Tests
         [Test]
-        public void XIntersect2D_PointSegment_WithPointOnSegment_ReturnsTrue()
+        public void Segment2f_Contains_WithPointOnSegment_ReturnsTrue()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointSegment(in point, in segment);
+            var result = segment.Contains(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_PointSegment_WithPointOutsideSegment_ReturnsFalse()
+        public void Segment2f_Contains_WithPointOutsideSegment_ReturnsFalse()
         {
-            // Arrange
-            var point = new Vector2Df(15.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(15.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.PointSegment(in point, in segment);
+            var result = segment.Contains(in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_PointOnSegment_WithPointOnSegment_ReturnsTrue()
+        public void Segment2f_Contains_WithStartEndAndPointOnSegment_ReturnsTrue()
         {
-            // Arrange
-            var start = new Vector2Df(0.0f, 0.0f);
-            var end = new Vector2Df(10.0f, 0.0f);
-            var point = new Vector2Df(5.0f, 0.0f);
+            var start = new Vector2f(0.0f, 0.0f);
+            var end = new Vector2f(10.0f, 0.0f);
+            var point = new Vector2f(5.0f, 0.0f);
+            var segment = new Segment2f(start, end);
 
-            // Act
-            var result = XIntersect2.PointOnSegment(in start, in end, in point);
+            var result = segment.Contains(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
         #endregion
 
         #region PointCircle Tests
         [Test]
-        public void XIntersect2D_PointCircle_WithPointOnCircle_ReturnsTrue()
+        public void Circle2f_IsOnCircumference_WithPointOnCircle_ReturnsTrue()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(5.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.PointCircle(in point, in circle);
+            var result = circle.IsOnCircumference(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_PointCircle_WithPointInsideCircle_ReturnsFalse()
+        public void Circle2f_Contains_WithPointInsideCircle_ReturnsTrue()
         {
-            // Arrange
-            var point = new Vector2Df(2.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(2.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.PointCircle(in point, in circle);
+            var result = circle.Contains(in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_PointCircle_WithPointOutsideCircle_ReturnsFalse()
+        public void Circle2f_Contains_WithPointOutsideCircle_ReturnsFalse()
         {
-            // Arrange
-            var point = new Vector2Df(10.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(10.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.PointCircle(in point, in circle);
+            var result = circle.Contains(in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
         #endregion
 
         #region LineLine Tests
         [Test]
-        public void XIntersect2D_LineLine_WithIntersectingLines_ReturnsTrue()
+        public void Line2f_TryIntersect_WithIntersectingLines_ReturnsTrue()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(5.0f, -5.0f), new Vector2f(0.0f, 1.0f));
 
-            // Act
-            var result = XIntersect2.LineLine(in lineA, in lineB);
+            var result = Line2f.TryIntersect(in lineA, in lineB, out _);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_LineLine_WithParallelLines_ReturnsFalse()
+        public void Line2f_TryIntersect_WithParallelLines_ReturnsFalse()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(0.0f, 5.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.LineLine(in lineA, in lineB);
+            var result = Line2f.TryIntersect(in lineA, in lineB, out Vector2f _);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_LineLine_WithHit_ReturnsCorrectIntersectionPoint()
+        public void Line2f_TryIntersect_WithHit_ReturnsCorrectIntersectionPoint()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(5.0f, -5.0f), new Vector2f(0.0f, 1.0f));
 
-            // Act
-            var result = XIntersect2.LineLine(in lineA, in lineB, out var hit);
+            var result = Line2f.TryIntersect(in lineA, in lineB, out TIntersectHit2D<float> hit);
 
-            // Assert
             ClassicAssert.IsTrue(result);
             ClassicAssert.AreEqual(TIntersectType2D.Point, hit.IntersectType);
             ClassicAssert.AreEqual(5.0f, hit.Point1.X, 0.1f);
@@ -217,16 +177,13 @@ namespace Lotus.Maths
         }
 
         [Test]
-        public void XIntersect2D_LineLine_WithCollinearLines_ReturnsParallel()
+        public void Line2f_TryIntersect_WithCollinearLines_ReturnsParallel()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(5.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(5.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.LineLine(in lineA, in lineB, out var hit);
+            var result = Line2f.TryIntersect(in lineA, in lineB, out TIntersectHit2D<float> hit);
 
-            // Assert
             ClassicAssert.IsTrue(result);
             ClassicAssert.AreEqual(TIntersectType2D.Parallel, hit.IntersectType);
         }
@@ -234,162 +191,125 @@ namespace Lotus.Maths
 
         #region RayToRay Tests
         [Test]
-        public void XIntersect2D_RayToRay_WithIntersectingRays_ReturnsPoint()
+        public void Ray2f_RayToRay_WithIntersectingRays_ReturnsPoint()
         {
-            // Arrange
-            var rayPos1 = new Vector2Df(0.0f, 0.0f);
-            var rayDir1 = new Vector2Df(1.0f, 0.0f);
-            var rayPos2 = new Vector2Df(5.0f, -5.0f);
-            var rayDir2 = new Vector2Df(0.0f, 1.0f);
+            var rayPos1 = new Vector2f(0.0f, 0.0f);
+            var rayDir1 = new Vector2f(1.0f, 0.0f);
+            var rayPos2 = new Vector2f(5.0f, -5.0f);
+            var rayDir2 = new Vector2f(0.0f, 1.0f);
 
-            // Act
-            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = Ray2f.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
 
-            // Assert
             ClassicAssert.AreEqual(TIntersectType2D.Point, result);
             ClassicAssert.AreEqual(5.0f, hit.Point1.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, hit.Point1.Y, 0.1f);
         }
 
         [Test]
-        public void XIntersect2D_RayToRay_WithNonIntersectingRays_ReturnsNone()
+        public void Ray2f_RayToRay_WithNonIntersectingRays_ReturnsNone()
         {
-            // Arrange
-            var rayPos1 = new Vector2Df(0.0f, 0.0f);
-            var rayDir1 = new Vector2Df(1.0f, 0.0f);
-            var rayPos2 = new Vector2Df(5.0f, 5.0f);
-            var rayDir2 = new Vector2Df(0.0f, 1.0f);
+            var rayPos1 = new Vector2f(0.0f, 0.0f);
+            var rayDir1 = new Vector2f(1.0f, 0.0f);
+            var rayPos2 = new Vector2f(5.0f, 5.0f);
+            var rayDir2 = new Vector2f(0.0f, 1.0f);
 
-            // Act
-            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = Ray2f.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out _);
 
-            // Assert
             ClassicAssert.AreEqual(TIntersectType2D.None, result);
         }
 
         [Test]
-        public void XIntersect2D_RayToRay_WithParallelRays_ReturnsParallel()
+        public void Ray2f_RayToRay_WithParallelRays_ReturnsParallel()
         {
-            // Arrange
-            var rayPos1 = new Vector2Df(0.0f, 0.0f);
-            var rayDir1 = new Vector2Df(1.0f, 0.0f);
-            var rayPos2 = new Vector2Df(0.0f, 5.0f);
-            var rayDir2 = new Vector2Df(1.0f, 0.0f);
+            var rayPos1 = new Vector2f(0.0f, 0.0f);
+            var rayDir1 = new Vector2f(1.0f, 0.0f);
+            var rayPos2 = new Vector2f(0.0f, 5.0f);
+            var rayDir2 = new Vector2f(1.0f, 0.0f);
 
-            // Act
-            var result = XIntersect2.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out var hit);
+            var result = Ray2f.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out _);
 
-            // Assert
             ClassicAssert.AreEqual(TIntersectType2D.Parallel, result);
         }
         #endregion
 
         #region SegmentToSegment Tests
         [Test]
-        public void XIntersect2D_SegmentToSegment_WithIntersectingSegments_ReturnsTrue()
+        public void Segment2f_TryIntersect_WithIntersectingSegments_ReturnsTrue()
         {
-            // Arrange
-            var start1 = new Vector2Df(0.0f, 0.0f);
-            var end1 = new Vector2Df(10.0f, 0.0f);
-            var start2 = new Vector2Df(5.0f, -5.0f);
-            var end2 = new Vector2Df(5.0f, 5.0f);
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(5.0f, -5.0f), new Vector2f(5.0f, 5.0f));
 
-            // Act
-            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = Segment2f.TryIntersect(in segment1, in segment2, out Vector2f _);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_SegmentToSegment_WithNonIntersectingSegments_ReturnsFalse()
+        public void Segment2f_TryIntersect_WithNonIntersectingSegments_ReturnsFalse()
         {
-            // Arrange
-            var start1 = new Vector2Df(0.0f, 0.0f);
-            var end1 = new Vector2Df(10.0f, 0.0f);
-            var start2 = new Vector2Df(15.0f, -5.0f);
-            var end2 = new Vector2Df(15.0f, 5.0f);
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(15.0f, -5.0f), new Vector2f(15.0f, 5.0f));
 
-            // Act
-            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = Segment2f.TryIntersect(in segment1, in segment2, out Vector2f _);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_SegmentToSegment_WithOverlappingSegments_ReturnsTrue()
+        public void Segment2f_TryIntersect_WithOverlappingSegments_ReturnsTrue()
         {
-            // Arrange
-            var start1 = new Vector2Df(0.0f, 0.0f);
-            var end1 = new Vector2Df(10.0f, 0.0f);
-            var start2 = new Vector2Df(5.0f, 0.0f);
-            var end2 = new Vector2Df(15.0f, 0.0f);
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(5.0f, 0.0f), new Vector2f(15.0f, 0.0f));
 
-            // Act
-            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = Segment2f.TryIntersect(in segment1, in segment2, out TIntersectHit2D<float> hit);
 
-            // Assert
             ClassicAssert.IsTrue(result);
+            ClassicAssert.AreEqual(TIntersectType2D.Segment, hit.IntersectType);
         }
 
         [Test]
-        public void XIntersect2D_SegmentToSegment_WithParallelSegments_ReturnsFalse()
+        public void Segment2f_TryIntersect_WithParallelSegments_ReturnsFalse()
         {
-            // Arrange
-            var start1 = new Vector2Df(0.0f, 0.0f);
-            var end1 = new Vector2Df(10.0f, 0.0f);
-            var start2 = new Vector2Df(0.0f, 5.0f);
-            var end2 = new Vector2Df(10.0f, 5.0f);
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(0.0f, 5.0f), new Vector2f(10.0f, 5.0f));
 
-            // Act
-            var result = XIntersect2.SegmentToSegment(in start1, in end1, in start2, in end2);
+            var result = Segment2f.TryIntersect(in segment1, in segment2, out TIntersectHit2D<float> _);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
         #endregion
 
         #region CircleCircle Tests
         [Test]
-        public void XIntersect2D_CircleCircle_WithIntersectingCircles_ReturnsTrue()
+        public void Circle2f_IntersectsWith_WithIntersectingCircles_ReturnsTrue()
         {
-            // Arrange
-            var circleA = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
-            var circleB = new Circle2Df(new Vector2Df(8.0f, 0.0f), 5.0f);
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(8.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.CircleCircle(in circleA, in circleB);
+            var result = circleA.IntersectsWith(in circleB);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_CircleCircle_WithNonIntersectingCircles_ReturnsFalse()
+        public void Circle2f_IntersectsWith_WithNonIntersectingCircles_ReturnsFalse()
         {
-            // Arrange
-            var circleA = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
-            var circleB = new Circle2Df(new Vector2Df(20.0f, 0.0f), 5.0f);
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(20.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.CircleCircle(in circleA, in circleB);
+            var result = circleA.IntersectsWith(in circleB);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_CircleCircle_WithTouchingCircles_ReturnsTrue()
+        public void Circle2f_IntersectsWith_WithTouchingCircles_ReturnsTrue()
         {
-            // Arrange
-            var circleA = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
-            var circleB = new Circle2Df(new Vector2Df(10.0f, 0.0f), 5.0f);
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(10.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XIntersect2.CircleCircle(in circleA, in circleB);
+            var result = circleA.IntersectsWith(in circleB);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
         #endregion

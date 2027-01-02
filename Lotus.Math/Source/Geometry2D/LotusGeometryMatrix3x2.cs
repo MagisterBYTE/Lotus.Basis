@@ -1259,15 +1259,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Создаёт массив из 6 элементов матрицы.
-        /// </summary>
-        /// <returns>Массив из 6 элементов матрицы.</returns>
-        public TNumber[] ToArray()
-        {
-            return [M11, M12, M21, M22, M31, M32];
-        }
-
-        /// <summary>
         /// Вычисляет определитель матрицы (M11 * M22 - M12 * M21).
         /// </summary>
         /// <returns>Определитель матрицы.</returns>
@@ -1299,20 +1290,31 @@ namespace Lotus.Maths
         {
             return Approximately(in this, in other, epsilon);
         }
+        #endregion
 
+        #region Convert methods
         /// <summary>
         /// Конвертация матрицы в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Тип числа.</typeparam>
         /// <returns>Результат преобразования в матрицу 3x2.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Matrix3x2<TTarget> ToMatrix3x2<TTarget>()
+        public Matrix3x2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Matrix3x2<TTarget>(
                 TTarget.CreateChecked(M11), TTarget.CreateChecked(M12),
                 TTarget.CreateChecked(M21), TTarget.CreateChecked(M22),
                 TTarget.CreateChecked(M31), TTarget.CreateChecked(M32));
+        }
+
+        /// <summary>
+        /// Создаёт массив из 6 элементов матрицы.
+        /// </summary>
+        /// <returns>Массив из 6 элементов матрицы.</returns>
+        public TNumber[] ToArray()
+        {
+            return [M11, M12, M21, M22, M31, M32];
         }
 
         /// <summary>

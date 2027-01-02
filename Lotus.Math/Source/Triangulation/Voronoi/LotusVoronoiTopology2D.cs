@@ -54,7 +54,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Позиции вершин Вороного (обычно circumcenters треугольников Делоне).
         /// </summary>
-        public Vector2D[] Positions { get; set; } = [];
+        public Vector2d[] Positions { get; set; } = [];
 
         /// <summary>
         /// Соседние вершины Вороного для каждой вершины.

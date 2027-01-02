@@ -29,9 +29,9 @@ namespace Lotus.Maths
         /// <param name="epsilon">Допуск триангуляции.</param>
         /// <returns>Сглаженная сетка.</returns>
         public static Mesh2D Relax(
-            ReadOnlySpan<Vector2D> points,
+            ReadOnlySpan<Vector2d> points,
             int iterations = DefaultIterations,
-            Rect2D? bounds = null,
+            Rect2d? bounds = null,
             double epsilon = XMath.Epsilon_D)
         {
             if (points.Length < 3)
@@ -44,7 +44,7 @@ namespace Lotus.Maths
                 throw new ArgumentOutOfRangeException(nameof(iterations), "<iterations> must be non-negative. Code: XLloydRelaxation.Relax.02");
             }
 
-            var sites = new Vector2D[points.Length];
+            var sites = new Vector2d[points.Length];
             points.CopyTo(sites);
 
             var clip = bounds ?? ComputeBounds(sites);
@@ -53,7 +53,7 @@ namespace Lotus.Maths
             for (var iteration = 0; iteration < iterations; iteration++)
             {
                 var diagram = XVoronoi2D.Build(mesh, clip);
-                var moved = new Vector2D[sites.Length];
+                var moved = new Vector2d[sites.Length];
                 Array.Copy(sites, moved, sites.Length);
 
                 for (var i = 0; i < diagram.CountCells; i++)
@@ -86,7 +86,7 @@ namespace Lotus.Maths
         public static Mesh2D Relax(
             ReadOnlySpan<double> coords,
             int iterations = DefaultIterations,
-            Rect2D? bounds = null,
+            Rect2d? bounds = null,
             double epsilon = XMath.Epsilon_D)
         {
             if (coords.Length % 2 != 0)
@@ -94,10 +94,10 @@ namespace Lotus.Maths
                 throw new ArgumentException("<coords> length must be even. Code: XLloydRelaxation.Relax.03");
             }
 
-            var points = new Vector2D[coords.Length / 2];
+            var points = new Vector2d[coords.Length / 2];
             for (var i = 0; i < points.Length; i++)
             {
-                points[i] = new Vector2D(coords[i * 2], coords[(i * 2) + 1]);
+                points[i] = new Vector2d(coords[i * 2], coords[(i * 2) + 1]);
             }
 
             return Relax(points, iterations, bounds, epsilon);
@@ -115,9 +115,9 @@ namespace Lotus.Maths
         /// <param name="sites">Массив сайтов.</param>
         /// <param name="epsilon">Допуск совпадения точек.</param>
         /// <returns>Сетка триангуляции.</returns>
-        private static Mesh2D Triangulate(Vector2D[] sites, double epsilon)
+        private static Mesh2D Triangulate(Vector2d[] sites, double epsilon)
         {
-            var unique = new Vector2D[sites.Length];
+            var unique = new Vector2d[sites.Length];
             Array.Copy(sites, unique, sites.Length);
             for (var i = 0; i < unique.Length; i++)
             {
@@ -127,7 +127,7 @@ namespace Lotus.Maths
                     var dy = unique[i].Y - unique[j].Y;
                     if (((dx * dx) + (dy * dy)) <= (epsilon * epsilon))
                     {
-                        unique[i] = new Vector2D(unique[i].X + ((i + 1) * epsilon * 10.0), unique[i].Y + ((i + 1) * epsilon * 10.0));
+                        unique[i] = new Vector2d(unique[i].X + ((i + 1) * epsilon * 10.0), unique[i].Y + ((i + 1) * epsilon * 10.0));
                         break;
                     }
                 }
@@ -149,7 +149,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="sites">Массив сайтов.</param>
         /// <returns>Ограничивающий прямоугольник.</returns>
-        private static Rect2D ComputeBounds(Vector2D[] sites)
+        private static Rect2d ComputeBounds(Vector2d[] sites)
         {
             var minX = double.PositiveInfinity;
             var minY = double.PositiveInfinity;
@@ -164,7 +164,7 @@ namespace Lotus.Maths
                 if (p.Y > maxY) maxY = p.Y;
             }
 
-            return new Rect2D(minX, minY, Math.Max(maxX - minX, XMath.Epsilon_D), Math.Max(maxY - minY, XMath.Epsilon_D));
+            return new Rect2d(minX, minY, Math.Max(maxX - minX, XMath.Epsilon_D), Math.Max(maxY - minY, XMath.Epsilon_D));
         }
 
         /// <summary>
@@ -173,9 +173,9 @@ namespace Lotus.Maths
         /// <param name="point">Исходная точка.</param>
         /// <param name="bounds">Прямоугольник ограничения.</param>
         /// <returns>Точка внутри или на границе прямоугольника.</returns>
-        private static Vector2D Clamp(in Vector2D point, in Rect2D bounds)
+        private static Vector2d Clamp(in Vector2d point, in Rect2d bounds)
         {
-            return new Vector2D(
+            return new Vector2d(
                 Math.Clamp(point.X, bounds.X, bounds.Right),
                 Math.Clamp(point.Y, bounds.Y, bounds.Bottom));
         }

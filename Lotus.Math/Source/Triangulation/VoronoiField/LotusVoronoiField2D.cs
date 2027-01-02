@@ -38,12 +38,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Центры ячеек (сайты Вороного).
         /// </summary>
-        public Vector2D[] Sites { get; set; } = [];
+        public Vector2d[] Sites { get; set; } = [];
 
         /// <summary>
         /// Вспомогательные точки границы (участвуют в Делоне, но не становятся ячейками).
         /// </summary>
-        public Vector2D[] Boundary { get; set; } = [];
+        public Vector2d[] Boundary { get; set; } = [];
 
         /// <summary>
         /// Топология ячеек.
@@ -63,20 +63,20 @@ namespace Lotus.Maths
         /// <summary>
         /// Канонический прямоугольник мира: <c>(0, 0) – (Width, Height)</c>.
         /// </summary>
-        public Rect2D WorldBounds => new(0, 0, Width, Height);
+        public Rect2d WorldBounds => new(0, 0, Width, Height);
 
         /// <summary>
         /// Фактический AABB содержимого.
         /// </summary>
-        public Rect2D ContentBounds => ComputeContentBounds();
+        public Rect2d ContentBounds => ComputeContentBounds();
         #endregion
 
         #region Main methods
         /// <summary>
         /// Вычисляет ограничивающий прямоугольник по сайтам, boundary и вершинам.
         /// </summary>
-        /// <returns>AABB содержимого или <see cref="Rect2D.Empty"/>.</returns>
-        public Rect2D ComputeContentBounds()
+        /// <returns>AABB содержимого или <see cref="Rect2d.Empty"/>.</returns>
+        public Rect2d ComputeContentBounds()
         {
             var minX = double.PositiveInfinity;
             var minY = double.PositiveInfinity;
@@ -90,10 +90,10 @@ namespace Lotus.Maths
 
             if (!any)
             {
-                return Rect2D.Empty;
+                return Rect2d.Empty;
             }
 
-            return new Rect2D(minX, minY, maxX - minX, maxY - minY);
+            return new Rect2d(minX, minY, maxX - minX, maxY - minY);
         }
 
         /// <summary>
@@ -202,7 +202,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="worldPoint">Точка в координатах карты.</param>
         /// <returns>Ближайшая ячейка или null.</returns>
-        public VoronoiFieldCell2D? FindNearestCell(in Vector2D worldPoint)
+        public VoronoiFieldCell2D? FindNearestCell(in Vector2d worldPoint)
         {
             if (Sites.Length == 0)
             {
@@ -241,7 +241,7 @@ namespace Lotus.Maths
         /// <param name="delaunay">Результат Делоне.</param>
         /// <param name="points">Точки триангуляции (сайты + boundary).</param>
         /// <param name="siteCount">Число сайтов без boundary.</param>
-        public void ApplyDelaunay(IDelaunay delaunay, IReadOnlyList<Vector2D> points, int siteCount)
+        public void ApplyDelaunay(IDelaunay delaunay, IReadOnlyList<Vector2d> points, int siteCount)
         {
             XVoronoiFieldBuilder2D.ApplyDelaunay(this, delaunay, points, siteCount);
         }
@@ -274,7 +274,7 @@ namespace Lotus.Maths
         /// Расширяет AABB по массиву точек.
         /// </summary>
         private static void Expand(
-            Vector2D[] points,
+            Vector2d[] points,
             ref double minX,
             ref double minY,
             ref double maxX,

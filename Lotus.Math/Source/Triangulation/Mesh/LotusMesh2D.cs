@@ -15,11 +15,11 @@ namespace Lotus.Maths
     public class Mesh2D : ICloneable
     {
         #region Fields
-        private readonly List<Vector2D> _vertices;
+        private readonly List<Vector2d> _vertices;
         private readonly List<Mesh2DTriangle> _triangles;
         private int[]? _halfedges;
         private List<Mesh2DEdge>? _edges;
-        private Rect2D _bounds;
+        private Rect2d _bounds;
         private bool _boundsValid;
         #endregion
 
@@ -32,7 +32,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Список позиций вершин.
         /// </summary>
-        public IReadOnlyList<Vector2D> Vertices => _vertices;
+        public IReadOnlyList<Vector2d> Vertices => _vertices;
 
         /// <summary>
         /// Список треугольников.
@@ -73,7 +73,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Ограничивающий прямоугольник сетки.
         /// </summary>
-        public Rect2D Bounds
+        public Rect2d Bounds
         {
             get
             {
@@ -104,7 +104,7 @@ namespace Lotus.Maths
         /// <param name="triangleCapacity">Ёмкость списка треугольников.</param>
         public Mesh2D(int vertexCapacity, int triangleCapacity)
         {
-            _vertices = new List<Vector2D>(Math.Max(0, vertexCapacity));
+            _vertices = new List<Vector2d>(Math.Max(0, vertexCapacity));
             _triangles = new List<Mesh2DTriangle>(Math.Max(0, triangleCapacity));
         }
         #endregion
@@ -135,7 +135,7 @@ namespace Lotus.Maths
 
             for (var i = 0; i < vertexCount; i++)
             {
-                mesh._vertices.Add(new Vector2D(coords[i * 2], coords[(i * 2) + 1]));
+                mesh._vertices.Add(new Vector2d(coords[i * 2], coords[(i * 2) + 1]));
             }
 
             for (var i = 0; i < triangleCount; i++)
@@ -167,7 +167,7 @@ namespace Lotus.Maths
         /// <param name="triangles">Индексы вершин треугольников (тройки).</param>
         /// <param name="halfedges">Опциональный массив полурёбер.</param>
         /// <returns>Сетка.</returns>
-        public static Mesh2D FromArrays(ReadOnlySpan<Vector2D> points, ReadOnlySpan<int> triangles, int[]? halfedges = null)
+        public static Mesh2D FromArrays(ReadOnlySpan<Vector2d> points, ReadOnlySpan<int> triangles, int[]? halfedges = null)
         {
             if (triangles.Length % 3 != 0)
             {
@@ -225,7 +225,7 @@ namespace Lotus.Maths
             _triangles.Clear();
             _halfedges = null;
             _edges = null;
-            _bounds = Rect2D.Empty;
+            _bounds = Rect2d.Empty;
             _boundsValid = false;
         }
 
@@ -253,7 +253,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="position">Позиция вершины.</param>
         /// <returns>Индекс добавленной вершины.</returns>
-        public int AddVertex(in Vector2D position)
+        public int AddVertex(in Vector2d position)
         {
             _vertices.Add(position);
             InvalidateDerived();
@@ -279,7 +279,7 @@ namespace Lotus.Maths
         /// Смещает все вершины на указанный вектор.
         /// </summary>
         /// <param name="offset">Вектор смещения.</param>
-        public void Move(in Vector2D offset)
+        public void Move(in Vector2d offset)
         {
             for (var i = 0; i < _vertices.Count; i++)
             {
@@ -311,7 +311,7 @@ namespace Lotus.Maths
         {
             if (_vertices.Count == 0)
             {
-                _bounds = Rect2D.Empty;
+                _bounds = Rect2d.Empty;
                 _boundsValid = true;
                 return;
             }
@@ -330,7 +330,7 @@ namespace Lotus.Maths
                 if (point.Y > maxY) maxY = point.Y;
             }
 
-            _bounds = new Rect2D(minX, minY, maxX - minX, maxY - minY);
+            _bounds = new Rect2d(minX, minY, maxX - minX, maxY - minY);
             _boundsValid = true;
         }
 

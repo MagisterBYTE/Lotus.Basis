@@ -25,7 +25,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="rect">Прямоугольник.</param>
-        public static void WriteRect2DToAttribute(this XmlWriter xmlWriter, string name, Rect2Df rect)
+        public static void WriteRect2DToAttribute(this XmlWriter xmlWriter, string name, Rect2f rect)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(rect.SerializeToString());
@@ -38,7 +38,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="rect">Прямоугольник.</param>
-        public static void WriteRect2DToAttribute(this XmlWriter xmlWriter, string name, Rect2D rect)
+        public static void WriteRect2DToAttribute(this XmlWriter xmlWriter, string name, Rect2d rect)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(rect.SerializeToString());
@@ -51,7 +51,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2D vector)
+        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2d vector)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(vector.SerializeToString());
@@ -64,7 +64,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2Df vector)
+        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2d vector)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(vector.SerializeToString());
@@ -77,7 +77,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2Di vector)
+        public static void WriteVector2DToAttribute(this XmlWriter xmlWriter, string name, Vector2i vector)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(vector.SerializeToString());
@@ -90,7 +90,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void WriteVector3DToAttribute(this XmlWriter xmlWriter, string name, Vector3D vector)
+        public static void WriteVector3DToAttribute(this XmlWriter xmlWriter, string name, Vector3d vector)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(vector.SerializeToString());
@@ -103,7 +103,7 @@ namespace Lotus.Maths
         /// <param name="xmlWriter">Средство записи данных в формат XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void WriteVector3DToAttribute(this XmlWriter xmlWriter, string name, Vector3Df vector)
+        public static void WriteVector3DToAttribute(this XmlWriter xmlWriter, string name, Vector3f vector)
         {
             xmlWriter.WriteStartAttribute(name);
             xmlWriter.WriteValue(vector.SerializeToString());
@@ -118,14 +118,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Прямоугольник.</returns>
-        public static Rect2D ReadMathRect2DFromAttribute(this XmlReader xmlReader, string name)
+        public static Rect2d ReadMathRect2DFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Rect2D.DeserializeFromString(value);
+                return Rect2d.DeserializeFromString(value);
             }
-            return Rect2D.Empty;
+            return Rect2d.Empty;
         }
 
         /// <summary>
@@ -135,12 +135,12 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Прямоугольник.</returns>
-        public static Rect2D ReadMathRect2DFromAttribute(this XmlReader xmlReader, string name, Rect2D defaultValue)
+        public static Rect2d ReadMathRect2DFromAttribute(this XmlReader xmlReader, string name, Rect2d defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Rect2D.DeserializeFromString(value);
+                return Rect2d.DeserializeFromString(value);
             }
             return defaultValue;
         }
@@ -151,14 +151,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Прямоугольник.</returns>
-        public static Rect2Df ReadMathRect2DfFromAttribute(this XmlReader xmlReader, string name)
+        public static Rect2f ReadMathRect2DfFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Rect2Df.DeserializeFromString(value);
+                return Rect2f.DeserializeFromString(value);
             }
-            return Rect2Df.Empty;
+            return Rect2f.Empty;
         }
 
         /// <summary>
@@ -168,12 +168,12 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Прямоугольник.</returns>
-        public static Rect2Df ReadMathRect2DfFromAttribute(this XmlReader xmlReader, string name, Rect2Df defaultValue)
+        public static Rect2f ReadMathRect2DfFromAttribute(this XmlReader xmlReader, string name, Rect2f defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Rect2Df.DeserializeFromString(value);
+                return Rect2f.DeserializeFromString(value);
             }
             return defaultValue;
         }
@@ -184,14 +184,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2D ReadMathVector2DFromAttribute(this XmlReader xmlReader, string name)
+        public static Vector2d ReadMathVector2DFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2D.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
-            return Vector2D.Zero;
+            return Vector2d.Zero;
         }
 
         /// <summary>
@@ -201,12 +201,12 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2D ReadMathVector2DFromAttribute(this XmlReader xmlReader, string name, Vector2D defaultValue)
+        public static Vector2d ReadMathVector2DFromAttribute(this XmlReader xmlReader, string name, Vector2d defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2D.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
             return defaultValue;
         }
@@ -217,14 +217,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2Df ReadMathVector2DfFromAttribute(this XmlReader xmlReader, string name)
+        public static Vector2d ReadMathVector2DfFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2Df.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
-            return Vector2Df.Zero;
+            return Vector2d.Zero;
         }
 
         /// <summary>
@@ -234,12 +234,12 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2Df ReadMathVector2DfFromAttribute(this XmlReader xmlReader, string name, Vector2Df defaultValue)
+        public static Vector2d ReadMathVector2DfFromAttribute(this XmlReader xmlReader, string name, Vector2d defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2Df.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
             return defaultValue;
         }
@@ -250,14 +250,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2Di ReadMathVector2DiFromAttribute(this XmlReader xmlReader, string name)
+        public static Vector2i ReadMathVector2DiFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2Di.DeserializeFromString(value);
+                return Vector2i.DeserializeFromString(value);
             }
-            return Vector2Di.Zero;
+            return Vector2i.Zero;
         }
 
         /// <summary>
@@ -267,45 +267,12 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2Di ReadMathVector2DiFromAttribute(this XmlReader xmlReader, string name, Vector2Di defaultValue)
+        public static Vector2i ReadMathVector2DiFromAttribute(this XmlReader xmlReader, string name, Vector2i defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector2Di.DeserializeFromString(value);
-            }
-            return defaultValue;
-        }
-
-        /// <summary>
-        /// Чтение данных трехмерного вектора из формата атрибутов.
-        /// </summary>
-        /// <param name="xmlReader">Средство чтения данных формата XML.</param>
-        /// <param name="name">Имя атрибута.</param>
-        /// <returns>Трехмерный вектор.</returns>
-        public static Vector3D ReadMathVector3DFromAttribute(this XmlReader xmlReader, string name)
-        {
-            string? value;
-            if ((value = xmlReader.GetAttribute(name)) != null)
-            {
-                return Vector3D.DeserializeFromString(value);
-            }
-            return Vector3D.Zero;
-        }
-
-        /// <summary>
-        /// Чтение данных трехмерного вектора из формата атрибутов.
-        /// </summary>
-        /// <param name="xmlReader">Средство чтения данных формата XML.</param>
-        /// <param name="name">Имя атрибута.</param>
-        /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
-        /// <returns>Трехмерный вектор.</returns>
-        public static Vector3D ReadMathVector3DFromAttribute(this XmlReader xmlReader, string name, Vector3D defaultValue)
-        {
-            string? value;
-            if ((value = xmlReader.GetAttribute(name)) != null)
-            {
-                return Vector3D.DeserializeFromString(value);
+                return Vector2i.DeserializeFromString(value);
             }
             return defaultValue;
         }
@@ -316,14 +283,14 @@ namespace Lotus.Maths
         /// <param name="xmlReader">Средство чтения данных формата XML.</param>
         /// <param name="name">Имя атрибута.</param>
         /// <returns>Трехмерный вектор.</returns>
-        public static Vector3Df ReadMathVector3DfFromAttribute(this XmlReader xmlReader, string name)
+        public static Vector3d ReadMathVector3DFromAttribute(this XmlReader xmlReader, string name)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector3Df.DeserializeFromString(value);
+                return Vector3d.DeserializeFromString(value);
             }
-            return Vector3Df.Zero;
+            return Vector3d.Zero;
         }
 
         /// <summary>
@@ -333,12 +300,45 @@ namespace Lotus.Maths
         /// <param name="name">Имя атрибута.</param>
         /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
         /// <returns>Трехмерный вектор.</returns>
-        public static Vector3Df ReadMathVector3DfFromAttribute(this XmlReader xmlReader, string name, Vector3Df defaultValue)
+        public static Vector3d ReadMathVector3DFromAttribute(this XmlReader xmlReader, string name, Vector3d defaultValue)
         {
             string? value;
             if ((value = xmlReader.GetAttribute(name)) != null)
             {
-                return Vector3Df.DeserializeFromString(value);
+                return Vector3d.DeserializeFromString(value);
+            }
+            return defaultValue;
+        }
+
+        /// <summary>
+        /// Чтение данных трехмерного вектора из формата атрибутов.
+        /// </summary>
+        /// <param name="xmlReader">Средство чтения данных формата XML.</param>
+        /// <param name="name">Имя атрибута.</param>
+        /// <returns>Трехмерный вектор.</returns>
+        public static Vector3f ReadMathVector3DfFromAttribute(this XmlReader xmlReader, string name)
+        {
+            string? value;
+            if ((value = xmlReader.GetAttribute(name)) != null)
+            {
+                return Vector3f.DeserializeFromString(value);
+            }
+            return Vector3f.Zero;
+        }
+
+        /// <summary>
+        /// Чтение данных трехмерного вектора из формата атрибутов.
+        /// </summary>
+        /// <param name="xmlReader">Средство чтения данных формата XML.</param>
+        /// <param name="name">Имя атрибута.</param>
+        /// <param name="defaultValue">Значение по умолчанию в случает отсутствия атрибута.</param>
+        /// <returns>Трехмерный вектор.</returns>
+        public static Vector3f ReadMathVector3DfFromAttribute(this XmlReader xmlReader, string name, Vector3f defaultValue)
+        {
+            string? value;
+            if ((value = xmlReader.GetAttribute(name)) != null)
+            {
+                return Vector3f.DeserializeFromString(value);
             }
             return defaultValue;
         }

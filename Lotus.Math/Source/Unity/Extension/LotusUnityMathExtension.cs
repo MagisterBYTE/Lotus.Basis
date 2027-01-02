@@ -156,13 +156,13 @@ namespace Lotus.Maths
 
 
         /// <summary>
-        /// Преобразование в вектор <see cref="Vector2Df"/>
+        /// Преобразование в вектор <see cref="Vector2d"/>
         /// </summary>
         /// <param name="this">Исходный вектор</param>
-        /// <returns>Вектор Vector2Df</returns>
-        public static Vector2Df ToVector2Df(this Vector2 @this)
+        /// <returns>Вектор Vector2d</returns>
+        public static Vector2d ToVector2Df(this Vector2 @this)
         {
-            return new Vector2Df(@this.x, @this.y);
+            return new Vector2d(@this.x, @this.y);
         }
         #endregion
     }
@@ -276,13 +276,13 @@ namespace Lotus.Maths
 
 
         /// <summary>
-        /// Преобразование в вектор <see cref="Vector3Df"/>
+        /// Преобразование в вектор <see cref="Vector3f"/>
         /// </summary>
         /// <param name="this">Исходный вектор</param>
-        /// <returns>Вектор Vector3Df</returns>
-        public static Vector3Df ToVector3Df(this Vector3 @this)
+        /// <returns>Вектор Vector3f</returns>
+        public static Vector3f ToVector3Df(this Vector3 @this)
         {
-            return new Vector3Df(@this.x, @this.y, @this.z);
+            return new Vector3f(@this.x, @this.y, @this.z);
         }
         #endregion
     }
@@ -355,13 +355,13 @@ namespace Lotus.Maths
 
 
         /// <summary>
-        /// Преобразование в кватернион <see cref="Quaternion3Df"/>
+        /// Преобразование в кватернион <see cref="Quaternion3f"/>
         /// </summary>
         /// <param name="this">Исходный кватернион</param>
-        /// <returns>Кватернион Quaternion3Df</returns>
-        public static Quaternion3Df ToQuaternion3Df(this Quaternion @this)
+        /// <returns>Кватернион Quaternion3f</returns>
+        public static Quaternion3f ToQuaternion3Df(this Quaternion @this)
         {
-            return new Quaternion3Df(@this.x, @this.y, @this.z, @this.w);
+            return new Quaternion3f(@this.x, @this.y, @this.z, @this.w);
         }
         #endregion
     }

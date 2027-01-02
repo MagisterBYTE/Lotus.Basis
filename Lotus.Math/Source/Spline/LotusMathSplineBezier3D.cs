@@ -26,7 +26,7 @@ namespace Lotus.Maths
         /// <param name="handlePoint">Контрольная точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Позиция точки на кривой Безье.</returns>
-        public static Vector3Df CalculatePoint(float time, Vector3Df start, Vector3Df handlePoint, Vector3Df end)
+        public static Vector3f CalculatePoint(float time, Vector3f start, Vector3f handlePoint, Vector3f end)
         {
             var u = 1 - time;
             var tt = time * time;
@@ -44,7 +44,7 @@ namespace Lotus.Maths
         /// <param name="handlePoint">Контрольная точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Позиция точки на кривой Безье.</returns>
-        public static Vector3Df CalculatePoint(float time, ref Vector3Df start, ref Vector3Df handlePoint, ref Vector3Df end)
+        public static Vector3f CalculatePoint(float time, ref Vector3f start, ref Vector3f handlePoint, ref Vector3f end)
         {
             var u = 1 - time;
             var tt = time * time;
@@ -66,7 +66,7 @@ namespace Lotus.Maths
         /// <param name="handlePoint">Контрольная точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Первая производная точки на кривой Безье.</returns>
-        public static Vector3Df CalculateFirstDerivative(float time, Vector3Df start, Vector3Df handlePoint, Vector3Df end)
+        public static Vector3f CalculateFirstDerivative(float time, Vector3f start, Vector3f handlePoint, Vector3f end)
         {
             return (2f * (1f - time) * (handlePoint - start)) + (2f * time * (end - handlePoint));
         }
@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// <param name="handlePoint">Контрольная точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Первая производная точки на кривой Безье.</returns>
-        public static Vector3Df CalculateFirstDerivative(float time, ref Vector3Df start, ref Vector3Df handlePoint, ref Vector3Df end)
+        public static Vector3f CalculateFirstDerivative(float time, ref Vector3f start, ref Vector3f handlePoint, ref Vector3f end)
         {
             return (2f * (1f - time) * (handlePoint - start)) + (2f * time * (end - handlePoint));
         }
@@ -94,7 +94,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Управляющая точка.
         /// </summary>
-        public Vector3Df HandlePoint
+        public Vector3f HandlePoint
         {
             get { return _controlPoints[1]; }
             set { _controlPoints[1] = value; }
@@ -115,7 +115,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="startPoint">Начальная точка.</param>
         /// <param name="endPoint">Конечная точка.</param>
-        public BezierQuadratic3D(Vector3Df startPoint, Vector3Df endPoint)
+        public BezierQuadratic3D(Vector3f startPoint, Vector3f endPoint)
             : base(startPoint, endPoint)
         {
         }
@@ -127,7 +127,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1.</param>
         /// <returns>Позиция точки на сплайне.</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             var u = 1 - time;
             var tt = time * time;
@@ -148,7 +148,7 @@ namespace Lotus.Maths
         /// <param name="time">Положение точки от 0 до 1, где 0 соответствует крайней "левой" точки, 1 соответствует крайне
         /// "правой" конечной точки кривой</param>
         /// <returns>Первая производная точки на кривой Безье.</returns>
-        public Vector3Df CalculateFirstDerivative(float time)
+        public Vector3f CalculateFirstDerivative(float time)
         {
             return (2f * (1f - time) * (HandlePoint - StartPoint)) + (2f * time * (EndPoint - HandlePoint));
         }
@@ -187,8 +187,8 @@ namespace Lotus.Maths
         /// <param name="handlePoint2">Вторая управляющая точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Позиция точки на кривой Безье.</returns>
-        public static Vector3Df CalculatePoint(float time, in Vector3Df start, in Vector3Df handlePoint1,
-            in Vector3Df handlePoint2, in Vector3Df end)
+        public static Vector3f CalculatePoint(float time, in Vector3f start, in Vector3f handlePoint1,
+            in Vector3f handlePoint2, in Vector3f end)
         {
             var u = 1 - time;
             var tt = time * time;
@@ -219,8 +219,8 @@ namespace Lotus.Maths
         /// <param name="handlePoint2">Вторая управляющая точка.</param>
         /// <param name="end">Конечная точка.</param>
         /// <returns>Первая производная точки на кривой Безье.</returns>
-        public static Vector3Df CalculateFirstDerivative(float time, in Vector3Df start, in Vector3Df handlePoint1,
-            in Vector3Df handlePoint2, in Vector3Df end)
+        public static Vector3f CalculateFirstDerivative(float time, in Vector3f start, in Vector3f handlePoint1,
+            in Vector3f handlePoint2, in Vector3f end)
         {
             var u = 1 - time;
             return (3f * u * u * (handlePoint1 - start)) +
@@ -234,7 +234,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Первая управляющая точка.
         /// </summary>
-        public Vector3Df HandlePoint1
+        public Vector3f HandlePoint1
         {
             get { return _controlPoints[1]; }
             set { _controlPoints[1] = value; }
@@ -243,7 +243,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вторая управляющая точка.
         /// </summary>
-        public Vector3Df HandlePoint2
+        public Vector3f HandlePoint2
         {
             get { return _controlPoints[2]; }
             set { _controlPoints[2] = value; }
@@ -264,7 +264,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="startPoint">Начальная точка.</param>
         /// <param name="endPoint">Конечная точка.</param>
-        public BezierCubic3D(Vector3Df startPoint, Vector3Df endPoint)
+        public BezierCubic3D(Vector3f startPoint, Vector3f endPoint)
                             : base(4)
         {
             _controlPoints[0] = startPoint;
@@ -280,7 +280,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1.</param>
         /// <returns>Позиция точки на сплайне.</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             var u = 1 - time;
             var tt = time * time;
@@ -306,7 +306,7 @@ namespace Lotus.Maths
         /// <param name="point1">Первая точка.</param>
         /// <param name="point2">Вторая точка.</param>
         /// <param name="end">Конечная точка.</param>
-        public void CreateFromPivotPoint(Vector3Df start, Vector3Df point1, Vector3Df point2, Vector3Df end)
+        public void CreateFromPivotPoint(Vector3f start, Vector3f point1, Vector3f point2, Vector3f end)
         {
             _controlPoints[0] = start;
             _controlPoints[1].X = ((-5 * start.X) + (18 * point1.X) - (9 * point2.X) + (2 * end.X)) / 6;
@@ -326,7 +326,7 @@ namespace Lotus.Maths
         /// <param name="time">Положение точки от 0 до 1, где 0 соответствует крайней "левой" точки, 1 соответствует крайне
         /// "правой" конечной точки кривой</param>
         /// <returns>Первая производная точки на кривой Безье.</returns>
-        public Vector3Df CalculateFirstDerivative(float time)
+        public Vector3f CalculateFirstDerivative(float time)
         {
             var u = 1 - time;
             return (3f * u * u * (HandlePoint1 - StartPoint)) +
@@ -418,7 +418,7 @@ namespace Lotus.Maths
         /// Промежуточные управляющие точки генерируется автоматически.
         /// </remarks>
         /// <param name="pivotPoints">Опорные точки пути.</param>
-        public BezierPath3D(params Vector3Df[] pivotPoints)
+        public BezierPath3D(params Vector3f[] pivotPoints)
             : base(pivotPoints)
         {
             _handleModes = new TBezierHandleMode[4];
@@ -432,7 +432,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1.</param>
         /// <returns>Позиция точки на сплайне.</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             int indexCurve;
             if (time >= 1f)
@@ -543,7 +543,7 @@ namespace Lotus.Maths
             var enforcedTangent = middle - _controlPoints[fixedIndex];
             if (mode == TBezierHandleMode.Aligned)
             {
-                enforcedTangent = enforcedTangent.Normalized * Vector3Df.Distance(middle, _controlPoints[enforcedIndex]);
+                enforcedTangent = enforcedTangent.Normalized * Vector3f.Distance(middle, _controlPoints[enforcedIndex]);
             }
 
             _controlPoints[enforcedIndex] = middle + enforcedTangent;
@@ -556,7 +556,7 @@ namespace Lotus.Maths
         /// Промежуточные управляющие точки генерируется автоматически.
         /// </remarks>
         /// <param name="pivotPoints">Опорные точки пути.</param>
-        public void CreateFromPivotPoints(params Vector3Df[] pivotPoints)
+        public void CreateFromPivotPoints(params Vector3f[] pivotPoints)
         {
             // Если точек меньше двух выходим
             if (pivotPoints.Length < 2)
@@ -564,7 +564,7 @@ namespace Lotus.Maths
                 return;
             }
 
-            var points = new List<Vector3Df>();
+            var points = new List<Vector3f>();
             for (var i = 0; i < pivotPoints.Length; i++)
             {
                 if (i == 0) // is first
@@ -624,7 +624,7 @@ namespace Lotus.Maths
         /// <param name="index">Позиция(индекс) точки.</param>
         /// <param name="point">Контрольная точка сплайна в локальных координатах.</param>
         /// <param name="updateSpline">Статус обновления сплайна.</param>
-        public override void SetControlPoint(int index, Vector3Df point, bool updateSpline = false)
+        public override void SetControlPoint(int index, Vector3f point, bool updateSpline = false)
         {
             if (index % 3 == 0)
             {
@@ -727,7 +727,7 @@ namespace Lotus.Maths
         /// <param name="curveIndex">Индекс кривой.</param>
         /// <param name="time">Время.</param>
         /// <returns>Точка.</returns>
-        public Vector3Df CalculateCurvePoint(int curveIndex, float time)
+        public Vector3f CalculateCurvePoint(int curveIndex, float time)
         {
             var nodeIndex = curveIndex * 3;
 
@@ -744,7 +744,7 @@ namespace Lotus.Maths
         /// <param name="curveIndex">Индекс кривой.</param>
         /// <param name="pointIndex">Индекс контрольной точки.</param>
         /// <returns>Контрольная точка.</returns>
-        public Vector3Df GetCurveControlPoint(int curveIndex, int pointIndex)
+        public Vector3f GetCurveControlPoint(int curveIndex, int pointIndex)
         {
             curveIndex *= 3;
             return _controlPoints[curveIndex + pointIndex];
@@ -756,7 +756,7 @@ namespace Lotus.Maths
         /// <param name="curveIndex">Индекс кривой.</param>
         /// <param name="pointIndex">Индекс точки.</param>
         /// <param name="position">Позиция контрольной точки.</param>
-        public void SetCurveControlPoint(int curveIndex, int pointIndex, Vector3Df position)
+        public void SetCurveControlPoint(int curveIndex, int pointIndex, Vector3f position)
         {
             curveIndex *= 3;
             _controlPoints[curveIndex + pointIndex] = position;

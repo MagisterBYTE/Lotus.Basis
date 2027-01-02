@@ -45,7 +45,7 @@ namespace Lotus.Maths
         public static void ApplyDelaunay(
             VoronoiField2D field,
             IDelaunay delaunay,
-            IReadOnlyList<Vector2D> points,
+            IReadOnlyList<Vector2d> points,
             int siteCount)
         {
             if (field == null)
@@ -95,7 +95,7 @@ namespace Lotus.Maths
         /// <returns>Топология ячеек и вершин.</returns>
         public static (VoronoiCells2D Cells, VoronoiVertices2D Vertices) BuildTopology(
             IDelaunay delaunay,
-            IReadOnlyList<Vector2D> points,
+            IReadOnlyList<Vector2d> points,
             int siteCount)
         {
             if (delaunay == null)
@@ -119,7 +119,7 @@ namespace Lotus.Maths
             var cellVertices = new int[siteCount][];
             var cellNeighbors = new int[siteCount][];
             var cellBorder = new int[siteCount];
-            var vertexPositions = new Dictionary<int, Vector2D>();
+            var vertexPositions = new Dictionary<int, Vector2d>();
             var vertexNeighbors = new Dictionary<int, int[]>();
             var vertexCells = new Dictionary<int, int[]>();
 
@@ -153,7 +153,7 @@ namespace Lotus.Maths
             }
 
             var maxVertex = vertexPositions.Count == 0 ? 0 : vertexPositions.Keys.Max() + 1;
-            var vPositions = new Vector2D[maxVertex];
+            var vPositions = new Vector2d[maxVertex];
             var vNeighbors = new int[maxVertex][];
             var vCells = new int[maxVertex][];
             for (var i = 0; i < maxVertex; i++)
@@ -188,7 +188,7 @@ namespace Lotus.Maths
         /// <param name="sites">Центры ячеек.</param>
         /// <param name="boundary">Точки границы.</param>
         /// <returns>Объединённый массив.</returns>
-        public static Vector2D[] ConcatSitesAndBoundary(Vector2D[] sites, Vector2D[] boundary)
+        public static Vector2d[] ConcatSitesAndBoundary(Vector2d[] sites, Vector2d[] boundary)
         {
             if (sites == null)
             {
@@ -205,7 +205,7 @@ namespace Lotus.Maths
                 return sites;
             }
 
-            var all = new Vector2D[sites.Length + boundary.Length];
+            var all = new Vector2d[sites.Length + boundary.Length];
             Array.Copy(sites, 0, all, 0, sites.Length);
             Array.Copy(boundary, 0, all, sites.Length, boundary.Length);
             return all;
@@ -258,7 +258,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Circumcenter треугольника = вершина ячейки Вороного.
         /// </summary>
-        private static Vector2D TriangleCenter(int[] triangles, IReadOnlyList<Vector2D> points, int t)
+        private static Vector2d TriangleCenter(int[] triangles, IReadOnlyList<Vector2d> points, int t)
         {
             var ids = PointsOfTriangle(triangles, t);
             return ComputeCircumcenter(points[ids[0]], points[ids[1]], points[ids[2]]);
@@ -267,7 +267,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисляет центр описанной окружности; при вырождении — центроид.
         /// </summary>
-        private static Vector2D ComputeCircumcenter(in Vector2D a, in Vector2D b, in Vector2D c)
+        private static Vector2d ComputeCircumcenter(in Vector2d a, in Vector2d b, in Vector2d c)
         {
             var dx = b.X - a.X;
             var dy = b.Y - a.Y;
@@ -278,11 +278,11 @@ namespace Lotus.Maths
             var cross = (dx * ey) - (dy * ex);
             if (Math.Abs(cross) < XMath.Epsilon_D)
             {
-                return new Vector2D((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
+                return new Vector2d((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
             }
 
             var d = 0.5 / cross;
-            return new Vector2D(
+            return new Vector2d(
                 a.X + (((ey * bl) - (dy * cl)) * d),
                 a.Y + (((dx * cl) - (ex * bl)) * d));
         }

@@ -26,7 +26,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Позиция вершины.
         /// </summary>
-        public Vector2D Position;
+        public Vector2d Position;
         #endregion
 
         #region Properties
@@ -42,7 +42,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="index">Индекс вершины.</param>
         /// <param name="position">Позиция вершины.</param>
-        public Mesh2DVertex(int index, in Vector2D position)
+        public Mesh2DVertex(int index, in Vector2d position)
         {
             Index = index;
             Position = position;
@@ -57,7 +57,7 @@ namespace Lotus.Maths
         public Mesh2DVertex(int index, double x, double y)
         {
             Index = index;
-            Position = new Vector2D(x, y);
+            Position = new Vector2d(x, y);
         }
         #endregion
 
@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// <returns>Статус равенства вершин.</returns>
         public readonly bool Equals(Mesh2DVertex other)
         {
-            return Vector2D.Approximately(in Position, in other.Position, XMath.Epsilon_F);
+            return Vector2d.Approximately(in Position, in other.Position, XMath.Epsilon_F);
         }
 
         /// <summary>

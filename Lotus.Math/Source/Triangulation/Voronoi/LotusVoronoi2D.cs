@@ -20,12 +20,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Позиция сайта.
         /// </summary>
-        public Vector2D Site;
+        public Vector2d Site;
 
         /// <summary>
         /// Вершины ячейки в порядке обхода (мировые координаты).
         /// </summary>
-        public Vector2D[] Vertices;
+        public Vector2d[] Vertices;
 
         /// <summary>
         /// Индексы вершин в общей таблице вершин Вороного (если построена индексированная топология).
@@ -61,7 +61,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="siteIndex">Индекс сайта.</param>
         /// <param name="vertices">Вершины ячейки.</param>
-        public VoronoiCell2D(int siteIndex, Vector2D[] vertices)
+        public VoronoiCell2D(int siteIndex, Vector2d[] vertices)
             : this(siteIndex, default, vertices, [], [], 0, 0f)
         {
         }
@@ -78,8 +78,8 @@ namespace Lotus.Maths
         /// <param name="height">Высота ячейки.</param>
         public VoronoiCell2D(
             int siteIndex,
-            in Vector2D site,
-            Vector2D[] vertices,
+            in Vector2d site,
+            Vector2d[] vertices,
             int[] vertexIds,
             int[] neighbors,
             int border,
@@ -115,14 +115,14 @@ namespace Lotus.Maths
         /// Возвращает полигон ячейки (копия массива вершин).
         /// </summary>
         /// <returns>Вершины полигона.</returns>
-        public readonly Vector2D[] GetPolygon()
+        public readonly Vector2d[] GetPolygon()
         {
             if (Vertices == null || Vertices.Length == 0)
             {
                 return [];
             }
 
-            var copy = new Vector2D[Vertices.Length];
+            var copy = new Vector2d[Vertices.Length];
             Array.Copy(Vertices, copy, Vertices.Length);
             return copy;
         }
@@ -183,8 +183,8 @@ namespace Lotus.Maths
     {
         #region Fields
         private readonly List<VoronoiCell2D> _cells;
-        private Rect2D _clipBounds;
-        private Vector2D[] _sites;
+        private Rect2d _clipBounds;
+        private Vector2d[] _sites;
         #endregion
 
         #region Properties
@@ -201,12 +201,12 @@ namespace Lotus.Maths
         /// <summary>
         /// Прямоугольник обрезки граничных ячеек.
         /// </summary>
-        public Rect2D ClipBounds => _clipBounds;
+        public Rect2d ClipBounds => _clipBounds;
 
         /// <summary>
         /// Сайты диаграммы (если заданы).
         /// </summary>
-        public IReadOnlyList<Vector2D> Sites => _sites;
+        public IReadOnlyList<Vector2d> Sites => _sites;
         #endregion
 
         #region Constructors
@@ -216,7 +216,7 @@ namespace Lotus.Maths
         public VoronoiDiagram2D()
         {
             _cells = [];
-            _clipBounds = Rect2D.Empty;
+            _clipBounds = Rect2d.Empty;
             _sites = [];
         }
 
@@ -225,7 +225,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="cells">Ячейки.</param>
         /// <param name="clipBounds">Прямоугольник обрезки.</param>
-        public VoronoiDiagram2D(IEnumerable<VoronoiCell2D> cells, in Rect2D clipBounds)
+        public VoronoiDiagram2D(IEnumerable<VoronoiCell2D> cells, in Rect2d clipBounds)
         {
             if (cells == null)
             {
@@ -245,7 +245,7 @@ namespace Lotus.Maths
         public void Clear()
         {
             _cells.Clear();
-            _clipBounds = Rect2D.Empty;
+            _clipBounds = Rect2d.Empty;
             _sites = [];
         }
 
@@ -262,7 +262,7 @@ namespace Lotus.Maths
         /// Задаёт прямоугольник обрезки.
         /// </summary>
         /// <param name="clipBounds">Прямоугольник обрезки.</param>
-        public void SetClipBounds(in Rect2D clipBounds)
+        public void SetClipBounds(in Rect2d clipBounds)
         {
             _clipBounds = clipBounds;
         }
@@ -271,7 +271,7 @@ namespace Lotus.Maths
         /// Задаёт сайты диаграммы.
         /// </summary>
         /// <param name="sites">Сайты.</param>
-        public void SetSites(Vector2D[] sites)
+        public void SetSites(Vector2d[] sites)
         {
             _sites = sites ?? throw new ArgumentNullException(nameof(sites));
         }

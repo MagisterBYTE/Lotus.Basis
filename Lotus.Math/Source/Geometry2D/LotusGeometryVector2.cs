@@ -1057,7 +1057,7 @@ namespace Lotus.Maths
         /// <typeparam name="TTarget">Тип числа.</typeparam>
         /// <returns>Результат конвертации вектора в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector2<TTarget> ToVector2<TTarget>()
+        public Vector2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Vector2<TTarget>(TTarget.CreateChecked(X), TTarget.CreateChecked(Y));

@@ -15,12 +15,12 @@ namespace Lotus.Maths
     public struct Transform3Df
     {
         #region Fields
-        internal Vector3Df _pivot;
-        internal Vector3Df _offset;
-        internal Quaternion3Df _rotation;
-        internal Vector3Df _forward;
-        internal Vector3Df _right;
-        internal Vector3Df _up;
+        internal Vector3f _pivot;
+        internal Vector3f _offset;
+        internal Quaternion3f _rotation;
+        internal Vector3f _forward;
+        internal Vector3f _right;
+        internal Vector3f _up;
         internal bool _updateOrt;
         #endregion
 
@@ -28,7 +28,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Опорная точка трехмерного объекта.
         /// </summary>
-        public Vector3Df Pivot
+        public Vector3f Pivot
         {
             readonly get { return _pivot; }
             set
@@ -40,7 +40,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Смещение трехмерного объекта.
         /// </summary>
-        public Vector3Df Offset
+        public Vector3f Offset
         {
             readonly get { return _offset; }
             set
@@ -52,7 +52,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вращение трехмерного объекта.
         /// </summary>
-        public Quaternion3Df Rotation
+        public Quaternion3f Rotation
         {
             readonly get { return _rotation; }
             set
@@ -64,7 +64,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вектор "вперед".
         /// </summary>
-        public Vector3Df Forward
+        public Vector3f Forward
         {
             readonly get { return _forward; }
             set
@@ -76,7 +76,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вектор "вправо".
         /// </summary>
-        public Vector3Df Right
+        public Vector3f Right
         {
             readonly get { return _right; }
             set
@@ -88,7 +88,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вектор вверх.
         /// </summary>
-        public Vector3Df Up
+        public Vector3f Up
         {
             readonly get { return _up; }
             set
@@ -107,9 +107,9 @@ namespace Lotus.Maths
                 var transform = new Matrix4Dx4();
 
                 var pos = Pivot;
-                var x = -Vector3Df.Dot(in _right, in pos);
-                var y = -Vector3Df.Dot(in _up, in pos);
-                var z = -Vector3Df.Dot(in _forward, in pos);
+                var x = -Vector3f.Dot(in _right, in pos);
+                var y = -Vector3f.Dot(in _up, in pos);
+                var z = -Vector3f.Dot(in _forward, in pos);
 
                 transform.M11 = _right.X;
                 transform.M12 = _up.X;
@@ -141,14 +141,14 @@ namespace Lotus.Maths
         /// Конструктор инициализирует трансформацию указанными параметрами.
         /// </summary>
         /// <param name="pivot">Опорная точка объекта.</param>
-        public Transform3Df(Vector3Df pivot)
+        public Transform3Df(Vector3f pivot)
         {
             _pivot = pivot;
-            _offset = Vector3Df.Zero;
-            _rotation = Quaternion3Df.Identity;
-            _forward = Vector3Df.Forward;
-            _right = Vector3Df.Right;
-            _up = Vector3Df.Up;
+            _offset = Vector3f.Zero;
+            _rotation = Quaternion3f.Identity;
+            _forward = Vector3f.Forward;
+            _right = Vector3f.Right;
+            _up = Vector3f.Up;
             _updateOrt = false;
         }
         #endregion
@@ -159,15 +159,15 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол вращения, задается в градусах.</param>
-        public void SetRotate(in Vector3Df axis, float angle)
+        public void SetRotate(in Vector3f axis, float angle)
         {
             // Локальное вращение
-            _rotation = new Quaternion3Df(axis, angle);
+            _rotation = new Quaternion3f(axis, angle);
 
             // Трансформируем орты
-            _up = _rotation.TransformVector(Vector3Df.Up);
-            _forward = _rotation.TransformVector(Vector3Df.Forward);
-            _right = _rotation.TransformVector(Vector3Df.Right);
+            _up = _rotation.TransformVector(Vector3f.Up);
+            _forward = _rotation.TransformVector(Vector3f.Forward);
+            _right = _rotation.TransformVector(Vector3f.Right);
             _updateOrt = true;
         }
 
@@ -176,16 +176,16 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол приращения, задается в градусах.</param>
-        public readonly void Rotate(in Vector3Df axis, float angle)
+        public readonly void Rotate(in Vector3f axis, float angle)
         {
             //// Локальное вращение
             //mAngleAxisPivot += angle;
             //_rotation = new Quaternion3D(axis, mAngleAxisPivot);
 
             //// Трансформируем орты
-            //_up = _rotation.TransformVector(Vector3Df.Up);
-            //_forward = _rotation.TransformVector(Vector3Df.Forward);
-            //_right = _rotation.TransformVector(Vector3Df.Right);
+            //_up = _rotation.TransformVector(Vector3f.Up);
+            //_forward = _rotation.TransformVector(Vector3f.Forward);
+            //_right = _rotation.TransformVector(Vector3f.Right);
             //_updateOrt = true;
         }
 
@@ -195,7 +195,7 @@ namespace Lotus.Maths
         /// <param name="center">Центр вращения.</param>
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол вращения, задается в градусах.</param>
-        public readonly void SetRotateAround(in Vector3Df center, in Vector3Df axis, float angle)
+        public readonly void SetRotateAround(in Vector3f center, in Vector3f axis, float angle)
         {
             // Глобальное вращение
             //Quaternion3D rotation = new Quaternion3D(axis, angle + 180);
@@ -211,10 +211,10 @@ namespace Lotus.Maths
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол вращения, задается в градусах.</param>
         /// <param name="parent">Родительская трансформация.</param>
-        public readonly void SetRotateAround(in Vector3Df center, in Vector3Df axis, float angle, Transform3Df parent)
+        public readonly void SetRotateAround(in Vector3f center, in Vector3f axis, float angle, Transform3Df parent)
         {
             // Глобальное вращение
-            //Vector3Df axisD = new Vector3Df(axis);
+            //Vector3f axisD = new Vector3f(axis);
             //Quaternion3D rotation = new Quaternion3D(axisD, angle + 180);
             //mPositionPivot = rotation.TransformVector(ref mOriginalPosition);
             //mPositionGlobal = center - parent.Pivot;
@@ -227,7 +227,7 @@ namespace Lotus.Maths
         /// <param name="center">Центр вращения.</param>
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол приращения, задается в градусах.</param>
-        public readonly void RotateAround(in Vector3Df center, in Vector3Df axis, float angle)
+        public readonly void RotateAround(in Vector3f center, in Vector3f axis, float angle)
         {
             // Глобальное вращение
             //mAngleAxisGlobal += angle;
@@ -243,15 +243,15 @@ namespace Lotus.Maths
         /// <param name="axis">Ось вращения.</param>
         /// <param name="angle">Угол приращения, задается в градусах.</param>
         /// <param name="parent">Родительская трансформация.</param>
-        public readonly void RotateAround(in Vector3Df center, in Vector3Df axis, float angle, Transform3Df parent)
+        public readonly void RotateAround(in Vector3f center, in Vector3f axis, float angle, Transform3Df parent)
         {
             //// Глобальное вращение
-            //Vector3Df axisD = new Vector3Df(axis);
+            //Vector3f axisD = new Vector3f(axis);
             //mAngleAxisGlobal += angle;
             //Quaternion3D rotation = new Quaternion3D(axisD, mAngleAxisGlobal + 180);
 
             //// 1) Переносим позицию в локальный центр
-            ////Vector3Df position = mOriginalPosition + center;
+            ////Vector3f position = mOriginalPosition + center;
             //mPositionPivot = rotation.TransformVector(ref mOriginalPosition);
             //mPositionGlobal = center;
         }
@@ -261,7 +261,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Точка.</param>
         /// <param name="up">Вектор вверх.</param>
-        public void LookAt(Vector3Df point, Vector3Df up)
+        public void LookAt(Vector3f point, Vector3f up)
         {
             var direction = point - Pivot;
             direction.Normalize();
@@ -270,7 +270,7 @@ namespace Lotus.Maths
             // Трансформируем орты
             _forward = direction;
             _up = up;
-            _right = Vector3Df.Cross(in _up, in _forward);
+            _right = Vector3f.Cross(in _up, in _forward);
             _updateOrt = true;
         }
 
@@ -281,8 +281,8 @@ namespace Lotus.Maths
         {
             if (_updateOrt)
             {
-                _up = Vector3Df.Cross(in _forward, in _right);
-                _right = Vector3Df.Cross(in _up, in _forward);
+                _up = Vector3f.Cross(in _forward, in _right);
+                _right = Vector3f.Cross(in _up, in _forward);
 
 
                 _forward.Normalize();

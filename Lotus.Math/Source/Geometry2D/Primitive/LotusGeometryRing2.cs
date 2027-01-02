@@ -145,7 +145,7 @@ namespace Lotus.Maths
         /// Десериализация кольца из строки формата "CenterX;CenterY;InnerDiameter;OuterDiameter".
         /// </summary>
         /// <param name="data">Строка для десериализации.</param>
-        /// <returns>Кольцо, десериализованное из строки.</param>
+        /// <returns>Кольцо, десериализованное из строки.</returns>
         /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
         public static Ring2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
         {
@@ -645,114 +645,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Проверка на попадание точки внутрь тела кольца (между внутренним и внешним диаметрами включительно).
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Признак попадания точки внутрь тела кольца.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point)
-        {
-            var sqrDist = double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point));
-            var rIn =  double.CreateChecked(InnerRadius);
-            var rOut = double.CreateChecked(OuterRadius);
-            return sqrDist >= (rIn * rIn) && sqrDist <= (rOut * rOut);
-        }
-
-        /// <summary>
-        /// Проверка на попадание точки строго во внутреннее отверстие кольца (меньше внутреннего радиуса).
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Признак попадания точки строго во внутреннее отверстие кольца.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsInHole(in Vector2<TNumber> point)
-        {
-            var rIn = double.CreateChecked(InnerRadius);
-            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) < (rIn * rIn);
-        }
-
-        /// <summary>
-        /// Проверка нахождение точки на внутреннем или внешнем контуре кольца с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак нахождения точки на внутреннем или внешнем контуре кольца с заданной погрешностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsOnBoundary(in Vector2<TNumber> point, double epsilon = 0.001)
-        {
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
-            return Math.Abs(dist - double.CreateChecked(InnerRadius)) <= epsilon || Math.Abs(dist - double.CreateChecked(OuterRadius)) <= epsilon;
-        }
-
-        /// <summary>
-        /// Проверка на полное вхождение другого кольца в тело текущего кольца.
-        /// </summary>
-        /// <param name="other">Другое кольцо для проверки.</param>
-        /// <returns>Признак полной вхождения другого кольца в тело текущего кольца.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Ring2<TNumber> other)
-        {
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
-            return (dist + double.CreateChecked(other.OuterRadius)) <= double.CreateChecked(OuterRadius) &&
-                   (double.CreateChecked(InnerRadius) + dist) <= double.CreateChecked(other.InnerRadius);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания тела кольца с окружностью (кругом).
-        /// </summary>
-        /// <param name="circle">Окружность для проверки.</param>
-        /// <returns>Признак пересечения или касания тела кольца с окружностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Circle2<TNumber> circle)
-        {
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in circle.Center));
-            var cRadius = double.CreateChecked(circle.Radius);
-
-            // Не пересекаются, если круг полностью снаружи внешнего контура или полностью внутри отверстия
-            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(cRadius))
-            {
-                return false;
-            }
-
-            if (dist + cRadius < double.CreateChecked(InnerRadius))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания тел двух колец.
-        /// </summary>
-        /// <param name="other">Другое кольцо для проверки.</param>
-        /// <returns>Признак пересечения или касания тел двух колец.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Ring2<TNumber> other)
-        {
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
-
-            // Внешние окружности не пересекаются
-            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(other.OuterRadius))
-            {
-                return false;
-            }
-
-            // Другое кольцо целиком находится внутри отверстия текущего
-            if (dist + double.CreateChecked(other.OuterRadius) < double.CreateChecked(InnerRadius))
-            {
-                return false;
-            }
-
-            // Текущее кольцо целиком находится внутри отверстия другого
-            if (dist + double.CreateChecked(OuterRadius) < double.CreateChecked(other.InnerRadius))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        /// <summary>
         /// Получение точки на внутреннем контуре кольца по углу в радианах.
         /// </summary>
         /// <param name="angleRadians">Угол в радианах.</param>
@@ -802,10 +694,122 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Аппроксимация равенства двух колец.
+        /// </summary>
+        /// <param name="other">Другое кольцо для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак аппроксимации двух колец с заданной погрешностью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Approximately(in Ring2<TNumber> other, double epsilon = 0.001)
+        {
+            return Approximately(in this, in other, epsilon);
+        }
+
+        /// <summary>
+        /// Сериализация кольца в строку формата "CenterX;CenterY;InnerDiameter;OuterDiameter".
+        /// </summary>
+        /// <returns>Строковое представление кольца в формате "CenterX;CenterY;InnerDiameter;OuterDiameter".</returns>
+        public string SerializeToString()
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{InnerDiameter};{OuterDiameter}");
+        }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка на попадание точки внутрь тела кольца (между внутренним и внешним диаметрами включительно).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point)
+        {
+            var sqrDist = double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point));
+            var rIn =  double.CreateChecked(InnerRadius);
+            var rOut = double.CreateChecked(OuterRadius);
+            return sqrDist >= (rIn * rIn) && sqrDist <= (rOut * rOut);
+        }
+
+        /// <summary>
+        /// Проверка на попадание точки строго во внутреннее отверстие кольца (меньше внутреннего радиуса).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IsInHole(in Vector2<TNumber> point)
+        {
+            var rIn = double.CreateChecked(InnerRadius);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) < (rIn * rIn);
+        }
+
+        /// <summary>
+        /// Проверка нахождение точки на внутреннем или внешнем контуре кольца с заданной погрешностью.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IsOnBoundary(in Vector2<TNumber> point, double epsilon = 0.001)
+        {
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
+            return Math.Abs(dist - double.CreateChecked(InnerRadius)) <= epsilon || Math.Abs(dist - double.CreateChecked(OuterRadius)) <= epsilon;
+        }
+
+        /// <summary>
+        /// Проверка на полное вхождение другого кольца в тело текущего кольца.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Ring2<TNumber> other)
+        {
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
+            return (dist + double.CreateChecked(other.OuterRadius)) <= double.CreateChecked(OuterRadius) &&
+                   (double.CreateChecked(InnerRadius) + dist) <= double.CreateChecked(other.InnerRadius);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания тела кольца с окружностью (кругом).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Circle2<TNumber> circle)
+        {
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in circle.Center));
+            var cRadius = double.CreateChecked(circle.Radius);
+
+            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(cRadius))
+            {
+                return false;
+            }
+
+            if (dist + cRadius < double.CreateChecked(InnerRadius))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания тел двух колец.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Ring2<TNumber> other)
+        {
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
+
+            if (dist > double.CreateChecked(OuterRadius) + double.CreateChecked(other.OuterRadius))
+            {
+                return false;
+            }
+
+            if (dist + double.CreateChecked(other.OuterRadius) < double.CreateChecked(InnerRadius))
+            {
+                return false;
+            }
+
+            if (dist + double.CreateChecked(OuterRadius) < double.CreateChecked(other.InnerRadius))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Вычисление ближайшей точки на теле кольца (внутри стенки или на контурах) к заданной точке.
         /// </summary>
-        /// <param name="point">Точка для вычисления ближайшей точки на теле кольца.</param>
-        /// <returns>Ближайшая точка на теле кольца (внутри стенки или на контурах) к заданной точке.</returns>
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
             var cx = double.CreateChecked(Center.X);
@@ -842,8 +846,6 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление знакового расстояния от точки до тела кольца (отрицательное — внутри тела кольца, 0 — на границах, положительное — снаружи или в отверстии).
         /// </summary>
-        /// <param name="point">Точка для вычисления знакового расстояния до тела кольца.</param>
-        /// <returns>Знаковое расстояние от точки до тела кольца (отрицательное — внутри тела кольца, 0 — на границах, положительное — снаружи или в отверстии).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double SignedDistance(in Vector2<TNumber> point)
         {
@@ -852,39 +854,20 @@ namespace Lotus.Maths
             var halfThickness = double.CreateChecked(Thickness) * double.CreateChecked(0.5);
             return Math.Abs(dist - double.CreateChecked(meanR)) - halfThickness;
         }
+        #endregion
 
-        /// <summary>
-        /// Аппроксимация равенства двух колец.
-        /// </summary>
-        /// <param name="other">Другое кольцо для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак аппроксимации двух колец с заданной погрешностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Approximately(in Ring2<TNumber> other, double epsilon = 0.001)
-        {
-            return Approximately(in this, in other, epsilon);
-        }
-
-        /// <summary>
-        /// Сериализация кольца в строку формата "CenterX;CenterY;InnerDiameter;OuterDiameter".
-        /// </summary>
-        /// <returns>Строковое представление кольца в формате "CenterX;CenterY;InnerDiameter;OuterDiameter".</returns>
-        public string SerializeToString()
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{InnerDiameter};{OuterDiameter}");
-        }
-
+        #region Convert methods
         /// <summary>
         /// Конвертация кольца в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Тип числа для конвертации.</typeparam>
         /// <returns>Кольцо в другом числовом типе.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Ring2<TTarget> ToRing2<TTarget>()
+        public Ring2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Ring2<TTarget>(
-                Center.ToVector2<TTarget>(),
+                Center.Cast<TTarget>(),
                 TTarget.CreateChecked(InnerDiameter),
                 TTarget.CreateChecked(OuterDiameter));
         }

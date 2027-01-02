@@ -40,7 +40,7 @@ namespace Lotus.Maths
 
         #region Main methods
         /// <inheritdoc />
-        public IDelaunay Build(IReadOnlyList<Vector2D> points)
+        public IDelaunay Build(IReadOnlyList<Vector2d> points)
         {
             if (points == null)
             {

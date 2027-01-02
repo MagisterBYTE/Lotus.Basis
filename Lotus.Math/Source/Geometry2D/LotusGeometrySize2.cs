@@ -703,7 +703,7 @@ namespace Lotus.Maths
         /// <typeparam name="TTarget">Тип числа.</typeparam>
         /// <returns>Результат конвертации размера в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Size2<TTarget> ToSize2<TTarget>()
+        public Size2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Size2<TTarget>(TTarget.CreateChecked(Width), TTarget.CreateChecked(Height));

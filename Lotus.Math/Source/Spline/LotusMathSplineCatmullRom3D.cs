@@ -24,7 +24,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Позиция точки на сплайне Catmull-Rom.</returns>
-        public static Vector3Df CalculatePoint(float time, in Vector3Df p0, in Vector3Df p1, in Vector3Df p2, in Vector3Df p3)
+        public static Vector3f CalculatePoint(float time, in Vector3f p0, in Vector3f p1, in Vector3f p2, in Vector3f p3)
         {
             //The coefficients of the cubic polynomial (except the 0.5f * which I added later for performance)
             var a = 2f * p1;
@@ -52,7 +52,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Первая производная  на сплайне Catmull-Rom.</returns>
-        public static Vector3Df CalculateFirstDerivative(float time, in Vector3Df p0, in Vector3Df p1, in Vector3Df p2, in Vector3Df p3)
+        public static Vector3f CalculateFirstDerivative(float time, in Vector3f p0, in Vector3f p1, in Vector3f p2, in Vector3f p3)
         {
             var a = ((p1 - p2) * 1.5f) + ((p3 - p0) * 0.5f);
             var b = (p2 * 2.0f) - (p1 * 2.5f) - (p3 * 0.5f) + p0;
@@ -105,10 +105,10 @@ namespace Lotus.Maths
         public CCatmullRomSpline3D()
             : base(4)
         {
-            _controlPoints[0] = Vector3Df.Zero;
-            _controlPoints[1] = Vector3Df.Zero;
-            _controlPoints[2] = Vector3Df.Zero;
-            _controlPoints[3] = Vector3Df.Zero;
+            _controlPoints[0] = Vector3f.Zero;
+            _controlPoints[1] = Vector3f.Zero;
+            _controlPoints[2] = Vector3f.Zero;
+            _controlPoints[3] = Vector3f.Zero;
         }
 
         /// <summary>
@@ -125,7 +125,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="startPoint">Начальная точка.</param>
         /// <param name="endPoint">Конечная точка.</param>
-        public CCatmullRomSpline3D(Vector3Df startPoint, Vector3Df endPoint)
+        public CCatmullRomSpline3D(Vector3f startPoint, Vector3f endPoint)
             : base(4)
         {
             _controlPoints[0] = startPoint;
@@ -141,7 +141,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1.</param>
         /// <returns>Позиция точки на сплайне.</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             int indexCurve;
             if (time >= 1f)
@@ -295,7 +295,7 @@ namespace Lotus.Maths
         /// <param name="indexP2">Индекс третьей точки.</param>
         /// <param name="indexP3">Индекс четвертой точки.</param>
         /// <returns>Позиция точки на сплайне CatmullRom.</returns>
-        public Vector3Df CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
+        public Vector3f CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
         {
             var a = 2f * _controlPoints[indexP1];
             var b = _controlPoints[indexP2] - _controlPoints[indexP0];

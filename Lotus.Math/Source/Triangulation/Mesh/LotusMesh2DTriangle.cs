@@ -182,7 +182,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="vertices">Список позиций вершин.</param>
         /// <returns>Удвоенная знаковая площадь.</returns>
-        public readonly double GetSignedArea2(IReadOnlyList<Vector2D> vertices)
+        public readonly double GetSignedArea2(IReadOnlyList<Vector2d> vertices)
         {
             var a = vertices[IndexVertex0];
             var b = vertices[IndexVertex1];
@@ -195,7 +195,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="vertices">Список позиций вершин.</param>
         /// <returns>Знаковая площадь.</returns>
-        public readonly double GetSignedArea(IReadOnlyList<Vector2D> vertices)
+        public readonly double GetSignedArea(IReadOnlyList<Vector2d> vertices)
         {
             return GetSignedArea2(vertices) * 0.5;
         }

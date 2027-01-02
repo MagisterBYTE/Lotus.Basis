@@ -36,7 +36,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void Write(this BinaryWriter writer, Vector2D vector)
+        public static void Write(this BinaryWriter writer, Vector2d vector)
         {
             writer.Write(vector.X);
             writer.Write(vector.Y);
@@ -47,7 +47,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void Write(this BinaryWriter writer, ref Vector2D vector)
+        public static void Write(this BinaryWriter writer, ref Vector2d vector)
         {
             writer.Write(vector.X);
             writer.Write(vector.Y);
@@ -58,7 +58,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="vectors">Список двухмерных векторов.</param>
-        public static void Write(this BinaryWriter writer, IList<Vector2D> vectors)
+        public static void Write(this BinaryWriter writer, IList<Vector2d> vectors)
         {
             // Проверка против нулевых значений
             if (vectors == null || vectors.Count == 0)
@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="rect">Прямоугольник.</param>
-        public static void Write(this BinaryWriter writer, Rect2D rect)
+        public static void Write(this BinaryWriter writer, Rect2d rect)
         {
             writer.Write(rect.X);
             writer.Write(rect.Y);
@@ -97,7 +97,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="rect">Прямоугольник.</param>
-        public static void Write(this BinaryWriter writer, ref Rect2D rect)
+        public static void Write(this BinaryWriter writer, ref Rect2d rect)
         {
             writer.Write(rect.X);
             writer.Write(rect.Y);
@@ -110,7 +110,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="writer">Бинарный поток открытый для записи.</param>
         /// <param name="rects">Список прямоугольников.</param>
-        public static void Write(this BinaryWriter writer, IList<Rect2D> rects)
+        public static void Write(this BinaryWriter writer, IList<Rect2d> rects)
         {
             // Проверка против нулевых значений
             if (rects == null || rects.Count == 0)
@@ -140,7 +140,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <param name="vector">Двухмерный вектор.</param>
-        public static void Read(this BinaryReader reader, ref Vector2D vector)
+        public static void Read(this BinaryReader reader, ref Vector2d vector)
         {
             vector.X = reader.ReadDouble();
             vector.Y = reader.ReadDouble();
@@ -151,9 +151,9 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <returns>Двухмерный вектор.</returns>
-        public static Vector2D ReadMathVector2D(this BinaryReader reader)
+        public static Vector2d ReadMathVector2D(this BinaryReader reader)
         {
-            var vector = new Vector2D(reader.ReadDouble(), reader.ReadDouble());
+            var vector = new Vector2d(reader.ReadDouble(), reader.ReadDouble());
             return vector;
         }
 
@@ -162,7 +162,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <returns>Массив двухмерных векторов.</returns>
-        public static Vector2D[]? ReadMathVectors2D(this BinaryReader reader)
+        public static Vector2d[]? ReadMathVectors2D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
             var count = reader.ReadInt32();
@@ -175,7 +175,7 @@ namespace Lotus.Maths
             else
             {
                 // Создаем массив
-                var vectors = new Vector2D[count];
+                var vectors = new Vector2d[count];
 
                 // Читаем данные по порядку
                 for (var i = 0; i < count; i++)
@@ -193,7 +193,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <param name="rect">Прямоугольник.</param>
-        public static void Read(this BinaryReader reader, ref Rect2D rect)
+        public static void Read(this BinaryReader reader, ref Rect2d rect)
         {
             rect.X = reader.ReadDouble();
             rect.Y = reader.ReadDouble();
@@ -206,9 +206,9 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <returns>Прямоугольник.</returns>
-        public static Rect2D ReadMathRect2D(this BinaryReader reader)
+        public static Rect2d ReadMathRect2D(this BinaryReader reader)
         {
-            var rect = new Rect2D(reader.ReadDouble(),
+            var rect = new Rect2d(reader.ReadDouble(),
                                  reader.ReadDouble(),
                                  reader.ReadDouble(),
                                  reader.ReadDouble());
@@ -220,7 +220,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="reader">Бинарный поток открытый для чтения.</param>
         /// <returns>Массив прямоугольников.</returns>
-        public static Rect2D[]? ReadMathRects2D(this BinaryReader reader)
+        public static Rect2d[]? ReadMathRects2D(this BinaryReader reader)
         {
             // Чтение количество элементов массива
             var count = reader.ReadInt32();
@@ -233,7 +233,7 @@ namespace Lotus.Maths
             else
             {
                 // Создаем массив
-                var rects = new Rect2D[count];
+                var rects = new Rect2d[count];
 
                 // Читаем данные по порядку
                 for (var i = 0; i < count; i++)

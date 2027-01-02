@@ -65,17 +65,17 @@ namespace Lotus.Maths
         /// <summary>
         /// Барицентрические координаты.
         /// </summary>
-        public Vector3D BarycentricCoordinate;
+        public Vector3d BarycentricCoordinate;
 
         /// <summary>
         /// Первая точка попадания.
         /// </summary>
-        public Vector3D Point1;
+        public Vector3d Point1;
 
         /// <summary>
         /// Вторая точка попадания.
         /// </summary>
-        public Vector3D Point2;
+        public Vector3d Point2;
 
         /// <summary>
         /// Тип пересечения.
@@ -108,7 +108,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Точка пересечения.</param>
         /// <returns>Информация о пересечении.</returns>
-        public static TIntersectHit3Df Point(in Vector3Df point)
+        public static TIntersectHit3Df Point(in Vector3f point)
         {
             var hit = new TIntersectHit3Df
             {
@@ -124,7 +124,7 @@ namespace Lotus.Maths
         /// <param name="point">Точка пересечения.</param>
         /// <param name="distance">Дистанция пересечения.</param>
         /// <returns>Информация о пересечении.</returns>
-        public static TIntersectHit3Df Point(in Vector3Df point, float distance)
+        public static TIntersectHit3Df Point(in Vector3f point, float distance)
         {
             var hit = new TIntersectHit3Df
             {
@@ -141,7 +141,7 @@ namespace Lotus.Maths
         /// <param name="point1">Первая точка пересечения.</param>
         /// <param name="point2">Вторая точка пересечения.</param>
         /// <returns>Информация о пересечении.</returns>
-        public static TIntersectHit3Df Segment(in Vector3Df point1, in Vector3Df point2)
+        public static TIntersectHit3Df Segment(in Vector3f point1, in Vector3f point2)
         {
             var hit = new TIntersectHit3Df
             {
@@ -167,17 +167,17 @@ namespace Lotus.Maths
         /// <summary>
         /// Барицентрические координаты.
         /// </summary>
-        public Vector3Df BarycentricCoordinate;
+        public Vector3f BarycentricCoordinate;
 
         /// <summary>
         /// Первая точка попадания.
         /// </summary>
-        public Vector3Df Point1;
+        public Vector3f Point1;
 
         /// <summary>
         /// Вторая точка попадания.
         /// </summary>
-        public Vector3Df Point2;
+        public Vector3f Point2;
         #endregion
     }
 
@@ -193,7 +193,7 @@ namespace Lotus.Maths
         /// <param name="point">Проверяемая точка.</param>
         /// <param name="line">Линия.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointLine(Vector3Df point, Line3Df line)
+        public static bool PointLine(Vector3f point, Line3f line)
         {
             return PointLine(point, line.Position, line.Direction);
         }
@@ -205,7 +205,7 @@ namespace Lotus.Maths
         /// <param name="linePos">Позиция линии.</param>
         /// <param name="lineDir">Направление линии.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointLine(Vector3Df point, Vector3Df linePos, Vector3Df lineDir)
+        public static bool PointLine(Vector3f point, Vector3f linePos, Vector3f lineDir)
         {
             return XDistance3D.PointLine(point, linePos, lineDir) < XGeometry3D.Epsilon_f;
         }
@@ -219,10 +219,10 @@ namespace Lotus.Maths
         /// <param name="ray">Луч.</param>
         /// <param name="length">Длина до этой точке, если она находится на луче.</param>
         /// <returns>Тип пересечения.</returns>
-        public static TIntersectType3D PointRay(in Vector3D point, in Ray3D ray, out double length)
+        public static TIntersectType3D PointRay(in Vector3d point, in Ray3d ray, out double length)
         {
             var delta = point - ray.Position;
-            var tim = new Vector3D(delta.X / ray.Direction.X, delta.Y / ray.Direction.Y,
+            var tim = new Vector3d(delta.X / ray.Direction.X, delta.Y / ray.Direction.Y,
                 delta.Z / ray.Direction.Z);
 
             // Сравниваем по компонентно
@@ -244,7 +244,7 @@ namespace Lotus.Maths
         /// <param name="point">Проверяемая точка.</param>
         /// <param name="ray">Луч.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointRay(Vector3Df point, Ray3Df ray)
+        public static bool PointRay(Vector3f point, Ray3f ray)
         {
             return PointRay(point, ray.Position, ray.Direction);
         }
@@ -256,7 +256,7 @@ namespace Lotus.Maths
         /// <param name="rayPos">Позиция луча.</param>
         /// <param name="rayDir">Направление луча.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointRay(Vector3Df point, Vector3Df rayPos, Vector3Df rayDir)
+        public static bool PointRay(Vector3f point, Vector3f rayPos, Vector3f rayDir)
         {
             return XDistance3D.PointRay(point, rayPos, rayDir) < XGeometry3D.Epsilon_f;
         }
@@ -269,7 +269,7 @@ namespace Lotus.Maths
         /// <param name="point">Проверяемая точка.</param>
         /// <param name="segment">Отрезок.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointSegment(in Vector3Df point, in Segment3Df segment)
+        public static bool PointSegment(in Vector3f point, in Segment3f segment)
         {
             return PointSegment(in point, in segment.Start, in segment.End);
         }
@@ -281,7 +281,7 @@ namespace Lotus.Maths
         /// <param name="start">Начало отрезка.</param>
         /// <param name="end">Конец отрезка.</param>
         /// <returns>Статус нахождения.</returns>
-        public static bool PointSegment(in Vector3Df point, in Vector3Df start, in Vector3Df end)
+        public static bool PointSegment(in Vector3f point, in Vector3f start, in Vector3f end)
         {
             return XDistance3D.PointSegment(point, start, end) < XGeometry3D.Epsilon_f;
         }
@@ -294,7 +294,7 @@ namespace Lotus.Maths
         /// <param name="point">Проверяемая точка.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Статус попадания.</returns>
-        public static bool PointSphere(in Vector3Df point, in Sphere3Df sphere)
+        public static bool PointSphere(in Vector3f point, in Sphere3f sphere)
         {
             return PointSphere(in point, in sphere.Center, sphere.Radius);
         }
@@ -306,7 +306,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Статус попадания.</returns>
-        public static bool PointSphere(in Vector3Df point, in Vector3Df sphereCenter, float sphereRadius)
+        public static bool PointSphere(in Vector3f point, in Vector3f sphereCenter, float sphereRadius)
         {
             // For points on the sphere's surface magnitude is more stable than SqrLength
             return (point - sphereCenter).SqrLength < (sphereRadius * sphereRadius) + XGeometry3D.Epsilon_f;
@@ -320,7 +320,7 @@ namespace Lotus.Maths
         /// <param name="lineA">Первая линия.</param>
         /// <param name="lineB">Вторая линия.</param>
         /// <returns>Статус пересечения линий.</returns>
-        public static bool LineLine(in Line3Df lineA, in Line3Df lineB)
+        public static bool LineLine(in Line3f lineA, in Line3f lineB)
         {
             return LineLine(in lineA.Position, in lineA.Direction, in lineB.Position, in lineB.Direction, out _);
         }
@@ -332,7 +332,7 @@ namespace Lotus.Maths
         /// <param name="lineB">Вторая линия.</param>
         /// <param name="hit">Точка пересечения линий если они пересекаются.</param>
         /// <returns>Статус пересечения линий.</returns>
-        public static bool LineLine(in Line3Df lineA, in Line3Df lineB, out Vector3Df hit)
+        public static bool LineLine(in Line3f lineA, in Line3f lineB, out Vector3f hit)
         {
             return LineLine(in lineA.Position, in lineA.Direction, in lineB.Position, in lineB.Direction, out hit);
         }
@@ -345,7 +345,7 @@ namespace Lotus.Maths
         /// <param name="posB">Позиция второй линии.</param>
         /// <param name="dirB">Направление второй линии.</param>
         /// <returns>Статус пересечения линий.</returns>
-        public static bool LineLine(in Vector3Df posA, in Vector3Df dirA, in Vector3Df posB, in Vector3Df dirB)
+        public static bool LineLine(in Vector3f posA, in Vector3f dirA, in Vector3f posB, in Vector3f dirB)
         {
             return LineLine(in posA, in dirA, in posB, in dirB, out _);
         }
@@ -359,20 +359,20 @@ namespace Lotus.Maths
         /// <param name="dirB">Направление второй линии.</param>
         /// <param name="hit">Точка пересечения линий если они пересекаются.</param>
         /// <returns>Статус пересечения линий.</returns>
-        public static bool LineLine(in Vector3Df posA, in Vector3Df dirA, in Vector3Df posB, in Vector3Df dirB,
-            out Vector3Df hit)
+        public static bool LineLine(in Vector3f posA, in Vector3f dirA, in Vector3f posB, in Vector3f dirB,
+            out Vector3f hit)
         {
             var sqrLengthA = dirA.SqrLength;
             var sqrLengthB = dirB.SqrLength;
-            var dotAB = Vector3Df.Dot(in dirA, in dirB);
+            var dotAB = Vector3f.Dot(in dirA, in dirB);
 
             var denominator = (sqrLengthA * sqrLengthB) - (dotAB * dotAB);
             var posBToA = posA - posB;
-            var a = Vector3Df.Dot(in dirA, in posBToA);
-            var b = Vector3Df.Dot(in dirB, in posBToA);
+            var a = Vector3f.Dot(in dirA, in posBToA);
+            var b = Vector3f.Dot(in dirB, in posBToA);
 
-            Vector3Df closestPointA;
-            Vector3Df closestPointB;
+            Vector3f closestPointA;
+            Vector3f closestPointB;
             if (Math.Abs(denominator) < XGeometry3D.Epsilon_f)
             {
                 // Parallel
@@ -396,7 +396,7 @@ namespace Lotus.Maths
                 hit = closestPointA;
                 return true;
             }
-            hit = Vector3Df.Zero;
+            hit = Vector3f.Zero;
             return false;
         }
         #endregion
@@ -408,7 +408,7 @@ namespace Lotus.Maths
         /// <param name="line">Линия.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool LineSphere(in Line3Df line, in Sphere3Df sphere)
+        public static bool LineSphere(in Line3f line, in Sphere3f sphere)
         {
             return LineSphere(in line.Position, in line.Direction, in sphere.Center, sphere.Radius, out _);
         }
@@ -420,7 +420,7 @@ namespace Lotus.Maths
         /// <param name="sphere">Сфера.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool LineSphere(in Line3Df line, in Sphere3Df sphere, out TIntersectHit3Df hit)
+        public static bool LineSphere(in Line3f line, in Sphere3f sphere, out TIntersectHit3Df hit)
         {
             return LineSphere(in line.Position, in line.Direction, in sphere.Center, sphere.Radius, out hit);
         }
@@ -433,7 +433,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool LineSphere(in Vector3Df linePos, in Vector3Df lineDir, in Vector3Df sphereCenter, float sphereRadius)
+        public static bool LineSphere(in Vector3f linePos, in Vector3f lineDir, in Vector3f sphereCenter, float sphereRadius)
         {
             return LineSphere(in linePos, in lineDir, in sphereCenter, sphereRadius, out _);
         }
@@ -447,11 +447,11 @@ namespace Lotus.Maths
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool LineSphere(in Vector3Df linePos, in Vector3Df lineDir, in Vector3Df sphereCenter, float sphereRadius,
+        public static bool LineSphere(in Vector3f linePos, in Vector3f lineDir, in Vector3f sphereCenter, float sphereRadius,
             out TIntersectHit3Df hit)
         {
             var posToCenter = sphereCenter - linePos;
-            var centerProjection = Vector3Df.Dot(in lineDir, in posToCenter);
+            var centerProjection = Vector3f.Dot(in lineDir, in posToCenter);
             var sqrDistanceToLine = posToCenter.SqrLength - (centerProjection * centerProjection);
 
             var sqrDistanceToIntersection = (sphereRadius * sphereRadius) - sqrDistanceToLine;
@@ -485,9 +485,9 @@ namespace Lotus.Maths
         /// <param name="ray2">Второй луч.</param>
         /// <param name="point">Точка пересечения лучей, если они пересекаются.</param>
         /// <returns>Тип пересечения.</returns>
-        public static TIntersectType3D RayToRay(in Ray3D ray1, in Ray3D ray2, out Vector3D point)
+        public static TIntersectType3D RayToRay(in Ray3d ray1, in Ray3d ray2, out Vector3d point)
         {
-            point = Vector3D.Zero;
+            point = Vector3d.Zero;
             return TIntersectType3D.None;
         }
         #endregion
@@ -500,9 +500,9 @@ namespace Lotus.Maths
         /// <param name="plane">Плоскость.</param>
         /// <param name="point">Точка пересечения, если они пересекаются.</param>
         /// <returns>Тип пересечения.</returns>
-        public static TIntersectType3D RayToPlane(in Ray3D ray, in Plane3D plane, out Vector3D point)
+        public static TIntersectType3D RayToPlane(in Ray3d ray, in Plane3d plane, out Vector3d point)
         {
-            var dot = Vector3D.Dot(in ray.Direction, in plane.Normal);
+            var dot = Vector3d.Dot(in ray.Direction, in plane.Normal);
             var distance = plane.GetDistanceToPoint(in ray.Position);
 
             // Не должно быть равным нулю
@@ -515,7 +515,7 @@ namespace Lotus.Maths
                 return TIntersectType3D.Point;
             }
 
-            point = Vector3D.Zero;
+            point = Vector3d.Zero;
 
             // А может на луч лежит плоскости
             if (XMath.Approximately(distance, XGeometry3D.Epsilon_d))
@@ -536,9 +536,9 @@ namespace Lotus.Maths
         /// <param name="radius">Радиус сферы.</param>
         /// <param name="point">Точка пересечения, если они пересекаются.</param>
         /// <returns>Тип пересечения.</returns>
-        public static TIntersectType3D RayToSphere(in Ray3D ray, in Vector3D position, float radius, out Vector3D point)
+        public static TIntersectType3D RayToSphere(in Ray3d ray, in Vector3d position, float radius, out Vector3d point)
         {
-            point = Vector3D.Zero;
+            point = Vector3d.Zero;
 
             var l = ray.Direction.X;
             var m = ray.Direction.Y;
@@ -615,7 +615,7 @@ namespace Lotus.Maths
         /// <param name="ray">Луч.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool RaySphere(in Ray3Df ray, in Sphere3Df sphere)
+        public static bool RaySphere(in Ray3f ray, in Sphere3f sphere)
         {
             return RaySphere(in ray.Position, in ray.Direction, in sphere.Center, sphere.Radius, out _);
         }
@@ -627,7 +627,7 @@ namespace Lotus.Maths
         /// <param name="sphere">Сфера.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool RaySphere(in Ray3Df ray, in Sphere3Df sphere, out TIntersectHit3Df hit)
+        public static bool RaySphere(in Ray3f ray, in Sphere3f sphere, out TIntersectHit3Df hit)
         {
             return RaySphere(in ray.Position, in ray.Direction, in sphere.Center, sphere.Radius, out hit);
         }
@@ -640,7 +640,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool RaySphere(in Vector3Df rayPos, in Vector3Df rayDir, in Vector3Df sphereCenter, float sphereRadius)
+        public static bool RaySphere(in Vector3f rayPos, in Vector3f rayDir, in Vector3f sphereCenter, float sphereRadius)
         {
             return RaySphere(in rayPos, in rayDir, in sphereCenter, sphereRadius, out _);
         }
@@ -654,11 +654,11 @@ namespace Lotus.Maths
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool RaySphere(in Vector3Df rayPos, in Vector3Df rayDir, in Vector3Df sphereCenter, float sphereRadius,
+        public static bool RaySphere(in Vector3f rayPos, in Vector3f rayDir, in Vector3f sphereCenter, float sphereRadius,
             out TIntersectHit3Df hit)
         {
             var posToCenter = sphereCenter - rayPos;
-            var centerProjection = Vector3Df.Dot(in rayDir, in posToCenter);
+            var centerProjection = Vector3f.Dot(in rayDir, in posToCenter);
             if (centerProjection + sphereRadius < -XGeometry3D.Epsilon_f)
             {
                 hit = TIntersectHit3Df.None();
@@ -716,7 +716,7 @@ namespace Lotus.Maths
         /// <param name="p3">Третья вершина треугольника.</param>
         /// <param name="rayHit">Информация о пересечении.</param>
         /// <returns>Тип пересечения.</returns>
-        public static TIntersectType3D RayToTriangle(in Ray3D ray, in Vector3D p1, in Vector3D p2, Vector3D p3,
+        public static TIntersectType3D RayToTriangle(in Ray3d ray, in Vector3d p1, in Vector3d p2, Vector3d p3,
             out TIntersectHit3D rayHit)
         {
             rayHit = new TIntersectHit3D();
@@ -726,12 +726,12 @@ namespace Lotus.Maths
             var edge2 = p3 - p1;
 
             // Begin calculating determinant - also used to calculate U parameter
-            var pvec = Vector3D.Cross(in ray.Direction, in edge2);
+            var pvec = Vector3d.Cross(in ray.Direction, in edge2);
 
             // If determinant is near zero, ray lies in plane of triangle
-            var det = Vector3D.Dot(in edge1, in pvec);
+            var det = Vector3d.Dot(in edge1, in pvec);
 
-            Vector3D tvec;
+            Vector3d tvec;
             if (det > 0)
             {
                 tvec = ray.Position - p1;
@@ -748,24 +748,24 @@ namespace Lotus.Maths
             }
 
             // Calculate U parameter and test bounds
-            var u = Vector3D.Dot(in tvec, in pvec);
+            var u = Vector3d.Dot(in tvec, in pvec);
             if (u < 0.0 || u > det)
             {
                 return TIntersectType3D.None;
             }
 
             // Prepare to test V parameter
-            var qvec = Vector3D.Cross(in tvec, in edge1);
+            var qvec = Vector3d.Cross(in tvec, in edge1);
 
             // Calculate V parameter and test bounds
-            var v = Vector3D.Dot(in ray.Direction, in qvec);
+            var v = Vector3d.Dot(in ray.Direction, in qvec);
             if (v < 0.0 || u + v > det)
             {
                 return TIntersectType3D.None;
             }
 
             // Calculate t, scale parameters, ray intersects triangle
-            var t = Vector3D.Dot(in edge2, in qvec);
+            var t = Vector3d.Dot(in edge2, in qvec);
             var invertT = 1.0 / det;
             t *= invertT;
             u *= invertT;
@@ -774,7 +774,7 @@ namespace Lotus.Maths
             // Сохраняем данные
             rayHit.IntersectType = TIntersectType3D.Point;
             rayHit.Distance = t;
-            rayHit.BarycentricCoordinate = new Vector3D(u, v, 0.0);
+            rayHit.BarycentricCoordinate = new Vector3d(u, v, 0.0);
             rayHit.Point1 = ray.GetPoint(t);
 
             return TIntersectType3D.Point;
@@ -788,7 +788,7 @@ namespace Lotus.Maths
         /// <param name="segment">Отрезок.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool SegmentSphere(in Segment3Df segment, in Sphere3Df sphere)
+        public static bool SegmentSphere(in Segment3f segment, in Sphere3f sphere)
         {
             return SegmentSphere(in segment.Start, in segment.End, in sphere.Center, sphere.Radius, out _);
         }
@@ -800,7 +800,7 @@ namespace Lotus.Maths
         /// <param name="sphere">Сфера.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool SegmentSphere(Segment3Df segment, Sphere3Df sphere, out TIntersectHit3Df hit)
+        public static bool SegmentSphere(Segment3f segment, Sphere3f sphere, out TIntersectHit3Df hit)
         {
             return SegmentSphere(in segment.Start, in segment.End, in sphere.Center, sphere.Radius, out hit);
         }
@@ -813,7 +813,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool SegmentSphere(in Vector3Df start, in Vector3Df end, in Vector3Df sphereCenter, float sphereRadius)
+        public static bool SegmentSphere(in Vector3f start, in Vector3f end, in Vector3f sphereCenter, float sphereRadius)
         {
             return SegmentSphere(in start, in end, in sphereCenter, sphereRadius, out _);
         }
@@ -827,7 +827,7 @@ namespace Lotus.Maths
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <param name="hit">Информация о пересечении.</param>
         /// <returns>Статус пересечения.</returns>
-        public static bool SegmentSphere(in Vector3Df start, in Vector3Df end, in Vector3Df sphereCenter, float sphereRadius,
+        public static bool SegmentSphere(in Vector3f start, in Vector3f end, in Vector3f sphereCenter, float sphereRadius,
             out TIntersectHit3Df hit)
         {
             var segmentStartToCenter = sphereCenter - start;
@@ -851,7 +851,7 @@ namespace Lotus.Maths
             }
 
             var segmentDirection = fromStartToEnd.Normalized;
-            var centerProjection = Vector3Df.Dot(segmentDirection, segmentStartToCenter);
+            var centerProjection = Vector3f.Dot(segmentDirection, segmentStartToCenter);
             if (centerProjection + sphereRadius < -XGeometry3D.Epsilon_f ||
                 centerProjection - sphereRadius > segmentLength + XGeometry3D.Epsilon_f)
             {

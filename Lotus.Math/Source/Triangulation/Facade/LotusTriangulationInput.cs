@@ -13,26 +13,26 @@ namespace Lotus.Maths
     public sealed class PolygonTriangulationInput2D
     {
         #region Fields
-        private readonly List<Vector2D> _outerContour;
-        private readonly List<List<Vector2D>> _holes;
-        private readonly List<Vector2D> _steinerPoints;
+        private readonly List<Vector2d> _outerContour;
+        private readonly List<List<Vector2d>> _holes;
+        private readonly List<Vector2d> _steinerPoints;
         #endregion
 
         #region Properties
         /// <summary>
         /// Внешний контур полигона.
         /// </summary>
-        public IReadOnlyList<Vector2D> OuterContour => _outerContour;
+        public IReadOnlyList<Vector2d> OuterContour => _outerContour;
 
         /// <summary>
         /// Контуры отверстий.
         /// </summary>
-        public IReadOnlyList<IReadOnlyList<Vector2D>> Holes => _holes;
+        public IReadOnlyList<IReadOnlyList<Vector2d>> Holes => _holes;
 
         /// <summary>
         /// Внутренние (Steiner) точки.
         /// </summary>
-        public IReadOnlyList<Vector2D> SteinerPoints => _steinerPoints;
+        public IReadOnlyList<Vector2d> SteinerPoints => _steinerPoints;
 
         /// <summary>
         /// Количество отверстий.
@@ -55,7 +55,7 @@ namespace Lotus.Maths
         /// Конструктор инициализирует вход указанным внешним контуром.
         /// </summary>
         /// <param name="outerContour">Внешний контур.</param>
-        public PolygonTriangulationInput2D(IEnumerable<Vector2D> outerContour)
+        public PolygonTriangulationInput2D(IEnumerable<Vector2d> outerContour)
             : this()
         {
             if (outerContour == null)
@@ -72,7 +72,7 @@ namespace Lotus.Maths
         /// Задаёт внешний контур.
         /// </summary>
         /// <param name="points">Точки контура.</param>
-        public void SetOuterContour(IEnumerable<Vector2D> points)
+        public void SetOuterContour(IEnumerable<Vector2d> points)
         {
             if (points == null)
             {
@@ -97,14 +97,14 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="points">Точки контура отверстия.</param>
         /// <returns>Индекс отверстия.</returns>
-        public int AddHole(IEnumerable<Vector2D> points)
+        public int AddHole(IEnumerable<Vector2d> points)
         {
             if (points == null)
             {
                 throw new ArgumentNullException(nameof(points));
             }
 
-            var hole = new List<Vector2D>(points);
+            var hole = new List<Vector2d>(points);
             _holes.Add(hole);
             return _holes.Count - 1;
         }
@@ -116,7 +116,7 @@ namespace Lotus.Maths
         /// <returns>Индекс отверстия.</returns>
         public int AddHole(ReadOnlySpan<double> coords)
         {
-            var hole = new List<Vector2D>();
+            var hole = new List<Vector2d>();
             FillFromCoords(hole, coords, nameof(coords), "PolygonTriangulationInput2D.AddHole.01");
             _holes.Add(hole);
             return _holes.Count - 1;
@@ -126,7 +126,7 @@ namespace Lotus.Maths
         /// Добавляет внутреннюю точку.
         /// </summary>
         /// <param name="point">Точка.</param>
-        public void AddSteinerPoint(in Vector2D point)
+        public void AddSteinerPoint(in Vector2d point)
         {
             _steinerPoints.Add(point);
         }
@@ -135,7 +135,7 @@ namespace Lotus.Maths
         /// Добавляет набор внутренних точек.
         /// </summary>
         /// <param name="points">Точки.</param>
-        public void AddSteinerPoints(IEnumerable<Vector2D> points)
+        public void AddSteinerPoints(IEnumerable<Vector2d> points)
         {
             if (points == null)
             {
@@ -160,7 +160,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Заполняет список точек из плоского массива координат.
         /// </summary>
-        private static void FillFromCoords(List<Vector2D> target, ReadOnlySpan<double> coords, string paramName, string code)
+        private static void FillFromCoords(List<Vector2d> target, ReadOnlySpan<double> coords, string paramName, string code)
         {
             if (coords.Length % 2 != 0)
             {
@@ -172,7 +172,7 @@ namespace Lotus.Maths
             target.Capacity = Math.Max(target.Capacity, count);
             for (var i = 0; i < count; i++)
             {
-                target.Add(new Vector2D(coords[i * 2], coords[(i * 2) + 1]));
+                target.Add(new Vector2d(coords[i * 2], coords[(i * 2) + 1]));
             }
         }
         #endregion

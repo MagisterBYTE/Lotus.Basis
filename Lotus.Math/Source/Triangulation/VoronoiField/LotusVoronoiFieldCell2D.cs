@@ -31,7 +31,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Центр ячейки (сайт).
         /// </summary>
-        public Vector2D Site => Field.Sites[Id];
+        public Vector2d Site => Field.Sites[Id];
 
         /// <summary>
         /// Индексы вершин полигона ячейки.
@@ -117,7 +117,7 @@ namespace Lotus.Maths
         /// Возвращает координаты вершин полигона ячейки.
         /// </summary>
         /// <returns>Массив позиций.</returns>
-        public Vector2D[] GetPolygon()
+        public Vector2d[] GetPolygon()
         {
             var ids = VertexIds;
             var positions = Field.Vertices.Positions;
@@ -126,7 +126,7 @@ namespace Lotus.Maths
                 return [];
             }
 
-            var result = new Vector2D[ids.Length];
+            var result = new Vector2d[ids.Length];
             for (var i = 0; i < ids.Length; i++)
             {
                 var vi = ids[i];
@@ -193,11 +193,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Безопасное чтение позиции вершины.
         /// </summary>
-        private static Vector2D GetVertex(Vector2D[] positions, int vertexId)
+        private static Vector2d GetVertex(Vector2d[] positions, int vertexId)
         {
             if (vertexId < 0 || vertexId >= positions.Length)
             {
-                return Vector2D.Zero;
+                return Vector2d.Zero;
             }
 
             return positions[vertexId];

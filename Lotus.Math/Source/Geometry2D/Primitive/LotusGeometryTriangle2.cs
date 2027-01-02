@@ -326,7 +326,7 @@ namespace Lotus.Maths
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => Circle2<TNumber>.TryFromThreePoints(in A, in B, in C, out var circle)
-                ? circle.ToCircle2<TNumber>()
+                ? circle.Cast<TNumber>()
                 : Circle2<TNumber>.Empty;
         }
 
@@ -810,155 +810,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Проверка попадания точки внутрь треугольника (включая границы).
-        /// </summary>
-        /// <param name="point">Точка для проверки попадания внутрь треугольника.</param>
-        /// <param name="epsilon">Порог точности.</param>
-        /// <returns>Признак попадания точки внутрь треугольника.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point, double epsilon = 1e-9)
-        {
-            var (u, v, w) = GetBarycentric(in point);
-            return u >= -TNumber.CreateChecked(epsilon) && 
-                    v >= -TNumber.CreateChecked(epsilon) && 
-                    w >= -TNumber.CreateChecked(epsilon);
-        }
-
-        /// <summary>
-        /// Проверка полного вхождения другого треугольника внутрь текущего.
-        /// </summary>
-        /// <param name="other">Другой треугольник для проверки полного вхождения внутрь текущего.</param>
-        /// <param name="epsilon">Порог точности.</param>
-        /// <returns>Признак полного вхождения другого треугольника внутрь текущего.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Triangle2<TNumber> other, double epsilon = 1e-9)
-        {
-            return Contains(in other.A, epsilon) &&
-                   Contains(in other.B, epsilon) &&
-                   Contains(in other.C, epsilon);
-        }
-
-        /// <summary>
-        /// Проверка пересечения с отрезком.
-        /// </summary>
-        /// <param name="segment">Отрезок для проверки пересечения с треугольником.</param>
-        /// <returns>Признак пересечения отрезка с треугольником.</returns>
-        public bool IntersectsWith(in Segment2<TNumber> segment)
-        {
-            if (Contains(in segment.Start) || Contains(in segment.End))
-            {
-                return true;
-            }
-
-            return EdgeAB.IntersectsWith(in segment) ||
-                   EdgeBC.IntersectsWith(in segment) ||
-                   EdgeCA.IntersectsWith(in segment);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или наложения двух треугольников.
-        /// </summary>
-        /// <param name="other">Другой треугольник для проверки пересечения или наложения.</param>
-        /// <returns>Признак пересечения или наложения двух треугольников.</returns>
-        public bool IntersectsWith(in Triangle2<TNumber> other)
-        {
-            if (!Bounds.IntersectsWith(other.Bounds))
-            {
-                return false;
-            }
-
-            if (Contains(in other.A) || Contains(in other.B) || Contains(in other.C) ||
-                other.Contains(in A) || other.Contains(in B) || other.Contains(in C))
-            {
-                return true;
-            }
-
-            return EdgeAB.IntersectsWith(other.EdgeAB) || EdgeAB.IntersectsWith(other.EdgeBC) || EdgeAB.IntersectsWith(other.EdgeCA) ||
-                   EdgeBC.IntersectsWith(other.EdgeAB) || EdgeBC.IntersectsWith(other.EdgeBC) || EdgeBC.IntersectsWith(other.EdgeCA) ||
-                   EdgeCA.IntersectsWith(other.EdgeAB) || EdgeCA.IntersectsWith(other.EdgeBC) || EdgeCA.IntersectsWith(other.EdgeCA);
-        }
-
-        /// <summary>
-        /// Проверка пересечения треугольника с окружностью (кругом).
-        /// </summary>
-        /// <param name="circle">Окружность для проверки пересечения с треугольником.</param>
-        /// <returns>Признак пересечения треугольника с окружностью (кругом).</returns>
-        public bool IntersectsWith(in Circle2<TNumber> circle)
-        {
-            if (Contains(in circle.Center))
-            {
-                return true;
-            }
-
-            return EdgeAB.IntersectsWith(in circle) ||
-                   EdgeBC.IntersectsWith(in circle) ||
-                   EdgeCA.IntersectsWith(in circle);
-        }
-
-        /// <summary>
-        /// Проверка пересечения треугольника с прямоугольником.
-        /// </summary>
-        /// <param name="rect">Прямоугольник для проверки пересечения с треугольником.</param>
-        /// <returns>Признак пересечения треугольника с прямоугольником.</returns>
-        public bool IntersectsWith(in Rect2<TNumber> rect)
-        {
-            var rectBounds = new Bounds2<TNumber>(rect);
-            if (!Bounds.IntersectsWith(in rectBounds))
-            {
-                return false;
-            }
-
-            if (rect.Contains(in A) || rect.Contains(in B) || rect.Contains(in C) ||
-                Contains(rect.PointTopLeft) || Contains(rect.PointTopRight) ||
-                Contains(rect.PointBottomLeft) || Contains(rect.PointBottomRight))
-            {
-                return true;
-            }
-
-            return EdgeAB.IntersectsWith(in rect) ||
-                   EdgeBC.IntersectsWith(in rect) ||
-                   EdgeCA.IntersectsWith(in rect);
-        }
-
-        /// <summary>
-        /// Вычисление ближайшей точки на треугольнике (внутри или на сторонах) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка для вычисления ближайшей точки на треугольнике.</param>
-        /// <returns>Ближайшая точка на треугольнике (внутри или на сторонах) к заданной точке.</returns>
-        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
-        {
-            if (Contains(in point))
-            {
-                return new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
-            }
-
-            var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
-
-            var pAB = EdgeAB.ClosestPoint(in point).ToVector2<double>();
-            var pBC = EdgeBC.ClosestPoint(in point).ToVector2<double>();
-            var pCA = EdgeCA.ClosestPoint(in point).ToVector2<double>();
-
-            var dAB = Vector2<double>.SqrDistance(in pAB, in target);
-            var dBC = Vector2<double>.SqrDistance(in pBC, in target);
-            var dCA = Vector2<double>.SqrDistance(in pCA, in target);
-
-            if (dAB <= dBC && dAB <= dCA) return pAB.ToVector2<TNumber>();
-            if (dBC <= dCA) return pBC.ToVector2<TNumber>();
-            return pCA.ToVector2<TNumber>();
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до треугольника (0, если точка внутри).
-        /// </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector2<TNumber> point)
-        {
-            var closest = ClosestPoint(in point).ToVector2<double>();
-            var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
-            return TNumber.CreateChecked(Vector2<double>.Distance(in closest, in target));
-        }
-
-        /// <summary>
         /// Трансформация треугольника матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
         /// <param name="matrix">Матрица трансформации.</param>
@@ -992,20 +843,157 @@ namespace Lotus.Maths
         {
             return string.Create(CultureInfo.InvariantCulture, $"{A.X};{A.Y};{B.X};{B.Y};{C.X};{C.Y}");
         }
+        #endregion
 
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка попадания точки внутрь треугольника (включая границы).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point, double epsilon = 1e-9)
+        {
+            var (u, v, w) = GetBarycentric(in point);
+            return u >= -TNumber.CreateChecked(epsilon) && 
+                    v >= -TNumber.CreateChecked(epsilon) && 
+                    w >= -TNumber.CreateChecked(epsilon);
+        }
+
+        /// <summary>
+        /// Проверка полного вхождения другого треугольника внутрь текущего.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Triangle2<TNumber> other, double epsilon = 1e-9)
+        {
+            return Contains(in other.A, epsilon) &&
+                   Contains(in other.B, epsilon) &&
+                   Contains(in other.C, epsilon);
+        }
+
+        /// <summary>
+        /// Проверка пересечения с отрезком.
+        /// </summary>
+        public bool IntersectsWith(in Segment2<TNumber> segment)
+        {
+            if (Contains(in segment.Start) || Contains(in segment.End))
+            {
+                return true;
+            }
+
+            return EdgeAB.IntersectsWith(in segment) ||
+                   EdgeBC.IntersectsWith(in segment) ||
+                   EdgeCA.IntersectsWith(in segment);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или наложения двух треугольников.
+        /// </summary>
+        public bool IntersectsWith(in Triangle2<TNumber> other)
+        {
+            if (!Bounds.IntersectsWith(other.Bounds))
+            {
+                return false;
+            }
+
+            if (Contains(in other.A) || Contains(in other.B) || Contains(in other.C) ||
+                other.Contains(in A) || other.Contains(in B) || other.Contains(in C))
+            {
+                return true;
+            }
+
+            return EdgeAB.IntersectsWith(other.EdgeAB) || EdgeAB.IntersectsWith(other.EdgeBC) || EdgeAB.IntersectsWith(other.EdgeCA) ||
+                   EdgeBC.IntersectsWith(other.EdgeAB) || EdgeBC.IntersectsWith(other.EdgeBC) || EdgeBC.IntersectsWith(other.EdgeCA) ||
+                   EdgeCA.IntersectsWith(other.EdgeAB) || EdgeCA.IntersectsWith(other.EdgeBC) || EdgeCA.IntersectsWith(other.EdgeCA);
+        }
+
+        /// <summary>
+        /// Проверка пересечения треугольника с окружностью (кругом).
+        /// </summary>
+        public bool IntersectsWith(in Circle2<TNumber> circle)
+        {
+            if (Contains(in circle.Center))
+            {
+                return true;
+            }
+
+            return EdgeAB.IntersectsWith(in circle) ||
+                   EdgeBC.IntersectsWith(in circle) ||
+                   EdgeCA.IntersectsWith(in circle);
+        }
+
+        /// <summary>
+        /// Проверка пересечения треугольника с прямоугольником.
+        /// </summary>
+        public bool IntersectsWith(in Rect2<TNumber> rect)
+        {
+            var rectBounds = new Bounds2<TNumber>(rect);
+            if (!Bounds.IntersectsWith(in rectBounds))
+            {
+                return false;
+            }
+
+            if (rect.Contains(in A) || rect.Contains(in B) || rect.Contains(in C) ||
+                Contains(rect.PointTopLeft) || Contains(rect.PointTopRight) ||
+                Contains(rect.PointBottomLeft) || Contains(rect.PointBottomRight))
+            {
+                return true;
+            }
+
+            return EdgeAB.IntersectsWith(in rect) ||
+                   EdgeBC.IntersectsWith(in rect) ||
+                   EdgeCA.IntersectsWith(in rect);
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки на треугольнике (внутри или на сторонах) к заданной точке.
+        /// </summary>
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
+        {
+            if (Contains(in point))
+            {
+                return new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
+            }
+
+            var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
+
+            var pAB = EdgeAB.ClosestPoint(in point).Cast<double>();
+            var pBC = EdgeBC.ClosestPoint(in point).Cast<double>();
+            var pCA = EdgeCA.ClosestPoint(in point).Cast<double>();
+
+            var dAB = Vector2<double>.SqrDistance(in pAB, in target);
+            var dBC = Vector2<double>.SqrDistance(in pBC, in target);
+            var dCA = Vector2<double>.SqrDistance(in pCA, in target);
+
+            if (dAB <= dBC && dAB <= dCA) return pAB.Cast<TNumber>();
+            if (dBC <= dCA) return pBC.Cast<TNumber>();
+            return pCA.Cast<TNumber>();
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до треугольника (0, если точка внутри).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector2<TNumber> point)
+        {
+            var closest = ClosestPoint(in point).Cast<double>();
+            var target = new Vector2<double>(double.CreateChecked(point.X), double.CreateChecked(point.Y));
+            return TNumber.CreateChecked(Vector2<double>.Distance(in closest, in target));
+        }
+        #endregion
+
+        #region Convert methods
         /// <summary>
         /// Конвертация треугольника в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Тип числового формата.</typeparam>
         /// <returns>Треугольник в другом числовом формате.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Triangle2<TTarget> ToTriangle2<TTarget>()
+        public Triangle2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Triangle2<TTarget>(
-                A.ToVector2<TTarget>(),
-                B.ToVector2<TTarget>(),
-                C.ToVector2<TTarget>());
+                A.Cast<TTarget>(),
+                B.Cast<TTarget>(),
+                C.Cast<TTarget>());
         }
         #endregion
     }

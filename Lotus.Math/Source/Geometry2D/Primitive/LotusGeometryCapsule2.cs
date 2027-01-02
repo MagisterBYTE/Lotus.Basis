@@ -108,27 +108,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния между двумя отрезками в 2D.
-        /// </summary>
-        /// <param name="seg1">Первый отрезок.</param>
-        /// <param name="seg2">Второй отрезок.</param>
-        /// <returns>Квадрат кратчайшего расстояния между двумя отрезками.</returns>
-        public static TNumber SqrSegmentDistance(in Segment2<TNumber> seg1, in Segment2<TNumber> seg2)
-        {
-            if (Segment2<TNumber>.TryIntersect(in seg1, in seg2, out _))
-            {
-                return TNumber.Zero;
-            }
-
-            var d1 = double.CreateChecked(seg1.SqrDistanceToPoint(in seg2.Start));
-            var d2 = double.CreateChecked(seg1.SqrDistanceToPoint(in seg2.End));
-            var d3 = double.CreateChecked(seg2.SqrDistanceToPoint(in seg1.Start));
-            var d4 = double.CreateChecked(seg2.SqrDistanceToPoint(in seg1.End));
-
-            return TNumber.CreateChecked(Math.Min(Math.Min(d1, d2), Math.Min(d3, d4)));
-        }
-
-        /// <summary>
         /// Линейная интерполяция двух капсул.
         /// </summary>
         /// <param name="from">Первая капсула.</param>
@@ -688,10 +667,31 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Аппроксимация равенства двух капсул.
+        /// </summary>
+        /// <param name="other">Другая капсула для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух капсул.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Approximately(in Capsule2<TNumber> other, double epsilon = 0.001)
+        {
+            return Approximately(in this, in other, epsilon);
+        }
+
+        /// <summary>
+        /// Сериализация капсулы в строку формата "StartX;StartY;EndX;EndY;Radius".
+        /// </summary>
+        /// <returns>Строка формата "StartX;StartY;EndX;EndY;Radius".</returns>
+        public string SerializeToString()
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{Start.X};{Start.Y};{End.X};{End.Y};{Radius}");
+        }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
         /// Проверка попадания точки внутрь капсулы (включая границу).
         /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Признак попадания точки внутрь капсулы (включая границу).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Vector2<TNumber> point)
         {
@@ -702,9 +702,6 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка попадания точки строго на внешний контур капсулы с заданной погрешностью.
         /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак попадания точки строго на внешний контур капсулы с заданной погрешностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsOnBoundary(in Vector2<TNumber> point, double epsilon = 0.001)
         {
@@ -715,8 +712,6 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка полного вхождения окружности внутрь капсулы.
         /// </summary>
-        /// <param name="circle">Окружность для проверки.</param>
-        /// <returns>Признак полного вхождения окружности внутрь капсулы.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(in Circle2<TNumber> circle)
         {
@@ -734,8 +729,6 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания капсулы с окружностью.
         /// </summary>
-        /// <param name="circle">Окружность для проверки.</param>
-        /// <returns>Признак пересечения или касания капсулы с окружностью.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Circle2<TNumber> circle)
         {
@@ -746,32 +739,26 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверка пересечения или касания капсулы с отрезком.
         /// </summary>
-        /// <param name="segment">Отрезок для проверки.</param>
-        /// <returns>Признак пересечения или касания капсулы с отрезком.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Segment2<TNumber> segment)
         {
             var r = TNumber.CreateChecked(Radius);
-            return TNumber.CreateChecked(SqrSegmentDistance(Axis, in segment)) <= (r * r);
+            return TNumber.CreateChecked(Segment2<TNumber>.SqrDistance(Axis, in segment)) <= (r * r);
         }
 
         /// <summary>
         /// Проверка пересечения или касания двух капсул.
         /// </summary>
-        /// <param name="other">Другая капсула для проверки.</param>
-        /// <returns>Признак пересечения или касания двух капсул.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(in Capsule2<TNumber> other)
         {
             var sumR = TNumber.CreateChecked(Radius) + TNumber.CreateChecked(other.Radius);
-            return TNumber.CreateChecked(SqrSegmentDistance(Axis, other.Axis)) <= (sumR * sumR);
+            return TNumber.CreateChecked(Segment2<TNumber>.SqrDistance(Axis, other.Axis)) <= (sumR * sumR);
         }
 
         /// <summary>
         /// Вычисление ближайшей точки на капсуле (внутри или на границе) к заданной точке.
         /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Ближайшая точка на капсуле (внутри или на границе) к заданной точке.</returns>
         public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
         {
             var closestOnAxis = Axis.ClosestPoint(in point);
@@ -797,47 +784,26 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисление знакового расстояния от точки до поверхности капсулы (отрицательное — внутри, положительное — снаружи).
         /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Знаковое расстояние от точки до поверхности капсулы (отрицательное — внутри, положительное — снаружи).</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TNumber SignedDistance(in Vector2<TNumber> point)
         {
             return TNumber.CreateChecked(double.CreateChecked(Axis.DistanceToPoint(in point)) - double.CreateChecked(Radius));
         }
+        #endregion
 
-        /// <summary>
-        /// Аппроксимация равенства двух капсул.
-        /// </summary>
-        /// <param name="other">Другая капсула для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак приблизительного равенства двух капсул.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Approximately(in Capsule2<TNumber> other, double epsilon = 0.001)
-        {
-            return Approximately(in this, in other, epsilon);
-        }
-
-        /// <summary>
-        /// Сериализация капсулы в строку формата "StartX;StartY;EndX;EndY;Radius".
-        /// </summary>
-        /// <returns>Строка формата "StartX;StartY;EndX;EndY;Radius".</returns>
-        public string SerializeToString()
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"{Start.X};{Start.Y};{End.X};{End.Y};{Radius}");
-        }
-
+        #region Convert methods
         /// <summary>
         /// Конвертация капсулы в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
         /// <returns>Капсулу, преобразованную в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Capsule2<TTarget> ToCapsule2<TTarget>()
+        public Capsule2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Capsule2<TTarget>(
-                Start.ToVector2<TTarget>(),
-                End.ToVector2<TTarget>(),
+                Start.Cast<TTarget>(),
+                End.Cast<TTarget>(),
                 TTarget.CreateChecked(Radius));
         }
         #endregion

@@ -143,26 +143,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление пересечения двух ограничивающих прямоугольников.
-        /// </summary>
-        /// <param name="a">Первые границы.</param>
-        /// <param name="b">Вторые границы.</param>
-        /// <returns>Пересечение двух ограничивающих прямоугольников.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Bounds2<TNumber> Intersect(in Bounds2<TNumber> a, in Bounds2<TNumber> b)
-        {
-            var min = Vector2<TNumber>.Max(in a.Min, in b.Min);
-            var max = Vector2<TNumber>.Min(in a.Max, in b.Max);
-
-            if (max.X >= min.X && max.Y >= min.Y)
-            {
-                return new Bounds2<TNumber>(min, max);
-            }
-
-            return Empty;
-        }
-
-        /// <summary>
         /// Объединение двух ограничивающих прямоугольников.
         /// </summary>
         /// <param name="a">Первые границы.</param>
@@ -230,6 +210,25 @@ namespace Lotus.Maths
             var maxY = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
 
             return new Bounds2<TNumber>(new Vector2<TNumber>(minX, minY), new Vector2<TNumber>(maxX, maxY));
+        }
+        #endregion
+
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Вычисление пересечения двух ограничивающих прямоугольников.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Bounds2<TNumber> Intersect(in Bounds2<TNumber> a, in Bounds2<TNumber> b)
+        {
+            var min = Vector2<TNumber>.Max(in a.Min, in b.Min);
+            var max = Vector2<TNumber>.Min(in a.Max, in b.Max);
+
+            if (max.X >= min.X && max.Y >= min.Y)
+            {
+                return new Bounds2<TNumber>(min, max);
+            }
+
+            return Empty;
         }
         #endregion
 
@@ -784,151 +783,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Проверка попадания точки внутрь границ (включая края).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Признак попадания точки внутрь границ (включая края).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point)
-        {
-            return point.X >= Min.X && point.X <= Max.X &&
-                   point.Y >= Min.Y && point.Y <= Max.Y;
-        }
-
-        /// <summary>
-        /// Проверка полного вхождения других границ внутрь текущих.
-        /// </summary>
-        /// <param name="other">Другие границы.</param>
-        /// <returns>Признак полного вхождения других границ внутрь текущих.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Bounds2<TNumber> other)
-        {
-            return other.Min.X >= Min.X && other.Max.X <= Max.X &&
-                   other.Min.Y >= Min.Y && other.Max.Y <= Max.Y;
-        }
-
-        /// <summary>
-        /// Проверка полного вхождения окружности внутрь границ.
-        /// </summary>
-        /// <param name="circle">Окружность.</param>
-        /// <returns>Признак полного вхождения окружности внутрь границ.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Circle2<TNumber> circle)
-        {
-            return (circle.Center.X - circle.Radius) >= Min.X &&
-                   (circle.Center.X + circle.Radius) <= Max.X &&
-                   (circle.Center.Y - circle.Radius) >= Min.Y &&
-                   (circle.Center.Y + circle.Radius) <= Max.Y;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с другими границами.
-        /// </summary>
-        /// <param name="other">Другие границы.</param>
-        /// <returns>Признак пересечения или касания с другими границами.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Bounds2<TNumber> other)
-        {
-            return Min.X <= other.Max.X && Max.X >= other.Min.X &&
-                   Min.Y <= other.Max.Y && Max.Y >= other.Min.Y;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с окружностью (кругом).
-        /// </summary>
-        /// <param name="circle">Окружность.</param>
-        /// <returns>Признак пересечения или касания с окружностью (кругом).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Circle2<TNumber> circle)
-        {
-            var closest = ClosestPoint(in circle.Center);
-            var target = new Vector2<double>(double.CreateChecked(circle.Center.X), double.CreateChecked(circle.Center.Y));
-            var r = double.CreateChecked(circle.Radius);
-            return Vector2<double>.SqrDistance(in closest, in target) <= (r * r);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с лучом.
-        /// </summary>
-        /// <param name="ray">Луч.</param>
-        /// <returns>Признак пересечения или касания с лучом.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Ray2<TNumber> ray)
-        {
-            return Ray2<TNumber>.TryIntersect(in ray, ToRect2(), out _);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с отрезком.
-        /// </summary>
-        /// <param name="segment">Отрезок.</param>
-        /// <returns>Признак пересечения или касания с отрезком.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Segment2<TNumber> segment)
-        {
-            return segment.IntersectsWith(ToRect2());
-        }
-
-        /// <summary>
-        /// Вычисление ближайшей точки на границах (внутри или на краях) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Ближайшая точка на границах (внутри или на краях) к заданной точке.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector2<double> ClosestPoint(in Vector2<TNumber> point)
-        {
-            var clampedX = TNumber.Clamp(point.X, Min.X, Max.X);
-            var clampedY = TNumber.Clamp(point.Y, Min.Y, Max.Y);
-            return new Vector2<double>(double.CreateChecked(clampedX), double.CreateChecked(clampedY));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния от точки до границ (0, если точка внутри).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Квадрат кратчайшего расстояния от точки до границ (0, если точка внутри).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToPoint(in Vector2<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            var dx = closest.X - double.CreateChecked(point.X);
-            var dy = closest.Y - double.CreateChecked(point.Y);
-            return TNumber.CreateChecked((dx * dx) + (dy * dy));
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до границ (0, если точка внутри).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Кратчайшее расстояние от точки до границ (0, если точка внутри).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector2<TNumber> point)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
-        }
-
-        /// <summary>
-        /// Вычисление знакового расстояния от точки до границ (отрицательное — внутри, 0 — на границе, положительное — снаружи).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Знаковое расстояние от точки до границ (отрицательное — внутри, 0 — на границе, положительное — снаружи).</returns>
-        public TNumber SignedDistance(in Vector2<TNumber> point)
-        {
-            var center = Center;
-            var extents = Extents;
-
-            var dx = Math.Abs(double.CreateChecked(point.X) - double.CreateChecked(center.X)) - double.CreateChecked(extents.X);
-            var dy = Math.Abs(double.CreateChecked(point.Y) - double.CreateChecked(center.Y)) - double.CreateChecked(extents.Y);
-
-            var outsideX = Math.Max(dx, 0.0);
-            var outsideY = Math.Max(dy, 0.0);
-            var outsideDist = Math.Sqrt((outsideX * outsideX) + (outsideY * outsideY));
-            var insideDist = Math.Min(Math.Max(dx, dy), 0.0);
-
-            return TNumber.CreateChecked(outsideDist + insideDist);
-        }
-
-        /// <summary>
         /// Трансформация AABB матрицей <see cref="Matrix3x2{TNumber}"/> с пересчётом нового AABB по всем 4 вершинам.
         /// </summary>
         /// <param name="matrix">Матрица трансформации.</param>
@@ -944,16 +798,6 @@ namespace Lotus.Maths
             var max = Vector2<TNumber>.Max(Vector2<TNumber>.Max(in p0, in p1), Vector2<TNumber>.Max(in p2, in p3));
 
             return new Bounds2<TNumber>(min, max);
-        }
-
-        /// <summary>
-        /// Преобразование границ в прямоугольник <see cref="Rect2{TNumber}"/>.
-        /// </summary>
-        /// <returns>Прямоугольник из границ.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Rect2<TNumber> ToRect2()
-        {
-            return new Rect2<TNumber>(Min.X, Min.Y, Width, Height);
         }
 
         /// <summary>
@@ -976,6 +820,143 @@ namespace Lotus.Maths
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Min.X};{Min.Y};{Max.X};{Max.Y}");
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка попадания точки внутрь границ (включая края).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point)
+        {
+            return point.X >= Min.X && point.X <= Max.X &&
+                   point.Y >= Min.Y && point.Y <= Max.Y;
+        }
+
+        /// <summary>
+        /// Проверка полного вхождения других границ внутрь текущих.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Bounds2<TNumber> other)
+        {
+            return other.Min.X >= Min.X && other.Max.X <= Max.X &&
+                   other.Min.Y >= Min.Y && other.Max.Y <= Max.Y;
+        }
+
+        /// <summary>
+        /// Проверка полного вхождения окружности внутрь границ.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Circle2<TNumber> circle)
+        {
+            return (circle.Center.X - circle.Radius) >= Min.X &&
+                   (circle.Center.X + circle.Radius) <= Max.X &&
+                   (circle.Center.Y - circle.Radius) >= Min.Y &&
+                   (circle.Center.Y + circle.Radius) <= Max.Y;
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с другими границами.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Bounds2<TNumber> other)
+        {
+            return Min.X <= other.Max.X && Max.X >= other.Min.X &&
+                   Min.Y <= other.Max.Y && Max.Y >= other.Min.Y;
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с окружностью (кругом).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Circle2<TNumber> circle)
+        {
+            var closest = ClosestPoint(in circle.Center);
+            var target = new Vector2<double>(double.CreateChecked(circle.Center.X), double.CreateChecked(circle.Center.Y));
+            var r = double.CreateChecked(circle.Radius);
+            return Vector2<double>.SqrDistance(in closest, in target) <= (r * r);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с лучом.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Ray2<TNumber> ray)
+        {
+            return Ray2<TNumber>.TryIntersect(in ray, ToRect2(), out _);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с отрезком.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Segment2<TNumber> segment)
+        {
+            return segment.IntersectsWith(ToRect2());
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки на границах (внутри или на краях) к заданной точке.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<double> ClosestPoint(in Vector2<TNumber> point)
+        {
+            var clampedX = TNumber.Clamp(point.X, Min.X, Max.X);
+            var clampedY = TNumber.Clamp(point.Y, Min.Y, Max.Y);
+            return new Vector2<double>(double.CreateChecked(clampedX), double.CreateChecked(clampedY));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния от точки до границ (0, если точка внутри).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToPoint(in Vector2<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            var dx = closest.X - double.CreateChecked(point.X);
+            var dy = closest.Y - double.CreateChecked(point.Y);
+            return TNumber.CreateChecked((dx * dx) + (dy * dy));
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до границ (0, если точка внутри).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector2<TNumber> point)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
+        }
+
+        /// <summary>
+        /// Вычисление знакового расстояния от точки до границ (отрицательное — внутри, 0 — на границе, положительное — снаружи).
+        /// </summary>
+        public TNumber SignedDistance(in Vector2<TNumber> point)
+        {
+            var center = Center;
+            var extents = Extents;
+
+            var dx = Math.Abs(double.CreateChecked(point.X) - double.CreateChecked(center.X)) - double.CreateChecked(extents.X);
+            var dy = Math.Abs(double.CreateChecked(point.Y) - double.CreateChecked(center.Y)) - double.CreateChecked(extents.Y);
+
+            var outsideX = Math.Max(dx, 0.0);
+            var outsideY = Math.Max(dy, 0.0);
+            var outsideDist = Math.Sqrt((outsideX * outsideX) + (outsideY * outsideY));
+            var insideDist = Math.Min(Math.Max(dx, dy), 0.0);
+
+            return TNumber.CreateChecked(outsideDist + insideDist);
+        }
+        #endregion
+
+        #region Convert methods
+        /// <summary>
+        /// Преобразование границ в прямоугольник <see cref="Rect2{TNumber}"/>.
+        /// </summary>
+        /// <returns>Прямоугольник из границ.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Rect2<TNumber> ToRect2()
+        {
+            return new Rect2<TNumber>(Min.X, Min.Y, Width, Height);
+        }
 
         /// <summary>
         /// Конвертация границ в другой числовой тип <typeparamref name="TTarget"/>.
@@ -983,10 +964,10 @@ namespace Lotus.Maths
         /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
         /// <returns>Границы, преобразованные в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Bounds2<TTarget> ToBounds2<TTarget>()
+        public Bounds2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
-            return new Bounds2<TTarget>(Min.ToVector2<TTarget>(), Max.ToVector2<TTarget>());
+            return new Bounds2<TTarget>(Min.Cast<TTarget>(), Max.Cast<TTarget>());
         }
         #endregion
     }

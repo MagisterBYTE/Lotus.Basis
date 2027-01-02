@@ -11,7 +11,7 @@ namespace Lotus.Maths
      * @{
      */
     /// <summary>
-    /// Конвертер типа <see cref="Vector2D"/> для поддержки задания значения из строки в XAML.
+    /// Конвертер типа <see cref="Vector2d"/> для поддержки задания значения из строки в XAML.
     /// Ожидаемый формат: "X Y" или "X;Y" (инвариантная культура).
     /// Пример: Value="1.5 -2.3"
     /// </summary>
@@ -40,16 +40,16 @@ namespace Lotus.Maths
                 XNumberHelper.TryParseDouble(parts[0], out var x) &&
                 XNumberHelper.TryParseDouble(parts[1], out var y))
             {
-                return new Vector2D(x, y);
+                return new Vector2d(x, y);
             }
 
-            throw new FormatException($"Невозможно преобразовать '{text}' в Vector2D. Ожидаемый формат: \"X Y\".");
+            throw new FormatException($"Невозможно преобразовать '{text}' в Vector2d. Ожидаемый формат: \"X Y\".");
         }
 
         /// <inheritdoc />
         public override object ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
         {
-            if (destinationType == typeof(string) && value is Vector2D v)
+            if (destinationType == typeof(string) && value is Vector2d v)
             {
                 return $"{v.X.ToString(CultureInfo.InvariantCulture)} {v.Y.ToString(CultureInfo.InvariantCulture)}";
             }

@@ -636,7 +636,7 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Создание матрицы вращения вокруг произвольной оси (угол в градусах, согласовано с <see cref="Quaternion{TNumber}"/> и v * M).
+        /// Создание матрицы вращения вокруг произвольной оси (угол в градусах, согласовано с <see cref="Quaternion3{TNumber}"/> и v * M).
         /// </summary>
         public static Matrix3x3<TNumber> RotationAxis(in Vector3<TNumber> axis, TNumber angle)
         {
@@ -684,7 +684,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Создание матрицы вращения из кватерниона.
         /// </summary>
-        public static Matrix3x3<TNumber> RotationQuaternion(in Quaternion<TNumber> rotation)
+        public static Matrix3x3<TNumber> RotationQuaternion(in Quaternion3<TNumber> rotation)
         {
             var qx = double.CreateChecked(rotation.X);
             var qy = double.CreateChecked(rotation.Y);
@@ -720,7 +720,7 @@ namespace Lotus.Maths
         /// </summary>
         public static Matrix3x3<TNumber> RotationYawPitchRoll(TNumber yaw, TNumber pitch, TNumber roll)
         {
-            var quaternion = Quaternion<TNumber>.FromYawPitchRoll(yaw, pitch, roll);
+            var quaternion = Quaternion3<TNumber>.FromYawPitchRoll(yaw, pitch, roll);
             return RotationQuaternion(in quaternion);
         }
 
@@ -1298,7 +1298,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Разложение матрицы на масштаб и кватернион вращения.
         /// </summary>
-        public bool Decompose(out Vector3<TNumber> scale, out Quaternion<TNumber> rotation)
+        public bool Decompose(out Vector3<TNumber> scale, out Quaternion3<TNumber> rotation)
         {
             var m11 = double.CreateChecked(M11);
             var m12 = double.CreateChecked(M12);
@@ -1323,7 +1323,7 @@ namespace Lotus.Maths
                 sy <= XMathConstants.ZeroTolerance_D ||
                 sz <= XMathConstants.ZeroTolerance_D)
             {
-                rotation = Quaternion<TNumber>.Identity;
+                rotation = Quaternion3<TNumber>.Identity;
                 return false;
             }
 
@@ -1336,7 +1336,7 @@ namespace Lotus.Maths
                 m21 * invSy, m22 * invSy, m23 * invSy,
                 m31 * invSz, m32 * invSz, m33 * invSz);
 
-            var rotD = Quaternion<double>.FromRotationMatrix(in rotationMatrix);
+            var rotD = Quaternion3<double>.FromRotationMatrix(in rotationMatrix);
             rotation = rotD.Cast<TNumber>();
             return true;
         }
@@ -1344,7 +1344,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Разложение матрицы равномерного масштабирования на масштаб и кватернион вращения.
         /// </summary>
-        public bool DecomposeUniformScale(out TNumber scale, out Quaternion<TNumber> rotation)
+        public bool DecomposeUniformScale(out TNumber scale, out Quaternion3<TNumber> rotation)
         {
             var m11 = double.CreateChecked(M11);
             var m12 = double.CreateChecked(M12);
@@ -1355,7 +1355,7 @@ namespace Lotus.Maths
 
             if (s <= XMathConstants.ZeroTolerance_D)
             {
-                rotation = Quaternion<TNumber>.Identity;
+                rotation = Quaternion3<TNumber>.Identity;
                 return false;
             }
 
@@ -1365,7 +1365,7 @@ namespace Lotus.Maths
                 double.CreateChecked(M21) * invScale, double.CreateChecked(M22) * invScale, double.CreateChecked(M23) * invScale,
                 double.CreateChecked(M31) * invScale, double.CreateChecked(M32) * invScale, double.CreateChecked(M33) * invScale);
 
-            var rotD = Quaternion<double>.FromRotationMatrix(in rotationMatrix);
+            var rotD = Quaternion3<double>.FromRotationMatrix(in rotationMatrix);
             rotation = rotD.Cast<TNumber>();
             return true;
         }
@@ -1374,9 +1374,9 @@ namespace Lotus.Maths
         /// Преобразование матрицы вращения в кватернион.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Quaternion<TNumber> ToQuaternion()
+        public Quaternion3<TNumber> ToQuaternion()
         {
-            return Quaternion<TNumber>.FromRotationMatrix(in this);
+            return Quaternion3<TNumber>.FromRotationMatrix(in this);
         }
 
         /// <summary>

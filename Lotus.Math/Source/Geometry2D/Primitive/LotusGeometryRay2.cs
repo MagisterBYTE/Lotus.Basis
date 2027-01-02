@@ -84,13 +84,72 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Линейная интерполяция двух лучей.
+        /// </summary>
+        /// <param name="from">Начальный луч.</param>
+        /// <param name="to">Конечный луч.</param>
+        /// <param name="time">Время интерполяции (0.0 - 1.0).</param>
+        /// <returns>Интерполированный луч.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Ray2<TNumber> Lerp(in Ray2<TNumber> from, in Ray2<TNumber> to, double time)
+        {
+            var pos = Vector2<TNumber>.Lerp(in from.Position, in to.Position, time);
+            var dir = Vector2<TNumber>.Lerp(in from.Direction, in to.Direction, time).Normalized;
+            return new Ray2<TNumber>(pos, dir);
+        }
+
+        /// <summary>
+        /// Аппроксимация равенства двух лучей.
+        /// </summary>
+        /// <param name="a">Первый луч для проверки.</param>
+        /// <param name="b">Второй луч для проверки.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух лучей.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(in Ray2<TNumber> a, in Ray2<TNumber> b, double epsilon = 0.001)
+        {
+            return Vector2<TNumber>.Approximately(in a.Position, in b.Position, epsilon) &&
+                   Vector2<TNumber>.Approximately(in a.Direction, in b.Direction, epsilon);
+        }
+
+        /// <summary>
+        /// Десериализация луча из строки формата "PosX;PosY;DirX;DirY".
+        /// </summary>
+        /// <param name="data">Строка для десериализации.</param>
+        /// <returns>Луч, десериализованный из строки.</returns>
+        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
+        public static Ray2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
+        {
+            if (data.IsEmpty)
+            {
+                return XAxisPositive;
+            }
+
+            Span<Range> ranges = stackalloc Range[5];
+            var count = data.Split(ranges, ';', StringSplitOptions.TrimEntries);
+            if (count != 4)
+            {
+                throw new FormatException($"Некорректный формат строки луча: '{data}'. Ожидалось 4 значения через ';'.");
+            }
+
+            var px = TNumber.Parse(data[ranges[0]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var py = TNumber.Parse(data[ranges[1]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var dx = TNumber.Parse(data[ranges[2]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var dy = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
+
+            return new Ray2<TNumber>(new Vector2<TNumber>(px, py), new Vector2<TNumber>(dx, dy));
+        }
+        #endregion
+
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
         /// Поиск точки пересечения двух лучей (учитывается только направление вперёд t >= 0, u >= 0).
         /// </summary>
         /// <param name="a">Первый луч.</param>
         /// <param name="b">Второй луч.</param>
-        /// <param name="intersection">Точка пересечения двух лучей.</param>
+        /// <param name="intersection">Точка пересечения.</param>
         /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак успешности поиска точки пересечения двух лучей.</returns>
+        /// <returns>Признак пересечения двух лучей.</returns>
         public static bool TryIntersect(in Ray2<TNumber> a, in Ray2<TNumber> b, out Vector2<TNumber> intersection, double epsilon = 1e-9)
         {
             var denom = Vector2<TNumber>.DotPerp(in a.Direction, in b.Direction);
@@ -127,10 +186,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск точки пересечения луча с окружностью (возвращает ближайшую точку пересечения при t >= 0).
         /// </summary>
-        /// <param name="ray">Луч для проверки.</param>
-        /// <param name="circle">Окружность для проверки.</param>
-        /// <param name="intersection">Точка пересечения луча с окружностью.</param>
-        /// <returns>Признак успешности поиска точки пересечения луча с окружностью.</returns>
+        /// <param name="ray">Луч.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения луча с окружностью.</returns>
         public static bool TryIntersect(in Ray2<TNumber> ray, in Circle2<TNumber> circle, out Vector2<TNumber> intersection)
         {
             var dirLen = double.CreateChecked(ray.Direction.Length);
@@ -178,7 +237,7 @@ namespace Lotus.Maths
                 }
             }
 
-            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * t)), 
+            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * t)),
                                                 TNumber.CreateChecked(double.CreateChecked(oy) + (dy * t)));
             return true;
         }
@@ -186,10 +245,10 @@ namespace Lotus.Maths
         /// <summary>
         /// Поиск точки пересечения луча с прямоугольником (AABB).
         /// </summary>
-        /// <param name="ray">Луч для проверки.</param>
-        /// <param name="rect">Прямоугольник для проверки.</param>
-        /// <param name="intersection">Точка пересечения луча с прямоугольником.</param>
-        /// <returns>Признак успешности поиска точки пересечения луча с прямоугольником.</returns>
+        /// <param name="ray">Луч.</param>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения луча с прямоугольником.</returns>
         public static bool TryIntersect(in Ray2<TNumber> ray, in Rect2<TNumber> rect, out Vector2<TNumber> intersection)
         {
             var ox = double.CreateChecked(ray.Position.X);
@@ -245,66 +304,356 @@ namespace Lotus.Maths
                 return false;
             }
 
-            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * tMin)), 
+            intersection = new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(ox) + (dx * tMin)),
                                                 TNumber.CreateChecked(double.CreateChecked(oy) + (dy * tMin)));
             return true;
         }
 
         /// <summary>
-        /// Линейная интерполяция двух лучей.
+        /// Проверка пересечения двух лучей, заданных позицией и направлением.
         /// </summary>
-        /// <param name="from">Начальный луч.</param>
-        /// <param name="to">Конечный луч.</param>
-        /// <param name="time">Время интерполяции (0.0 - 1.0).</param>
-        /// <returns>Интерполированный луч.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Ray2<TNumber> Lerp(in Ray2<TNumber> from, in Ray2<TNumber> to, double time)
+        /// <param name="rayPos1">Позиция первого луча.</param>
+        /// <param name="rayDir1">Направление первого луча.</param>
+        /// <param name="rayPos2">Позиция второго луча.</param>
+        /// <param name="rayDir2">Направление второго луча.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Тип пересечения.</returns>
+        public static TIntersectType2D RayToRay(in Vector2<TNumber> rayPos1, in Vector2<TNumber> rayDir1,
+            in Vector2<TNumber> rayPos2, in Vector2<TNumber> rayDir2, out TIntersectHit2D<TNumber> hit)
         {
-            var pos = Vector2<TNumber>.Lerp(in from.Position, in to.Position, time);
-            var dir = Vector2<TNumber>.Lerp(in from.Direction, in to.Direction, time).Normalized;
-            return new Ray2<TNumber>(pos, dir);
+            var diff = rayPos2 - rayPos1;
+            var dotPerpD1D2 = Vector2<TNumber>.DotPerp(in rayDir1, in rayDir2);
+            if (Math.Abs(dotPerpD1D2) > XMathConstants<TNumber>.ZeroTolerance)
+            {
+                var invDet = 1.0 / dotPerpD1D2;
+                var d1 = Vector2<TNumber>.DotPerp(in diff, in rayDir2) * invDet;
+                var d2 = Vector2<TNumber>.DotPerp(in diff, in rayDir1) * invDet;
+                var p1 = rayPos1 + (rayDir1 * d1);
+                if (d1 >= -XMathConstants<TNumber>.Epsilon && d2 >= -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = new TIntersectHit2D<TNumber>(TIntersectType2D.Point, p1, TNumber.CreateChecked(d1), Vector2<TNumber>.Zero, TNumber.CreateChecked(d2));
+                    return TIntersectType2D.Point;
+                }
+                hit = new TIntersectHit2D<TNumber>(TIntersectType2D.None, p1, TNumber.CreateChecked(d1), Vector2<TNumber>.Zero, TNumber.CreateChecked(d2));
+                return TIntersectType2D.None;
+            }
+            var diffNorm = diff.Normalized;
+            if (Math.Abs(Vector2<TNumber>.DotPerp(in diffNorm, in rayDir2)) <= XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit2D<TNumber>.Parallel();
+                return TIntersectType2D.Parallel;
+            }
+            hit = TIntersectHit2D<TNumber>.None();
+            return TIntersectType2D.None;
         }
 
         /// <summary>
-        /// Аппроксимация равенства двух лучей.
+        /// Проверка пересечения двух лучей с возвратом полной информации.
         /// </summary>
-        /// <param name="a">Первый луч для проверки.</param>
-        /// <param name="b">Второй луч для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак приблизительного равенства двух лучей.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool Approximately(in Ray2<TNumber> a, in Ray2<TNumber> b, double epsilon = 0.001)
+        /// <param name="rayA">Первый луч.</param>
+        /// <param name="rayB">Второй луч.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения двух лучей.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> rayA, in Ray2<TNumber> rayB, out TIntersectHit2D<TNumber> hit)
         {
-            return Vector2<TNumber>.Approximately(in a.Position, in b.Position, epsilon) &&
-                   Vector2<TNumber>.Approximately(in a.Direction, in b.Direction, epsilon);
+            var posBToA = rayA.Position - rayB.Position;
+            var denom = Vector2<TNumber>.DotPerp(in rayA.Direction, in rayB.Direction);
+            var perpDotA = Vector2<TNumber>.DotPerp(in rayA.Direction, in posBToA);
+            var perpDotB = Vector2<TNumber>.DotPerp(in rayB.Direction, in posBToA);
+            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance)
+            {
+                if (Math.Abs(perpDotA) > XMathConstants<TNumber>.Epsilon || Math.Abs(perpDotB) > XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                var codirected = double.CreateChecked(Vector2<TNumber>.Dot(in rayA.Direction, in rayB.Direction)) >= 0.0;
+                if (codirected)
+                {
+                    hit = TIntersectHit2D<TNumber>.Parallel();
+                    return true;
+                }
+                var posBProj = -double.CreateChecked(Vector2<TNumber>.Dot(in rayA.Direction, in posBToA));
+                if (posBProj < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                hit = posBProj <= XMathConstants<TNumber>.Epsilon
+                ? TIntersectHit2D<TNumber>.Point(in rayA.Position)
+                : TIntersectHit2D<TNumber>.Segment(in rayA.Position, in rayB.Position);
+                return true;
+            }
+            var distA = perpDotB / denom;
+            var distB = perpDotA / denom;
+            if (distA < -XMathConstants<TNumber>.Epsilon || distB < -XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return false;
+            }
+            hit = new TIntersectHit2D<TNumber>(TIntersectType2D.Point, rayA.GetPoint(distA), TNumber.CreateChecked(distA), Vector2<TNumber>.Zero, TNumber.CreateChecked(distB));
+            return true;
         }
 
         /// <summary>
-        /// Десериализация луча из строки формата "PosX;PosY;DirX;DirY".
+        /// Проверка пересечения луча и отрезка с возвратом полной информации.
         /// </summary>
-        /// <param name="data">Строка для десериализации.</param>
-        /// <returns>Луч, десериализованный из строки.</param>
-        /// <exception cref="FormatException">Выбрасывается, если строка имеет некорректный формат.</exception>
-        public static Ray2<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
+        /// <param name="ray">Луч.</param>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения луча и отрезка.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> ray, in Segment2<TNumber> segment, out TIntersectHit2D<TNumber> hit)
         {
-            if (data.IsEmpty)
+            var startToPos = ray.Position - segment.Start;
+            var segDir = segment.Direction;
+            var denom = Vector2<TNumber>.DotPerp(in ray.Direction, in segDir);
+            var perpDotStart = Vector2<TNumber>.DotPerp(in ray.Direction, in startToPos);
+            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance)
             {
-                return XAxisPositive;
+                var perpDotEnd = Vector2<TNumber>.DotPerp(segDir.Normalized, in startToPos);
+                if (Math.Abs(perpDotStart) > XMathConstants<TNumber>.Epsilon || Math.Abs(perpDotEnd) > XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                var startProj = double.CreateChecked(Vector2<TNumber>.Dot(in ray.Direction, segment.Start - ray.Position));
+                if (segment.IsDegenerate)
+                {
+                    if (startProj >= -XMathConstants<TNumber>.Epsilon)
+                    {
+                        hit = TIntersectHit2D<TNumber>.Point(in segment.Start, TNumber.CreateChecked(Math.Max(0.0, startProj)));
+                        return true;
+                    }
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                var endProj = double.CreateChecked(Vector2<TNumber>.Dot(in ray.Direction, segment.End - ray.Position));
+                if (startProj < -XMathConstants<TNumber>.Epsilon && endProj < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                var p1 = startProj >= 0.0 ? segment.Start : ray.Position;
+                var p2 = endProj >= 0.0 ? segment.End : ray.Position;
+                hit = p1 == p2
+                ? TIntersectHit2D<TNumber>.Point(in p1)
+                : TIntersectHit2D<TNumber>.Segment(in p1, in p2);
+                return true;
+            }
+            var rayDist = Vector2<TNumber>.DotPerp(in segDir, in startToPos) / denom;
+            var segT = perpDotStart / denom;
+            if (rayDist >= -XMathConstants<TNumber>.Epsilon && segT >= -XMathConstants<TNumber>.Epsilon && segT <= 1.0 + XMathConstants<TNumber>.Epsilon)
+            {
+                hit = new TIntersectHit2D<TNumber>(TIntersectType2D.Point, segment.GetPoint(segT), TNumber.CreateChecked(rayDist), Vector2<TNumber>.Zero, TNumber.CreateChecked(segT));
+                return true;
+            }
+            hit = TIntersectHit2D<TNumber>.None();
+            return false;
+        }
+
+        /// <summary>
+        /// Проверка пересечения луча и окружности (возвращает точку входа, касание или отрезок хорды).
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения луча и окружности.</returns>
+        public static bool TryIntersect(in Ray2<TNumber> ray, in Circle2<TNumber> circle, out TIntersectHit2D<TNumber> hit)
+        {
+            var dirUnit = ray.Direction.Normalized;
+            if (dirUnit == Vector2<TNumber>.Zero)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return false;
+            }
+            var posToCenter = circle.Center - ray.Position;
+            var centerProj = double.CreateChecked(Vector2<TNumber>.Dot(in dirUnit, in posToCenter));
+            var radius = double.CreateChecked(circle.Radius);
+            if (centerProj + radius < -XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return false;
+            }
+            var sqrDistToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProj * centerProj);
+            var sqrDistToIntersection = (radius * radius) - sqrDistToLine;
+            if (sqrDistToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return false;
+            }
+            if (sqrDistToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                if (centerProj < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                hit = TIntersectHit2D<TNumber>.Point(ray.Position + (dirUnit * centerProj), TNumber.CreateChecked(centerProj));
+                return true;
+            }
+            var halfChord = Math.Sqrt(sqrDistToIntersection);
+            var distA = centerProj - halfChord;
+            var distB = centerProj + halfChord;
+            if (distA < -XMathConstants<TNumber>.Epsilon)
+            {
+                if (distB < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit2D<TNumber>.None();
+                    return false;
+                }
+                hit = TIntersectHit2D<TNumber>.Point(ray.Position + (dirUnit * distB), TNumber.CreateChecked(distB));
+                return true;
+            }
+            var pointA = ray.Position + (dirUnit * distA);
+            var pointB = ray.Position + (dirUnit * distB);
+            hit = TIntersectHit2D<TNumber>.Segment(in pointA, in pointB, TNumber.CreateChecked(distA), TNumber.CreateChecked(distB));
+            return true;
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между двумя лучами.
+        /// </summary>
+        /// <param name="rayA">Первый луч.</param>
+        /// <param name="rayB">Второй луч.</param>
+        /// <param name="pointA">Первая ближайшая точка.</param>
+        /// <param name="pointB">Вторая ближайшая точка.</param>
+        public static void ClosestPoints(in Ray2<TNumber> rayA, in Ray2<TNumber> rayB,
+            out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
+        {
+            if (TryIntersect(in rayA, in rayB, out var intersection))
+            {
+                pointA = intersection;
+                pointB = intersection;
+                return;
             }
 
-            Span<Range> ranges = stackalloc Range[5];
-            var count = data.Split(ranges, ';', StringSplitOptions.TrimEntries);
-            if (count != 4)
+            var pAOnB = rayB.ClosestPoint(in rayA.Position);
+            var pBOnA = rayA.ClosestPoint(in rayB.Position);
+
+            var d1 = Vector2<TNumber>.SqrDistance(in rayA.Position, in pAOnB);
+            var d2 = Vector2<TNumber>.SqrDistance(in rayB.Position, in pBOnA);
+
+            if (d1 <= d2)
             {
-                throw new FormatException($"Некорректный формат строки луча: '{data}'. Ожидалось 4 значения через ';'.");
+                pointA = rayA.Position;
+                pointB = pAOnB;
+            }
+            else
+            {
+                pointA = pBOnA;
+                pointB = rayB.Position;
+            }
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между лучом и отрезком.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="rayPoint">Первая ближайшая точка.</param>
+        /// <param name="segmentPoint">Вторая ближайшая точка.</param>
+        public static void ClosestPoints(in Ray2<TNumber> ray, in Segment2<TNumber> segment,
+            out Vector2<TNumber> rayPoint, out Vector2<TNumber> segmentPoint)
+        {
+            var segDir = segment.Direction;
+            var denom = Vector2<TNumber>.DotPerp(in ray.Direction, in segDir);
+            if (Math.Abs(denom) > XMathConstants<TNumber>.ZeroTolerance)
+            {
+                var diff = segment.Start - ray.Position;
+                var tRay = Vector2<TNumber>.DotPerp(in diff, in segDir) / denom;
+                var tSeg = Vector2<TNumber>.DotPerp(in diff, in ray.Direction) / denom;
+
+                if (tRay >= -XMathConstants<TNumber>.ZeroTolerance && tSeg is >= 0.0 and <= 1.0)
+                {
+                    var intersection = segment.GetPoint(tSeg);
+                    rayPoint = intersection;
+                    segmentPoint = intersection;
+                    return;
+                }
             }
 
-            var px = TNumber.Parse(data[ranges[0]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var py = TNumber.Parse(data[ranges[1]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var dx = TNumber.Parse(data[ranges[2]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var dy = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var c1Seg = segment.ClosestPoint(in ray.Position);
+            var d1 = Vector2<TNumber>.SqrDistance(in ray.Position, in c1Seg);
 
-            return new Ray2<TNumber>(new Vector2<TNumber>(px, py), new Vector2<TNumber>(dx, dy));
+            var c2Ray = ray.ClosestPoint(in segment.Start);
+            var d2 = Vector2<TNumber>.SqrDistance(in c2Ray, in segment.Start);
+
+            var c3Ray = ray.ClosestPoint(in segment.End);
+            var d3 = Vector2<TNumber>.SqrDistance(in c3Ray, in segment.End);
+
+            if (d1 <= d2 && d1 <= d3)
+            {
+                rayPoint = ray.Position;
+                segmentPoint = c1Seg;
+            }
+            else if (d2 <= d3)
+            {
+                rayPoint = c2Ray;
+                segmentPoint = segment.Start;
+            }
+            else
+            {
+                rayPoint = c3Ray;
+                segmentPoint = segment.End;
+            }
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между лучом и окружностью.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="rayPoint">Первая ближайшая точка.</param>
+        /// <param name="circlePoint">Вторая ближайшая точка.</param>
+        public static void ClosestPoints(in Ray2<TNumber> ray, in Circle2<TNumber> circle,
+            out Vector2<TNumber> rayPoint, out Vector2<TNumber> circlePoint)
+        {
+            if (TryIntersect(in ray, in circle, out var intersection))
+            {
+                rayPoint = intersection;
+                circlePoint = intersection;
+                return;
+            }
+
+            var closestOnRay = ray.ClosestPoint(in circle.Center);
+            rayPoint = closestOnRay;
+            circlePoint = circle.ClosestPoint(in closestOnRay);
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между двумя лучами.
+        /// </summary>
+        /// <param name="rayA">Первый луч.</param>
+        /// <param name="rayB">Второй луч.</param>
+        /// <returns>Минимальное расстояние между двумя лучами.</returns>
+        public static double Distance(in Ray2<TNumber> rayA, in Ray2<TNumber> rayB)
+        {
+            ClosestPoints(in rayA, in rayB, out var pointA, out var pointB);
+            return double.CreateChecked(Vector2<TNumber>.Distance(in pointA, in pointB));
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между лучом и отрезком.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="segment">Отрезок.</param>
+        /// <returns>Минимальное расстояние между лучом и отрезком.</returns>
+        public static double Distance(in Ray2<TNumber> ray, in Segment2<TNumber> segment)
+        {
+            ClosestPoints(in ray, in segment, out var rayPoint, out var segmentPoint);
+            return double.CreateChecked(Vector2<TNumber>.Distance(in rayPoint, in segmentPoint));
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между лучом и окружностью (0, если пересекаются).
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="circle">Окружность.</param>
+        /// <returns>Минимальное расстояние между лучом и окружностью.</returns>
+        public static double Distance(in Ray2<TNumber> ray, in Circle2<TNumber> circle)
+        {
+            var dist = double.CreateChecked(ray.DistanceToPoint(in circle.Center)) - double.CreateChecked(circle.Radius);
+            return dist <= 0.0 ? 0.0 : dist;
         }
         #endregion
 
@@ -766,54 +1115,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление ближайшей точки на луче (учитывая ограничение t >= 0) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Ближайшая точка на луче (учитывая ограничение t >= 0) к заданной точке.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
-        {
-            var t = ProjectParameter(in point);
-            return GetPoint(t);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до луча.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Кратчайшее расстояние от точки до луча.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector2<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            var target = new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
-            return Vector2<TNumber>.Distance(in closest, in target);
-        }
-
-        /// <summary>
-        /// Проверка принадлежности точки лучу (с учётом направления t >= 0) с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак принадлежности точки лучу (с учётом направления t >= 0) с заданной погрешностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point, double epsilon = 0.001)
-        {
-            return DistanceToPoint(in point) <= TNumber.CreateChecked(epsilon);
-        }
-
-        /// <summary>
-        /// Проверка пересечения с другим лучом (возвращает <see cref="TIntersectType2D"/>).
-        /// </summary>
-        /// <param name="ray">Другой луч для проверки.</param>
-        /// <returns>Тип пересечения с другим лучом (возвращает <see cref="TIntersectType2D"/>).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TIntersectType2D IntersectRay(in Ray2<TNumber> ray)
-        {
-            return XIntersect2.RayToRay(in Position, in Direction, in ray.Position, in ray.Direction, out _);
-        }
-
-        /// <summary>
         /// Трансформация луча матрицей <see cref="Matrix3x2{TNumber}"/>.
         /// </summary>
         /// <param name="matrix">Матрица трансформации.</param>
@@ -826,16 +1127,6 @@ namespace Lotus.Maths
                 ? Direction.TransformAsVector(in matrix)
                 : ((Position + Direction).TransformAsPoint(in matrix) - newPos);
             return new Ray2<TNumber>(newPos, newDir);
-        }
-
-        /// <summary>
-        /// Преобразование луча в бесконечную прямую <see cref="Line2{TNumber}"/>.
-        /// </summary>
-        /// <returns>Бесконечная прямая, соответствующая лучу.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Line2<TNumber> ToLine2()
-        {
-            return new Line2<TNumber>(Position, Direction);
         }
 
         /// <summary>
@@ -858,17 +1149,194 @@ namespace Lotus.Maths
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Position.X};{Position.Y};{Direction.X};{Direction.Y}");
         }
+        #endregion
 
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Вычисление ближайшей точки на луче (учитывая ограничение t >= 0) к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Ближайшая точка на луче (учитывая ограничение t >= 0) к заданной точке.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
+        {
+            var t = ProjectParameter(in point);
+            return GetPoint(t);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до луча.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Кратчайшее расстояние от точки до луча.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector2<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            var target = new Vector2<TNumber>(TNumber.CreateChecked(point.X), TNumber.CreateChecked(point.Y));
+            return Vector2<TNumber>.Distance(in closest, in target);
+        }
+
+        /// <summary>
+        /// Проверка принадлежности точки лучу (с учётом направления t >= 0) с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак принадлежности точки лучу с заданной погрешностью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point, double epsilon = 0.001)
+        {
+            return DistanceToPoint(in point) <= TNumber.CreateChecked(epsilon);
+        }
+
+        /// <summary>
+        /// Проверка пересечения с другим лучом (возвращает <see cref="TIntersectType2D"/>).
+        /// </summary>
+        /// <param name="ray">Другой луч.</param>
+        /// <returns>Тип пересечения.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TIntersectType2D IntersectRay(in Ray2<TNumber> ray)
+        {
+            return RayToRay(in Position, in Direction, in ray.Position, in ray.Direction, out _);
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этим лучом и другим лучом.
+        /// </summary>
+        /// <param name="other">Другой луч.</param>
+        /// <param name="thisPoint">Первая ближайшая точка.</param>
+        /// <param name="otherPoint">Вторая ближайшая точка.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Ray2<TNumber> other, out Vector2<TNumber> thisPoint, out Vector2<TNumber> otherPoint)
+            => ClosestPoints(in this, in other, out thisPoint, out otherPoint);
+
+        /// <summary>
+        /// Поиск ближайших точек между этим лучом и отрезком.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="rayPoint">Первая ближайшая точка.</param>
+        /// <param name="segmentPoint">Вторая ближайшая точка.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Segment2<TNumber> segment, out Vector2<TNumber> rayPoint, out Vector2<TNumber> segmentPoint)
+            => ClosestPoints(in this, in segment, out rayPoint, out segmentPoint);
+
+        /// <summary>
+        /// Поиск ближайших точек между этим лучом и окружностью.
+        /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="rayPoint">Первая ближайшая точка.</param>
+        /// <param name="circlePoint">Вторая ближайшая точка.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Circle2<TNumber> circle, out Vector2<TNumber> rayPoint, out Vector2<TNumber> circlePoint)
+            => ClosestPoints(in this, in circle, out rayPoint, out circlePoint);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этим лучом и другим лучом.
+        /// </summary>
+        /// <param name="other">Другой луч.</param>
+        /// <returns>Минимальное расстояние между этим лучом и другим лучом.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Distance(in Ray2<TNumber> other) => Distance(in this, in other);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этим лучом и отрезком.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <returns>Минимальное расстояние между этим лучом и отрезком.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Distance(in Segment2<TNumber> segment) => Distance(in this, in segment);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этим лучом и окружностью.
+        /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <returns>Минимальное расстояние между этим лучом и окружностью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Distance(in Circle2<TNumber> circle) => Distance(in this, in circle);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с другим лучом.
+        /// </summary>
+        /// <param name="other">Другой луч.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак пересечения этого луча с другим лучом.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Ray2<TNumber> other, out Vector2<TNumber> intersection, double epsilon = 1e-9)
+            => TryIntersect(in this, in other, out intersection, epsilon);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с другим лучом с возвратом полной информации.
+        /// </summary>
+        /// <param name="other">Другой луч.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этого луча с другим лучом.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Ray2<TNumber> other, out TIntersectHit2D<TNumber> hit)
+            => TryIntersect(in this, in other, out hit);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с отрезком с возвратом полной информации.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этого луча с отрезком.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Segment2<TNumber> segment, out TIntersectHit2D<TNumber> hit)
+            => TryIntersect(in this, in segment, out hit);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с окружностью.
+        /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения этого луча с окружностью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Circle2<TNumber> circle, out Vector2<TNumber> intersection)
+            => TryIntersect(in this, in circle, out intersection);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с окружностью с возвратом полной информации.
+        /// </summary>
+        /// <param name="circle">Окружность.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этого луча с окружностью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Circle2<TNumber> circle, out TIntersectHit2D<TNumber> hit)
+            => TryIntersect(in this, in circle, out hit);
+
+        /// <summary>
+        /// Проверка пересечения этого луча с прямоугольником.
+        /// </summary>
+        /// <param name="rect">Прямоугольник.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения этого луча с прямоугольником.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Rect2<TNumber> rect, out Vector2<TNumber> intersection)
+            => TryIntersect(in this, in rect, out intersection);
+        #endregion
+
+        #region Convert methods
         /// <summary>
         /// Конвертация луча в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Числовой тип для конвертации.</typeparam>
         /// <returns>Луч, конвертированный в другой числовой тип <typeparamref name="TTarget"/>.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Ray2<TTarget> ToRay2<TTarget>()
+        public Ray2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
-            return new Ray2<TTarget>(Position.ToVector2<TTarget>(), Direction.ToVector2<TTarget>());
+            return new Ray2<TTarget>(Position.Cast<TTarget>(), Direction.Cast<TTarget>());
+        }
+
+        /// <summary>
+        /// Преобразование луча в бесконечную прямую <see cref="Line2{TNumber}"/>.
+        /// </summary>
+        /// <returns>Бесконечная прямая, соответствующая лучу.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Line2<TNumber> ToLine2()
+        {
+            return new Line2<TNumber>(Position, Direction);
         }
 
 #if UNITY_2017_1_OR_NEWER

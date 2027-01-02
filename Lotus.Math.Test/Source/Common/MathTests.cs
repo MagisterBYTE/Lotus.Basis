@@ -103,32 +103,37 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Тестирование методов <see cref="XClosest2D"/>.
+        /// Тестирование методов ближайшей точки прямой и отрезка.
         /// </summary>
         [Test]
         public static void TestMathClosest2D()
         {
-            var linePos = new Vector2Df(0, 8);
-            var lineDir = new Vector2Df(1, -1).Normalized;
-            var point = new Vector2Df(4, 2);
-            float distance;
-            var result = XClosest2D.PointLine(point, linePos, lineDir, out distance);
-            ClassicAssert.AreEqual(true, Vector2Df.Approximately(result, new Vector2Df(5, 3), 0.1f));
+            var linePos = new Vector2f(0, 8);
+            var lineDir = new Vector2f(1, -1).Normalized;
+            var line = new Line2f(linePos, lineDir);
+            var point = new Vector2f(4, 2);
+            var result = line.ClosestPoint(in point);
+            var distance = line.DistanceToPoint(in point);
+            ClassicAssert.AreEqual(true, Vector2f.Approximately(result, new Vector2f(5, 3), 0.1f));
             ClassicAssert.AreEqual(true, XMath.Approximately(distance, 7f, 0.1f));
 
-            point = new Vector2Df(2, 5);
-            result = XClosest2D.PointLine(point, linePos, lineDir, out distance);
-            ClassicAssert.AreEqual(true, Vector2Df.Approximately(result, new Vector2Df(2.5f, 5.5f), 0.1f));
+            point = new Vector2f(2, 5);
+            result = line.ClosestPoint(in point);
+            distance = line.DistanceToPoint(in point);
+            ClassicAssert.AreEqual(true, Vector2f.Approximately(result, new Vector2f(2.5f, 5.5f), 0.1f));
             ClassicAssert.AreEqual(true, XMath.Approximately(distance, 3.5f, 0.1f));
 
-            result = XClosest2D.PointSegment(point, linePos, new Vector2Df(8, 0), out distance);
-            ClassicAssert.AreEqual(true, Vector2Df.Approximately(result, new Vector2Df(2.5f, 5.5f), 0.1f));
-            ClassicAssert.AreEqual(true, XMath.Approximately(distance, 0.3f, 0.1f));
+            var segment = new Segment2f(linePos, new Vector2f(8, 0));
+            result = segment.ClosestPoint(in point);
+            var normalizeDistance = segment.ProjectParameter(in point);
+            ClassicAssert.AreEqual(true, Vector2f.Approximately(result, new Vector2f(2.5f, 5.5f), 0.1f));
+            ClassicAssert.AreEqual(true, XMath.Approximately(normalizeDistance, 0.3f, 0.1f));
 
-            point = new Vector2Df(2.5f, 5.5f);
-            result = XClosest2D.PointSegment(point, linePos, new Vector2Df(8, 0), out distance);
-            ClassicAssert.AreEqual(true, Vector2Df.Approximately(result, new Vector2Df(2.5f, 5.5f), 0.1f));
-            ClassicAssert.AreEqual(true, XMath.Approximately(distance, 0.315f, 0.01f));
+            point = new Vector2f(2.5f, 5.5f);
+            result = segment.ClosestPoint(in point);
+            normalizeDistance = segment.ProjectParameter(in point);
+            ClassicAssert.AreEqual(true, Vector2f.Approximately(result, new Vector2f(2.5f, 5.5f), 0.1f));
+            ClassicAssert.AreEqual(true, XMath.Approximately(normalizeDistance, 0.315f, 0.01f));
         }
     }
 }

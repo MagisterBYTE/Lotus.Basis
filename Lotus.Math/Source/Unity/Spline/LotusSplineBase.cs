@@ -36,7 +36,7 @@ namespace Lotus.Maths
         // Основные параметры
         [SerializeField]
         [FormerlySerializedAs("mControlPoints")]
-        internal Vector3Df[] _controlPoints;
+        internal Vector3f[] _controlPoints;
         [SerializeField]
         [FormerlySerializedAs("mSegmentsSpline")]
         internal int _segmentsSpline;
@@ -45,7 +45,7 @@ namespace Lotus.Maths
         internal TDimensionPlaneSelect _snapPlane;
         [SerializeField]
         [FormerlySerializedAs("mDrawingPoints")]
-        internal List<Vector3Df> _drawingPoints;
+        internal List<Vector3f> _drawingPoints;
         [SerializeField]
         [FormerlySerializedAs("mLength")]
         internal float _length;
@@ -55,7 +55,7 @@ namespace Lotus.Maths
         [NonSerialized]
         internal int _currentSegmentPath;
         [NonSerialized]
-        internal Vector3Df _currentPosition;
+        internal Vector3f _currentPosition;
 
         // Данные в режиме редактора
 #if UNITY_EDITOR
@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Начальная точка
         /// </summary>
-        public Vector3Df StartPoint
+        public Vector3f StartPoint
         {
             get { return _controlPoints[0]; }
             set { _controlPoints[0] = value; }
@@ -93,7 +93,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Конечная точка
         /// </summary>
-        public Vector3Df EndPoint
+        public Vector3f EndPoint
         {
             get { return _controlPoints[_controlPoints.Length - 1]; }
             set { _controlPoints[_controlPoints.Length - 1] = value; }
@@ -211,7 +211,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Контрольные точки сплайна
         /// </summary>
-        public IList<Vector3Df> ControlPoints
+        public IList<Vector3f> ControlPoints
         {
             get { return _controlPoints; }
         }
@@ -219,7 +219,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Список точек сплайна для рисования
         /// </summary>
-        public IList<Vector3Df> DrawingPoints
+        public IList<Vector3f> DrawingPoints
         {
             get { return _drawingPoints; }
         }
@@ -322,7 +322,7 @@ namespace Lotus.Maths
         /// </remarks>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Позиция точки на сплайне</returns>
-        public abstract Vector3Df CalculatePoint(float time);
+        public abstract Vector3f CalculatePoint(float time);
 
 
         /// <summary>
@@ -334,7 +334,7 @@ namespace Lotus.Maths
         /// </remarks>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Скорость точки на сплайне</returns>
-        public abstract Vector3Df CalculateFirstDerivative(float time);
+        public abstract Vector3f CalculateFirstDerivative(float time);
 
 
         /// <summary>
@@ -424,7 +424,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="position">Положение точки на сплайне от 0 до длины сплайна</param>
         /// <returns>Позиция на сплайне</returns>
-        public Vector3Df GetMovePosition(float position)
+        public Vector3f GetMovePosition(float position)
         {
             // Ограничения
             if (position >= Length)
@@ -460,7 +460,7 @@ namespace Lotus.Maths
             }
 
             // Интерполируем позицию
-            _currentPosition = transform.TransformPoint(Vector3Df.Lerp(_drawingPoints[_currentSegmentPath],
+            _currentPosition = transform.TransformPoint(Vector3f.Lerp(_drawingPoints[_currentSegmentPath],
                 _drawingPoints[_currentSegmentPath + 1], delta)).ToVector3Df();
 
             return _currentPosition;
@@ -486,7 +486,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="position">Положение точки на сплайне от 0 до длины сплайна</param>
         /// <returns>Направление на сплайне</returns>
-        public Vector3Df GetMoveDirection(float position)
+        public Vector3f GetMoveDirection(float position)
         {
             var index = _currentSegmentPath;
             if (_currentSegmentPath != _segmentsPath.Count - 1)
@@ -504,7 +504,7 @@ namespace Lotus.Maths
         /// <param name="position">Позиция на сплайне</param>
         /// <param name="epsilon">Погрешность при сравнении</param>
         /// <returns>Положение точки от 0 до 1</returns>
-        public virtual float GetMoveTime(Vector3Df position, float epsilon = 0.01f)
+        public virtual float GetMoveTime(Vector3f position, float epsilon = 0.01f)
         {
             // Просматриваем все отрезки и находим нужное положение
             for (var i = 1; i < _drawingPoints.Count; i++)
@@ -512,7 +512,7 @@ namespace Lotus.Maths
                 var p1 = _drawingPoints[i] - _drawingPoints[i - 1];
                 var p2 = position - _drawingPoints[i - 1];
 
-                var angle = Vector3Df.Dot(p2, p1) / Vector3Df.Dot(p2, p1);
+                var angle = Vector3f.Dot(p2, p1) / Vector3f.Dot(p2, p1);
                 if (angle + epsilon > 0 && angle - epsilon < 1)
                 {
                     // TODO: Найти точное положение на всей кривой
@@ -530,8 +530,8 @@ namespace Lotus.Maths
         /// </summary>
         protected virtual void OnResetSpline()
         {
-            _drawingPoints = new List<Vector3Df>(10);
-            _drawingPoints.Add(Vector3Df.Zero);
+            _drawingPoints = new List<Vector3f>(10);
+            _drawingPoints.Add(Vector3f.Zero);
 
             _segmentsPath = new List<TMoveSegment>();
             _segmentsSpline = 10;
@@ -545,8 +545,8 @@ namespace Lotus.Maths
         {
             if (_drawingPoints == null)
             {
-                _drawingPoints = new List<Vector3Df>(10);
-                _drawingPoints.Add(Vector3Df.Zero);
+                _drawingPoints = new List<Vector3f>(10);
+                _drawingPoints.Add(Vector3f.Zero);
             }
 
             if (_segmentsPath == null)
@@ -630,7 +630,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="index">Позиция(индекс) точки</param>
         /// <returns>Контрольная точка сплайна в локальных координатах</returns>
-        public virtual Vector3Df GetControlPoint(int index)
+        public virtual Vector3f GetControlPoint(int index)
         {
             return _controlPoints[index];
         }
@@ -641,7 +641,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="index">Позиция(индекс) точки</param>
         /// <returns>Контрольная точка сплайна в мировых координатах</returns>
-        public virtual Vector3Df GetControlPointWorld(int index)
+        public virtual Vector3f GetControlPointWorld(int index)
         {
             return transform.TransformPoint(_controlPoints[index]).ToVector3Df();
         }
@@ -653,7 +653,7 @@ namespace Lotus.Maths
         /// <param name="index">Позиция(индекс) точки</param>
         /// <param name="point">Контрольная точка сплайна в локальных координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void SetControlPoint(int index, Vector3Df point, bool updateSpline = false)
+        public virtual void SetControlPoint(int index, Vector3f point, bool updateSpline = false)
         {
             _controlPoints[index] = point;
             if (updateSpline)
@@ -669,7 +669,7 @@ namespace Lotus.Maths
         /// <param name="index">Позиция(индекс) точки</param>
         /// <param name="point">Контрольная точка сплайна в мировых координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void SetControlPointWorld(int index, Vector3Df point, bool updateSpline = false)
+        public virtual void SetControlPointWorld(int index, Vector3f point, bool updateSpline = false)
         {
             _controlPoints[index] = transform.InverseTransformPoint(point).ToVector3Df();
             if (updateSpline)
@@ -684,7 +684,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Контрольная точка сплайна в локальных координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void AddControlPoint(Vector3Df point, bool updateSpline = false)
+        public virtual void AddControlPoint(Vector3f point, bool updateSpline = false)
         {
             Array.Resize(ref _controlPoints, _controlPoints.Length + 1);
             _controlPoints[_controlPoints.Length - 1] = point;
@@ -700,7 +700,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Точка сплайна в мировых координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void AddControlPointWorld(Vector3Df point, bool updateSpline = false)
+        public virtual void AddControlPointWorld(Vector3f point, bool updateSpline = false)
         {
             Array.Resize(ref _controlPoints, _controlPoints.Length + 1);
             _controlPoints[_controlPoints.Length - 1] = transform.InverseTransformPoint(point).ToVector3Df();
@@ -717,7 +717,7 @@ namespace Lotus.Maths
         /// <param name="index">Позиция(индекс) вставки точки</param>
         /// <param name="point">Контрольная точка сплайна в локальных координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void InsertControlPoint(int index, Vector3Df point, bool updateSpline = false)
+        public virtual void InsertControlPoint(int index, Vector3f point, bool updateSpline = false)
         {
             _controlPoints = XArrayHelper.InsertAt(_controlPoints, point, index);
             if (updateSpline)
@@ -733,7 +733,7 @@ namespace Lotus.Maths
         /// <param name="index">Позиция(индекс) вставки точки</param>
         /// <param name="point">Точка сплайна в мировых координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void InsertControlPointWorld(int index, Vector3Df point, bool updateSpline = false)
+        public virtual void InsertControlPointWorld(int index, Vector3f point, bool updateSpline = false)
         {
             point = transform.InverseTransformPoint(point).ToVector3Df();
             _controlPoints = XArrayHelper.InsertAt(_controlPoints, point, index);
@@ -764,7 +764,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Контрольная точка сплайна в локальных координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void RemoveControlPoint(Vector3Df point, bool updateSpline = false)
+        public virtual void RemoveControlPoint(Vector3f point, bool updateSpline = false)
         {
             for (var i = 0; i < _controlPoints.Length; i++)
             {
@@ -786,7 +786,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="point">Контрольная точка сплайна в мировых координатах</param>
         /// <param name="updateSpline">Статус обновления сплайна</param>
-        public virtual void RemoveControlPointWorld(Vector3Df point, bool updateSpline = false)
+        public virtual void RemoveControlPointWorld(Vector3f point, bool updateSpline = false)
         {
             point = transform.InverseTransformPoint(point).ToVector3Df();
             for (var i = 0; i < _controlPoints.Length; i++)

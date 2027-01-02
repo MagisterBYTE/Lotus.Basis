@@ -56,7 +56,7 @@ namespace Lotus.Maths
         public void TriangulatePoints_WithMicroscopicSpacing_1eMinus9_Succeeds()
         {
             // Arrange: macroscopic triangle plus near-coincident cluster at origin
-            var points = new Vector2D[]
+            var points = new Vector2d[]
             {
                 new(0, 0),
                 new(1e-9, 0),
@@ -98,16 +98,16 @@ namespace Lotus.Maths
             // Arrange: simple concave star-like pentagram envelope (non-convex pentagon)
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 2),
-                new Vector2D(0.5, 0.5),
-                new Vector2D(2, 0.5),
-                new Vector2D(0.8, -0.2),
-                new Vector2D(1.2, -2),
-                new Vector2D(0, -0.8),
-                new Vector2D(-1.2, -2),
-                new Vector2D(-0.8, -0.2),
-                new Vector2D(-2, 0.5),
-                new Vector2D(-0.5, 0.5)
+                new Vector2d(0, 2),
+                new Vector2d(0.5, 0.5),
+                new Vector2d(2, 0.5),
+                new Vector2d(0.8, -0.2),
+                new Vector2d(1.2, -2),
+                new Vector2d(0, -0.8),
+                new Vector2d(-1.2, -2),
+                new Vector2d(-0.8, -0.2),
+                new Vector2d(-2, 0.5),
+                new Vector2d(-0.5, 0.5)
             ]);
             var expected = Math.Abs(XPolygonPreprocessor.ComputeSignedArea(input.OuterContour));
 
@@ -126,22 +126,22 @@ namespace Lotus.Maths
             // Arrange: comb / "расческа"
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(7, 0),
-                new Vector2D(7, 1),
-                new Vector2D(6, 1),
-                new Vector2D(6, 3),
-                new Vector2D(5, 3),
-                new Vector2D(5, 1),
-                new Vector2D(4, 1),
-                new Vector2D(4, 3),
-                new Vector2D(3, 3),
-                new Vector2D(3, 1),
-                new Vector2D(2, 1),
-                new Vector2D(2, 3),
-                new Vector2D(1, 3),
-                new Vector2D(1, 1),
-                new Vector2D(0, 1)
+                new Vector2d(0, 0),
+                new Vector2d(7, 0),
+                new Vector2d(7, 1),
+                new Vector2d(6, 1),
+                new Vector2d(6, 3),
+                new Vector2d(5, 3),
+                new Vector2d(5, 1),
+                new Vector2d(4, 1),
+                new Vector2d(4, 3),
+                new Vector2d(3, 3),
+                new Vector2d(3, 1),
+                new Vector2d(2, 1),
+                new Vector2d(2, 3),
+                new Vector2d(1, 3),
+                new Vector2d(1, 1),
+                new Vector2d(0, 1)
             ]);
             var expected = Math.Abs(XPolygonPreprocessor.ComputeSignedArea(input.OuterContour));
 
@@ -159,20 +159,20 @@ namespace Lotus.Maths
             // Arrange: spiral-like concave corridor (may not recover exact area with Delaunay+filter)
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(6, 0),
-                new Vector2D(6, 6),
-                new Vector2D(1, 6),
-                new Vector2D(1, 2),
-                new Vector2D(4, 2),
-                new Vector2D(4, 4),
-                new Vector2D(3, 4),
-                new Vector2D(3, 3),
-                new Vector2D(2, 3),
-                new Vector2D(2, 5),
-                new Vector2D(5, 5),
-                new Vector2D(5, 1),
-                new Vector2D(0, 1)
+                new Vector2d(0, 0),
+                new Vector2d(6, 0),
+                new Vector2d(6, 6),
+                new Vector2d(1, 6),
+                new Vector2d(1, 2),
+                new Vector2d(4, 2),
+                new Vector2d(4, 4),
+                new Vector2d(3, 4),
+                new Vector2d(3, 3),
+                new Vector2d(2, 3),
+                new Vector2d(2, 5),
+                new Vector2d(5, 5),
+                new Vector2d(5, 1),
+                new Vector2d(0, 1)
             ]);
             var outerArea = Math.Abs(XPolygonPreprocessor.ComputeSignedArea(input.OuterContour));
 
@@ -192,24 +192,24 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(10, 0),
-                new Vector2D(10, 10),
-                new Vector2D(0, 10)
+                new Vector2d(0, 0),
+                new Vector2d(10, 0),
+                new Vector2d(10, 10),
+                new Vector2d(0, 10)
             ]);
             input.AddHole(
             [
-                new Vector2D(1, 1),
-                new Vector2D(1, 3),
-                new Vector2D(3, 3),
-                new Vector2D(3, 1)
+                new Vector2d(1, 1),
+                new Vector2d(1, 3),
+                new Vector2d(3, 3),
+                new Vector2d(3, 1)
             ]);
             input.AddHole(
             [
-                new Vector2D(6, 6),
-                new Vector2D(6, 8),
-                new Vector2D(8, 8),
-                new Vector2D(8, 6)
+                new Vector2d(6, 6),
+                new Vector2d(6, 8),
+                new Vector2d(8, 8),
+                new Vector2d(8, 6)
             ]);
 
             // Act
@@ -226,10 +226,10 @@ namespace Lotus.Maths
             // Arrange: CW outer should be flipped by preprocessor
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(0, 2),
-                new Vector2D(2, 2),
-                new Vector2D(2, 0)
+                new Vector2d(0, 0),
+                new Vector2d(0, 2),
+                new Vector2d(2, 2),
+                new Vector2d(2, 0)
             ]);
 
             // Act
@@ -247,14 +247,14 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(0, 0),
-                new Vector2D(3, 0),
-                new Vector2D(3, 0),
-                new Vector2D(3, 3),
-                new Vector2D(0, 3),
-                new Vector2D(0, 3),
-                new Vector2D(0, 0)
+                new Vector2d(0, 0),
+                new Vector2d(0, 0),
+                new Vector2d(3, 0),
+                new Vector2d(3, 0),
+                new Vector2d(3, 3),
+                new Vector2d(0, 3),
+                new Vector2d(0, 3),
+                new Vector2d(0, 0)
             ]);
 
             // Act
@@ -274,14 +274,14 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(5, 0),
-                new Vector2D(5, 1),
-                new Vector2D(1, 1),
-                new Vector2D(1, 2),
-                new Vector2D(5, 2),
-                new Vector2D(5, 3),
-                new Vector2D(0, 3)
+                new Vector2d(0, 0),
+                new Vector2d(5, 0),
+                new Vector2d(5, 1),
+                new Vector2d(1, 1),
+                new Vector2d(1, 2),
+                new Vector2d(5, 2),
+                new Vector2d(5, 3),
+                new Vector2d(0, 3)
             ]);
 
             // Act
@@ -297,10 +297,10 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(4, 0),
-                new Vector2D(4, 4),
-                new Vector2D(0, 4)
+                new Vector2d(0, 0),
+                new Vector2d(4, 0),
+                new Vector2d(4, 4),
+                new Vector2d(0, 4)
             ]);
             var mesh = XTriangulation2D.TriangulatePolygon(input);
             var options = TriangulationOptions2D.Default;
@@ -362,7 +362,7 @@ namespace Lotus.Maths
 
         private static void AssertNoProperEdgeIntersections(Mesh2D mesh)
         {
-            var edges = new List<(Vector2D A, Vector2D B)>();
+            var edges = new List<(Vector2d A, Vector2d B)>();
             for (var i = 0; i < mesh.CountTriangles; i++)
             {
                 var t = mesh.Triangles[i];
@@ -390,23 +390,23 @@ namespace Lotus.Maths
             }
         }
 
-        private static bool SharesEndpoint((Vector2D A, Vector2D B) e1, (Vector2D A, Vector2D B) e2)
+        private static bool SharesEndpoint((Vector2d A, Vector2d B) e1, (Vector2d A, Vector2d B) e2)
         {
             return PointsEqual(e1.A, e2.A) || PointsEqual(e1.A, e2.B)
                 || PointsEqual(e1.B, e2.A) || PointsEqual(e1.B, e2.B);
         }
 
-        private static bool PointsEqual(in Vector2D a, in Vector2D b)
+        private static bool PointsEqual(in Vector2d a, in Vector2d b)
         {
             return Math.Abs(a.X - b.X) <= XMath.Epsilon_D && Math.Abs(a.Y - b.Y) <= XMath.Epsilon_D;
         }
 
-        private static bool SegmentsProperlyIntersect(in Vector2D a, in Vector2D b, in Vector2D c, in Vector2D d)
+        private static bool SegmentsProperlyIntersect(in Vector2d a, in Vector2d b, in Vector2d c, in Vector2d d)
         {
-            var o1 = XIntersect2.Orient2D(in a, in b, in c);
-            var o2 = XIntersect2.Orient2D(in a, in b, in d);
-            var o3 = XIntersect2.Orient2D(in c, in d, in a);
-            var o4 = XIntersect2.Orient2D(in c, in d, in b);
+            var o1 = XGeometry2.Orient2D(in a, in b, in c);
+            var o2 = XGeometry2.Orient2D(in a, in b, in d);
+            var o3 = XGeometry2.Orient2D(in c, in d, in a);
+            var o4 = XGeometry2.Orient2D(in c, in d, in b);
             return (o1 * o2 < 0.0) && (o3 * o4 < 0.0);
         }
         #endregion

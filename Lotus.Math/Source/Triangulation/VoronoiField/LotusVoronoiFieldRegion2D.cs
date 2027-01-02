@@ -101,17 +101,17 @@ namespace Lotus.Maths
             return ((long)min << 32) | (uint)max;
         }
 
-        private static Vector2D GetVertex(Vector2D[] positions, int vertexId)
+        private static Vector2d GetVertex(Vector2d[] positions, int vertexId)
         {
             if (vertexId < 0 || vertexId >= positions.Length)
             {
-                return Vector2D.Zero;
+                return Vector2d.Zero;
             }
 
             return positions[vertexId];
         }
 
-        private static double EdgeLength(Vector2D[] positions, int a, int b)
+        private static double EdgeLength(Vector2d[] positions, int a, int b)
         {
             var pa = GetVertex(positions, a);
             var pb = GetVertex(positions, b);
@@ -120,7 +120,7 @@ namespace Lotus.Maths
             return Math.Sqrt((dx * dx) + (dy * dy));
         }
 
-        private static double ComputeRingArea(Vector2D[] positions, List<int> vertexIds)
+        private static double ComputeRingArea(Vector2d[] positions, List<int> vertexIds)
         {
             var count = vertexIds.Count;
             if (count < 3 || positions.Length == 0)
@@ -140,7 +140,7 @@ namespace Lotus.Maths
         }
 
         private void CollectBoundaryEdges(
-            Vector2D[] positions,
+            Vector2d[] positions,
             List<(int From, int To)> boundaryDirected,
             out double perimeter)
         {
@@ -414,7 +414,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Внешний полигон региона (кольцо с наибольшей площадью).
         /// </summary>
-        public Vector2D[] GetOuterPolygon()
+        public Vector2d[] GetOuterPolygon()
         {
             var positions = Field.Vertices.Positions;
             var vertexIds = GetOuterRingVertexIds();
@@ -423,7 +423,7 @@ namespace Lotus.Maths
                 return [];
             }
 
-            var result = new Vector2D[vertexIds.Length];
+            var result = new Vector2d[vertexIds.Length];
             for (var i = 0; i < vertexIds.Length; i++)
             {
                 result[i] = GetVertex(positions, vertexIds[i]);

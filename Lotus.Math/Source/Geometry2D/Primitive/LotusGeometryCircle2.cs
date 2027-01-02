@@ -181,6 +181,100 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Проверка пересечения двух окружностей с возвратом точек касания или пересечения контуров.
+        /// </summary>
+        public static bool TryIntersect(in Circle2<TNumber> circleA, in Circle2<TNumber> circleB,
+            out TIntersectHit2D<TNumber> hit)
+        {
+            var fromBToA = circleA.Center - circleB.Center;
+            var sqrDist = double.CreateChecked(fromBToA.SqrLength);
+            var rA = double.CreateChecked(circleA.Radius);
+            var rB = double.CreateChecked(circleB.Radius);
+            if (sqrDist <= XMathConstants.ZeroTolerance_D)
+            {
+                hit = Math.Abs(rA - rB) <= XMathConstants<TNumber>.Epsilon
+                ? TIntersectHit2D<TNumber>.Parallel()
+                : TIntersectHit2D<TNumber>.None();
+                return true;
+            }
+            var dist = Math.Sqrt(sqrDist);
+            var sumRadii = rA + rB;
+            if (dist > sumRadii + XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return false;
+            }
+            if (Math.Abs(dist - sumRadii) <= XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit2D<TNumber>.Point(circleB.Center + (fromBToA * (rB / sumRadii)));
+                return true;
+            }
+            var diffRadii = rA - rB;
+            var absDiffRadii = Math.Abs(diffRadii);
+            if (Math.Abs(dist - absDiffRadii) <= XMathConstants<TNumber>.Epsilon)
+            {
+                var dirUnit = fromBToA.Normalized;
+                var sign = rA >= rB ? -1.0 : 1.0;
+                hit = TIntersectHit2D<TNumber>.Point(circleB.Center + (dirUnit * (rB * sign)));
+                return true;
+            }
+            if (dist < absDiffRadii)
+            {
+                hit = TIntersectHit2D<TNumber>.None();
+                return true;
+            }
+            var rASqr = rA * rA;
+            var distToMiddle = (0.5 * (rASqr - (rB * rB)) / sqrDist) + 0.5;
+            var middle = circleA.Center - (fromBToA * distToMiddle);
+            var discriminant = Math.Max(0.0, (rASqr / sqrDist) - (distToMiddle * distToMiddle));
+            var offset = fromBToA.PerpToCCW() * Math.Sqrt(discriminant);
+            hit = TIntersectHit2D<TNumber>.Segment(middle + offset, middle - offset);
+            return true;
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между двумя окружностями.
+        /// </summary>
+        public static void ClosestPoints(in Circle2<TNumber> circleA, in Circle2<TNumber> circleB,
+            out Vector2<TNumber> pointA, out Vector2<TNumber> pointB)
+        {
+            var diff = circleA.Center - circleB.Center;
+            var dist = double.CreateChecked(diff.Length);
+            var rA = double.CreateChecked(circleA.Radius);
+            var rB = double.CreateChecked(circleB.Radius);
+            if (dist <= XMathConstants.ZeroTolerance_D)
+            {
+                pointA = new Vector2<TNumber>(
+                    TNumber.CreateChecked(double.CreateChecked(circleA.Center.X) + rA),
+                    circleA.Center.Y);
+                pointB = new Vector2<TNumber>(
+                    TNumber.CreateChecked(double.CreateChecked(circleB.Center.X) + rB),
+                    circleB.Center.Y);
+                return;
+            }
+            var dirX = double.CreateChecked(diff.X) / dist;
+            var dirY = double.CreateChecked(diff.Y) / dist;
+            pointA = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(circleA.Center.X) - (dirX * rA)),
+                TNumber.CreateChecked(double.CreateChecked(circleA.Center.Y) - (dirY * rA)));
+            pointB = new Vector2<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(circleB.Center.X) + (dirX * rB)),
+                TNumber.CreateChecked(double.CreateChecked(circleB.Center.Y) + (dirY * rB)));
+        }
+
+        /// <summary>
+        /// Вычисление знакового расстояния между двумя окружностями.
+        /// </summary>
+        public static double Distance(in Circle2<TNumber> circleA, in Circle2<TNumber> circleB)
+        {
+            return double.CreateChecked(Vector2<TNumber>.Distance(in circleA.Center, in circleB.Center))
+                 - double.CreateChecked(circleA.Radius)
+                 - double.CreateChecked(circleB.Radius);
+        }
+        #endregion
+
         #region Fields
         /// <summary>
         /// Центр окружности.
@@ -532,82 +626,6 @@ namespace Lotus.Maths
         public Circle2<TNumber> Inflate(TNumber deltaRadius) => new(Center, Radius + deltaRadius);
 
         /// <summary>
-        /// Проверка на попадание точки внутрь круга (включая границу окружности).
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Признак попадания точки внутрь круга (включая границу окружности).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector2<TNumber> point)
-        {
-            var r = double.CreateChecked(Radius);
-            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) <= (r * r);
-        }
-
-        /// <summary>
-        /// Проверка нахождение точки строго на контуре окружности с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак нахождения точки строго на контуре окружности с заданной погрешностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsOnCircumference(in Vector2<TNumber> point, double epsilon = 0.001)
-        {
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
-            return Math.Abs(dist - double.CreateChecked(Radius)) <= epsilon;
-        }
-
-        /// <summary>
-        /// Проверка на полное вхождение другой окружности внутрь текущей.
-        /// </summary>
-        /// <param name="other">Другая окружность для проверки.</param>
-        /// <returns>Признак полного вхождения другой окружности внутрь текущей.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Circle2<TNumber> other)
-        {
-            var r1 = double.CreateChecked(Radius);
-            var r2 = double.CreateChecked(other.Radius);
-            if (r2 > r1)
-            {
-                return false;
-            }
-
-            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
-            return dist + r2 <= r1;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с другой окружностью.
-        /// </summary>
-        /// <param name="other">Другая окружность для проверки.</param>
-        /// <returns>Признак пересечения или касания с другой окружностью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Circle2<TNumber> other)
-        {
-            var sumR = double.CreateChecked(Radius) + double.CreateChecked(other.Radius);
-            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in other.Center)) <= (sumR * sumR);
-        }
-
-        /// <summary>
-        /// Проверка пересечения окружности (круга) с прямоугольником.
-        /// </summary>
-        /// <param name="rect">Прямоугольник для проверки.</param>
-        /// <returns>Признак пересечения окружности (круга) с прямоугольником.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Rect2<TNumber> rect)
-        {
-            var cx = double.CreateChecked(Center.X);
-            var cy = double.CreateChecked(Center.Y);
-            var closestX = Math.Clamp(cx, double.CreateChecked(rect.Left), double.CreateChecked(rect.Right));
-            var closestY = Math.Clamp(cy, double.CreateChecked(rect.Top), double.CreateChecked(rect.Bottom));
-
-            var dx = cx - closestX;
-            var dy = cy - closestY;
-            var r = double.CreateChecked(Radius);
-
-            return ((dx * dx) + (dy * dy)) <= (r * r);
-        }
-
-        /// <summary>
         /// Вычисление точки на контуре окружности по заданному углу в радианах.
         /// </summary>
         /// <param name="angleRadians">Угол в радианах.</param>
@@ -621,45 +639,6 @@ namespace Lotus.Maths
             return new Vector2<TNumber>(
                 (Center.X) + TNumber.CreateChecked(r * cos),
                 (Center.Y) + TNumber.CreateChecked(r * sin));
-        }
-
-        /// <summary>
-        /// Вычисление ближайшей точки на круге (внутри или на границе) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Ближайшая точка на круге (внутри или на границе) к заданной точке.</returns>
-        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
-        {
-            var cx = double.CreateChecked(Center.X);
-            var cy = double.CreateChecked(Center.Y);
-            var px = double.CreateChecked(point.X);
-            var py = double.CreateChecked(point.Y);
-
-            var dx = px - cx;
-            var dy = py - cy;
-            var sqrDist = (dx * dx) + (dy * dy);
-            var r = double.CreateChecked(Radius);
-
-            if (sqrDist <= (r * r) || sqrDist <= XMathConstants<TNumber>.ZeroToleranceSqr)
-            {
-                return point;
-            }
-
-            var invDist = r / Math.Sqrt(sqrDist);
-            return new Vector2<TNumber>(
-                TNumber.CreateChecked(cx + (dx * invDist)),
-                TNumber.CreateChecked(cy + (dy * invDist)));
-        }
-
-        /// <summary>
-        /// Вычисление знакового расстояния от точки до границы окружности (отрицательное — внутри, положительное — снаружи).
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <returns>Знаковое расстояние от точки до границы окружности (отрицательное — внутри, положительное — снаружи).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SignedDistance(in Vector2<TNumber> point)
-        {
-            return TNumber.CreateChecked(double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point)) - double.CreateChecked(Radius));
         }
 
         /// <summary>
@@ -704,17 +683,141 @@ namespace Lotus.Maths
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{Radius}");
         }
+        #endregion
 
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка на попадание точки внутрь круга (включая границу окружности).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector2<TNumber> point)
+        {
+            var r = double.CreateChecked(Radius);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in point)) <= (r * r);
+        }
+
+        /// <summary>
+        /// Проверка нахождение точки строго на контуре окружности с заданной погрешностью.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IsOnCircumference(in Vector2<TNumber> point, double epsilon = 0.001)
+        {
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point));
+            return Math.Abs(dist - double.CreateChecked(Radius)) <= epsilon;
+        }
+
+        /// <summary>
+        /// Проверка на полное вхождение другой окружности внутрь текущей.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Circle2<TNumber> other)
+        {
+            var r1 = double.CreateChecked(Radius);
+            var r2 = double.CreateChecked(other.Radius);
+            if (r2 > r1)
+            {
+                return false;
+            }
+
+            var dist = double.CreateChecked(Vector2<TNumber>.Distance(in Center, in other.Center));
+            return dist + r2 <= r1;
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с другой окружностью.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Circle2<TNumber> other)
+        {
+            var sumR = double.CreateChecked(Radius) + double.CreateChecked(other.Radius);
+            return double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in other.Center)) <= (sumR * sumR);
+        }
+
+        /// <summary>
+        /// Проверка пересечения окружности (круга) с прямоугольником.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Rect2<TNumber> rect)
+        {
+            var cx = double.CreateChecked(Center.X);
+            var cy = double.CreateChecked(Center.Y);
+            var closestX = Math.Clamp(cx, double.CreateChecked(rect.Left), double.CreateChecked(rect.Right));
+            var closestY = Math.Clamp(cy, double.CreateChecked(rect.Top), double.CreateChecked(rect.Bottom));
+
+            var dx = cx - closestX;
+            var dy = cy - closestY;
+            var r = double.CreateChecked(Radius);
+
+            return ((dx * dx) + (dy * dy)) <= (r * r);
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки на круге (внутри или на границе) к заданной точке.
+        /// </summary>
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
+        {
+            var cx = double.CreateChecked(Center.X);
+            var cy = double.CreateChecked(Center.Y);
+            var px = double.CreateChecked(point.X);
+            var py = double.CreateChecked(point.Y);
+
+            var dx = px - cx;
+            var dy = py - cy;
+            var sqrDist = (dx * dx) + (dy * dy);
+            var r = double.CreateChecked(Radius);
+
+            if (sqrDist <= (r * r) || sqrDist <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                return point;
+            }
+
+            var invDist = r / Math.Sqrt(sqrDist);
+            return new Vector2<TNumber>(
+                TNumber.CreateChecked(cx + (dx * invDist)),
+                TNumber.CreateChecked(cy + (dy * invDist)));
+        }
+
+        /// <summary>
+        /// Вычисление знакового расстояния от точки до границы окружности (отрицательное — внутри, положительное — снаружи).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SignedDistance(in Vector2<TNumber> point)
+        {
+            return TNumber.CreateChecked(double.CreateChecked(Vector2<TNumber>.Distance(in Center, in point)) - double.CreateChecked(Radius));
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этой окружностью и другой окружностью.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Circle2<TNumber> other, out Vector2<TNumber> thisPoint, out Vector2<TNumber> otherPoint)
+            => ClosestPoints(in this, in other, out thisPoint, out otherPoint);
+
+        /// <summary>
+        /// Вычисление знакового расстояния между этой окружностью и другой окружностью.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Distance(in Circle2<TNumber> other) => Distance(in this, in other);
+
+        /// <summary>
+        /// Проверка пересечения этой окружности с другой окружностью с возвратом полной информации.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Circle2<TNumber> other, out TIntersectHit2D<TNumber> hit)
+            => TryIntersect(in this, in other, out hit);
+        #endregion
+
+        #region Convert methods
         /// <summary>
         /// Конвертация окружности в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Числовой тип для преобразования.</typeparam>
         /// <returns>Окружность, преобразованную в другой числовой тип.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Circle2<TTarget> ToCircle2<TTarget>()
+        public Circle2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
-            return new Circle2<TTarget>(Center.ToVector2<TTarget>(), TTarget.CreateChecked(Radius));
+            return new Circle2<TTarget>(Center.Cast<TTarget>(), TTarget.CreateChecked(Radius));
         }
         #endregion
     }

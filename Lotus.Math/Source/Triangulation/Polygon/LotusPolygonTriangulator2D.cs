@@ -46,7 +46,7 @@ namespace Lotus.Maths
                 epsilon = XMath.Epsilon_D;
             }
 
-            var vertices = new List<Vector2D>();
+            var vertices = new List<Vector2d>();
             AppendUnique(vertices, prepared.OuterContour, epsilon);
             for (var holeIndex = 0; holeIndex < prepared.CountHoles; holeIndex++)
             {
@@ -85,7 +85,7 @@ namespace Lotus.Maths
                 }
 
                 // Normalize to CCW for a stable mesh orientation.
-                if (XIntersect2.Orient2D(vertices[i0], vertices[i1], vertices[i2]) < 0.0)
+                if (XGeometry2.Orient2D(vertices[i0], vertices[i1], vertices[i2]) < 0.0)
                 {
                     (i1, i2) = (i2, i1);
                 }
@@ -108,7 +108,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Добавляет уникальные точки в список.
         /// </summary>
-        private static void AppendUnique(List<Vector2D> target, IReadOnlyList<Vector2D> source, double epsilon)
+        private static void AppendUnique(List<Vector2d> target, IReadOnlyList<Vector2d> source, double epsilon)
         {
             for (var i = 0; i < source.Count; i++)
             {
@@ -133,7 +133,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет, лежит ли точка в области полигона (внутри outer и вне holes).
         /// </summary>
-        private static bool IsPointInPolygon(in Vector2D point, PolygonPreprocessResult2D prepared)
+        private static bool IsPointInPolygon(in Vector2d point, PolygonPreprocessResult2D prepared)
         {
             if (!XPolygonPreprocessor.IsPointInsideContour(point, prepared.OuterContour))
             {
@@ -154,15 +154,15 @@ namespace Lotus.Maths
         /// <summary>
         /// Вычисляет центроид треугольника.
         /// </summary>
-        private static Vector2D ComputeCentroid(in Vector2D a, in Vector2D b, in Vector2D c)
+        private static Vector2d ComputeCentroid(in Vector2d a, in Vector2d b, in Vector2d c)
         {
-            return new Vector2D((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
+            return new Vector2d((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
         }
 
         /// <summary>
         /// Строит сетку только из используемых вершин.
         /// </summary>
-        private static Mesh2D BuildCompactMesh(List<Vector2D> vertices, List<Mesh2DTriangle> triangles)
+        private static Mesh2D BuildCompactMesh(List<Vector2d> vertices, List<Mesh2DTriangle> triangles)
         {
             var used = new bool[vertices.Count];
             for (var i = 0; i < triangles.Count; i++)
@@ -200,7 +200,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сравнивает точки с допуском.
         /// </summary>
-        private static bool AreNear(in Vector2D a, in Vector2D b, double epsilon)
+        private static bool AreNear(in Vector2d a, in Vector2d b, double epsilon)
         {
             var dx = a.X - b.X;
             var dy = a.Y - b.Y;

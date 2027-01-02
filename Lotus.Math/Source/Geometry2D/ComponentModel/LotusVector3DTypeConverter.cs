@@ -7,7 +7,7 @@ namespace Lotus.Maths
     /** \addtogroup MathComponentModel
 	*@{*/
     /// <summary>
-    /// Конвертер типа <see cref="Vector3D"/> для поддержки задания значения из строки в XAML.
+    /// Конвертер типа <see cref="Vector3d"/> для поддержки задания значения из строки в XAML.
     /// Ожидаемый формат: "X Y Z" или "X;Y;Z" (инвариантная культура).
     /// Пример: Value="1.5 -2.3 0"
     /// </summary>
@@ -37,16 +37,16 @@ namespace Lotus.Maths
                 XNumberHelper.TryParseDouble(parts[1], out var y) &&
                 XNumberHelper.TryParseDouble(parts[2], out var z))
             {
-                return new Vector3D(x, y, z);
+                return new Vector3d(x, y, z);
             }
 
-            throw new FormatException($"Невозможно преобразовать '{text}' в Vector3D. Ожидаемый формат: \"X Y Z\".");
+            throw new FormatException($"Невозможно преобразовать '{text}' в Vector3d. Ожидаемый формат: \"X Y Z\".");
         }
 
         /// <inheritdoc />
         public override object ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
         {
-            if (destinationType == typeof(string) && value is Vector3D v)
+            if (destinationType == typeof(string) && value is Vector3d v)
             {
                 return $"{v.X.ToString(CultureInfo.InvariantCulture)} {v.Y.ToString(CultureInfo.InvariantCulture)} {v.Z.ToString(CultureInfo.InvariantCulture)}";
             }

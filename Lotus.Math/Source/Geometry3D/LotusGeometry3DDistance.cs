@@ -14,9 +14,9 @@ namespace Lotus.Maths
         /// <param name="point">Точка.</param>
         /// <param name="line">Линия.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointLine(in Vector3Df point, in Line3Df line)
+        public static float PointLine(in Vector3f point, in Line3f line)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointLine(in point, in line));
+            return Vector3f.Distance(in point, XClosest3D.PointLine(in point, in line));
         }
 
         /// <summary>
@@ -26,9 +26,9 @@ namespace Lotus.Maths
         /// <param name="linePos">Позиция линии.</param>
         /// <param name="lineDir">Направление линии.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointLine(in Vector3Df point, in Vector3Df linePos, in Vector3Df lineDir)
+        public static float PointLine(in Vector3f point, in Vector3f linePos, in Vector3f lineDir)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointLine(in point, in linePos, in lineDir));
+            return Vector3f.Distance(in point, XClosest3D.PointLine(in point, in linePos, in lineDir));
         }
         #endregion
 
@@ -39,9 +39,9 @@ namespace Lotus.Maths
         /// <param name="point">Точка.</param>
         /// <param name="ray">Луч.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointRay(in Vector3Df point, in Ray3Df ray)
+        public static float PointRay(in Vector3f point, in Ray3f ray)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointRay(in point, in ray));
+            return Vector3f.Distance(in point, XClosest3D.PointRay(in point, in ray));
         }
 
         /// <summary>
@@ -51,9 +51,9 @@ namespace Lotus.Maths
         /// <param name="rayPos">Позиция луча.</param>
         /// <param name="rayDir">Направление луча.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointRay(in Vector3Df point, in Vector3Df rayPos, in Vector3Df rayDir)
+        public static float PointRay(in Vector3f point, in Vector3f rayPos, in Vector3f rayDir)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointRay(in point, in rayPos, in rayDir));
+            return Vector3f.Distance(in point, XClosest3D.PointRay(in point, in rayPos, in rayDir));
         }
         #endregion
 
@@ -64,9 +64,9 @@ namespace Lotus.Maths
         /// <param name="point">Точка.</param>
         /// <param name="segment">Отрезок.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointSegment(in Vector3Df point, in Segment3Df segment)
+        public static float PointSegment(in Vector3f point, in Segment3f segment)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointSegment(in point, in segment));
+            return Vector3f.Distance(in point, XClosest3D.PointSegment(in point, in segment));
         }
 
         /// <summary>
@@ -76,9 +76,9 @@ namespace Lotus.Maths
         /// <param name="start">Начало отрезка.</param>
         /// <param name="end">Конец отрезка.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointSegment(in Vector3Df point, in Vector3Df start, in Vector3Df end)
+        public static float PointSegment(in Vector3f point, in Vector3f start, in Vector3f end)
         {
-            return Vector3Df.Distance(in point, XClosest3D.PointSegment(in point, in start, in end));
+            return Vector3f.Distance(in point, XClosest3D.PointSegment(in point, in start, in end));
         }
         #endregion
 
@@ -89,7 +89,7 @@ namespace Lotus.Maths
         /// <param name="point">Точка.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointSphere(in Vector3Df point, in Sphere3Df sphere)
+        public static float PointSphere(in Vector3f point, in Sphere3f sphere)
         {
             return PointSphere(in point, in sphere.Center, sphere.Radius);
         }
@@ -101,7 +101,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Расстояние.</returns>
-        public static float PointSphere(in Vector3Df point, in Vector3Df sphereCenter, float sphereRadius)
+        public static float PointSphere(in Vector3f point, in Vector3f sphereCenter, float sphereRadius)
         {
             return (sphereCenter - point).Length - sphereRadius;
         }
@@ -114,7 +114,7 @@ namespace Lotus.Maths
         /// <param name="line">Линия.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Расстояние.</returns>
-        public static float LineSphere(in Line3Df line, in Sphere3Df sphere)
+        public static float LineSphere(in Line3f line, in Sphere3f sphere)
         {
             return LineSphere(in line.Position, in line.Direction, in sphere.Center, sphere.Radius);
         }
@@ -127,10 +127,10 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Расстояние.</returns>
-        public static float LineSphere(in Vector3Df linePos, in Vector3Df lineDir, in Vector3Df sphereCenter, float sphereRadius)
+        public static float LineSphere(in Vector3f linePos, in Vector3f lineDir, in Vector3f sphereCenter, float sphereRadius)
         {
             var posToCenter = sphereCenter - linePos;
-            var centerProjection = Vector3Df.Dot(in lineDir, in posToCenter);
+            var centerProjection = Vector3f.Dot(in lineDir, in posToCenter);
             var sqrDistanceToLine = posToCenter.SqrLength - (centerProjection * centerProjection);
             var sqrDistanceToIntersection = (sphereRadius * sphereRadius) - sqrDistanceToLine;
             if (sqrDistanceToIntersection < -XGeometry3D.Epsilon_f)
@@ -149,7 +149,7 @@ namespace Lotus.Maths
         /// <param name="ray">Луч.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Расстояние.</returns>
-        public static float RaySphere(in Ray3Df ray, in Sphere3Df sphere)
+        public static float RaySphere(in Ray3f ray, in Sphere3f sphere)
         {
             return RaySphere(in ray.Position, in ray.Direction, in sphere.Center, sphere.Radius);
         }
@@ -162,10 +162,10 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Расстояние.</returns>
-        public static float RaySphere(in Vector3Df rayPos, in Vector3Df rayDir, in Vector3Df sphereCenter, float sphereRadius)
+        public static float RaySphere(in Vector3f rayPos, in Vector3f rayDir, in Vector3f sphereCenter, float sphereRadius)
         {
             var posToCenter = sphereCenter - rayPos;
-            var centerProjection = Vector3Df.Dot(in rayDir, in posToCenter);
+            var centerProjection = Vector3f.Dot(in rayDir, in posToCenter);
             if (centerProjection + sphereRadius < -XGeometry3D.Epsilon_f)
             {
                 // No intersection
@@ -224,7 +224,7 @@ namespace Lotus.Maths
         /// <param name="segment">Отрезок.</param>
         /// <param name="sphere">Сфера.</param>
         /// <returns>Расстояние.</returns>
-        public static float SegmentSphere(in Segment3Df segment, in Sphere3Df sphere)
+        public static float SegmentSphere(in Segment3f segment, in Sphere3f sphere)
         {
             return SegmentSphere(in segment.Start, in segment.End, in sphere.Center, sphere.Radius);
         }
@@ -237,7 +237,7 @@ namespace Lotus.Maths
         /// <param name="sphereCenter">Центр сферы.</param>
         /// <param name="sphereRadius">Радиус сферы.</param>
         /// <returns>Расстояние.</returns>
-        public static float SegmentSphere(in Vector3Df start, in Vector3Df end, in Vector3Df sphereCenter, float sphereRadius)
+        public static float SegmentSphere(in Vector3f start, in Vector3f end, in Vector3f sphereCenter, float sphereRadius)
         {
             var segmentStartToCenter = sphereCenter - start;
             var fromStartToEnd = end - start;
@@ -248,7 +248,7 @@ namespace Lotus.Maths
             }
 
             var segmentDirection = fromStartToEnd.Normalized;
-            var centerProjection = Vector3Df.Dot(in segmentDirection, in segmentStartToCenter);
+            var centerProjection = Vector3f.Dot(in segmentDirection, in segmentStartToCenter);
             if (centerProjection + sphereRadius < -XGeometry3D.Epsilon_f ||
                 centerProjection - sphereRadius > segmentLength + XGeometry3D.Epsilon_f)
             {
@@ -345,7 +345,7 @@ namespace Lotus.Maths
         /// Положительное значение, если сферы не пересекаются, отрицательное иначе
         /// Отрицательная величина может быть интерпретирована как глубина проникновения
         /// </returns>
-        public static float SphereSphere(in Sphere3Df sphereA, in Sphere3Df sphereB)
+        public static float SphereSphere(in Sphere3f sphereA, in Sphere3f sphereB)
         {
             return SphereSphere(in sphereA.Center, sphereA.Radius, in sphereB.Center, sphereB.Radius);
         }
@@ -361,9 +361,9 @@ namespace Lotus.Maths
         /// Положительное значение, если сферы не пересекаются, отрицательное иначе
         /// Отрицательная величина может быть интерпретирована как глубина проникновения
         /// </returns>
-        public static float SphereSphere(in Vector3Df centerA, float radiusA, in Vector3Df centerB, float radiusB)
+        public static float SphereSphere(in Vector3f centerA, float radiusA, in Vector3f centerB, float radiusB)
         {
-            return Vector3Df.Distance(in centerA, in centerB) - radiusA - radiusB;
+            return Vector3f.Distance(in centerA, in centerB) - radiusA - radiusB;
         }
 
         #endregion

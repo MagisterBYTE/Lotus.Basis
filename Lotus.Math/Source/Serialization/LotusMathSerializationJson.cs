@@ -9,9 +9,9 @@ namespace Lotus.Maths
     /** \addtogroup MathSerialization
 	*@{*/
     /// <summary>
-    /// Реализация конвертера для типа <see cref="Vector2Df"/>.
+    /// Реализация конвертера для типа <see cref="Vector2d"/>.
     /// </summary>
-    public class Vector2DfConverter : JsonConverter<Vector2Df>
+    public class Vector2DfConverter : JsonConverter<Vector2d>
     {
         #region Const
         /// <summary>
@@ -28,7 +28,7 @@ namespace Lotus.Maths
         /// <param name="typeToConvert">Тип объекта.</param>
         /// <param name="options">Опции сериализатора Json.</param>
         /// <returns>Значение свойства.</returns>
-        public override Vector2Df Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override Vector2d Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             // Если токен равен null, возвращаем значение по умолчанию (аналог existingValue в старой реализации)
             if (reader.TokenType == JsonTokenType.Null)
@@ -41,7 +41,7 @@ namespace Lotus.Maths
 
             if (!string.IsNullOrEmpty(value))
             {
-                return Vector2Df.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
 
             return default;
@@ -53,7 +53,7 @@ namespace Lotus.Maths
         /// <param name="writer">Писатель Json.</param>
         /// <param name="value">Значение свойства.</param>
         /// <param name="options">Опции сериализатора Json.</param>
-        public override void Write(Utf8JsonWriter writer, Vector2Df value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, Vector2d value, JsonSerializerOptions options)
         {
             writer.WriteStringValue(value.SerializeToString());
         }
@@ -61,9 +61,9 @@ namespace Lotus.Maths
     }
 
     /// <summary>
-    /// Реализация конвертера для типа <see cref="Vector2D"/>.
+    /// Реализация конвертера для типа <see cref="Vector2d"/>.
     /// </summary>
-    public class Vector2DConverter : JsonConverter<Vector2D>
+    public class Vector2DConverter : JsonConverter<Vector2d>
     {
         #region Const
         /// <summary>
@@ -80,7 +80,7 @@ namespace Lotus.Maths
         /// <param name="typeToConvert">Тип объекта.</param>
         /// <param name="options">Опции сериализатора Json.</param>
         /// <returns>Значение свойства.</returns>
-        public override Vector2D Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override Vector2d Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             // Если токен равен null, возвращаем значение по умолчанию (аналог existingValue в старой реализации)
             if (reader.TokenType == JsonTokenType.Null)
@@ -93,7 +93,7 @@ namespace Lotus.Maths
 
             if (!string.IsNullOrEmpty(value))
             {
-                return Vector2D.DeserializeFromString(value);
+                return Vector2d.DeserializeFromString(value);
             }
 
             return default;
@@ -105,7 +105,7 @@ namespace Lotus.Maths
         /// <param name="writer">Писатель Json.</param>
         /// <param name="value">Значение свойства.</param>
         /// <param name="options">Опции сериализатора Json.</param>
-        public override void Write(Utf8JsonWriter writer, Vector2D value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, Vector2d value, JsonSerializerOptions options)
         {
             writer.WriteStringValue(value.SerializeToString());
         }
@@ -113,9 +113,9 @@ namespace Lotus.Maths
     }
 
     /// <summary>
-    /// Реализация конвертера для типа <see cref="Vector2Di"/>.
+    /// Реализация конвертера для типа <see cref="Vector2i"/>.
     /// </summary>
-    public class Vector2DiConverter : JsonConverter<Vector2Di>
+    public class Vector2DiConverter : JsonConverter<Vector2i>
     {
         #region Const
         /// <summary>
@@ -132,7 +132,7 @@ namespace Lotus.Maths
         /// <param name="typeToConvert">Тип объекта.</param>
         /// <param name="options">Опции сериализатора Json.</param>
         /// <returns>Значение свойства.</returns>
-        public override Vector2Di Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override Vector2i Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             // Если токен равен null, возвращаем значение по умолчанию (аналог existingValue в старой реализации)
             if (reader.TokenType == JsonTokenType.Null)
@@ -145,7 +145,7 @@ namespace Lotus.Maths
 
             if (!string.IsNullOrEmpty(value))
             {
-                return Vector2Di.DeserializeFromString(value);
+                return Vector2i.DeserializeFromString(value);
             }
 
             return default;
@@ -157,7 +157,7 @@ namespace Lotus.Maths
         /// <param name="writer">Писатель Json.</param>
         /// <param name="value">Значение свойства.</param>
         /// <param name="options">Опции сериализатора Json.</param>
-        public override void Write(Utf8JsonWriter writer, Vector2Di value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, Vector2i value, JsonSerializerOptions options)
         {
             writer.WriteStringValue(value.SerializeToString());
         }
@@ -165,9 +165,9 @@ namespace Lotus.Maths
     }
 
     /// <summary>
-    /// Реализация конвертера для типа <see cref="Vector3Df"/>.
+    /// Реализация конвертера для типа <see cref="Vector3f"/>.
     /// </summary>
-    public class Vector3DfConverter : JsonConverter<Vector3Df>
+    public class Vector3DfConverter : JsonConverter<Vector3f>
     {
         #region Const
         /// <summary>
@@ -184,7 +184,7 @@ namespace Lotus.Maths
         /// <param name="typeToConvert">Тип объекта.</param>
         /// <param name="options">Опции сериализатора Json.</param>
         /// <returns>Значение свойства.</returns>
-        public override Vector3Df Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override Vector3f Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             // Если токен равен null, возвращаем значение по умолчанию (аналог existingValue в старой реализации)
             if (reader.TokenType == JsonTokenType.Null)
@@ -197,7 +197,7 @@ namespace Lotus.Maths
 
             if (!string.IsNullOrEmpty(value))
             {
-                return Vector3Df.DeserializeFromString(value);
+                return Vector3f.DeserializeFromString(value);
             }
 
             return default;
@@ -209,7 +209,7 @@ namespace Lotus.Maths
         /// <param name="writer">Писатель Json.</param>
         /// <param name="value">Значение свойства.</param>
         /// <param name="options">Опции сериализатора Json.</param>
-        public override void Write(Utf8JsonWriter writer, Vector3Df value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, Vector3f value, JsonSerializerOptions options)
         {
             writer.WriteStringValue(value.SerializeToString());
         }
@@ -217,9 +217,9 @@ namespace Lotus.Maths
     }
 
     /// <summary>
-    /// Реализация конвертера для типа <see cref="Vector3D"/>.
+    /// Реализация конвертера для типа <see cref="Vector3d"/>.
     /// </summary>
-    public class Vector3DConverter : JsonConverter<Vector3D>
+    public class Vector3DConverter : JsonConverter<Vector3d>
     {
         #region Const
         /// <summary>
@@ -236,7 +236,7 @@ namespace Lotus.Maths
         /// <param name="typeToConvert">Тип объекта.</param>
         /// <param name="options">Опции сериализатора Json.</param>
         /// <returns>Значение свойства.</returns>
-        public override Vector3D Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override Vector3d Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             // Если токен равен null, возвращаем значение по умолчанию (аналог existingValue в старой реализации)
             if (reader.TokenType == JsonTokenType.Null)
@@ -249,7 +249,7 @@ namespace Lotus.Maths
 
             if (!string.IsNullOrEmpty(value))
             {
-                return Vector3D.DeserializeFromString(value);
+                return Vector3d.DeserializeFromString(value);
             }
 
             return default;
@@ -261,7 +261,7 @@ namespace Lotus.Maths
         /// <param name="writer">Писатель Json.</param>
         /// <param name="value">Значение свойства.</param>
         /// <param name="options">Опции сериализатора Json.</param>
-        public override void Write(Utf8JsonWriter writer, Vector3D value, JsonSerializerOptions options)
+        public override void Write(Utf8JsonWriter writer, Vector3d value, JsonSerializerOptions options)
         {
             writer.WriteStringValue(value.SerializeToString());
         }

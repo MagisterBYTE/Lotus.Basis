@@ -8,94 +8,78 @@ namespace Lotus.Maths
     {
         #region PointLine Tests
         [Test]
-        public void XClosest2D_PointLine_WithPointOnLine_ReturnsSamePoint()
+        public void Line2f_ClosestPoint_WithPointOnLine_ReturnsSamePoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointLine(in point, in line);
+            var result = line.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointLine_WithPointOffLine_ReturnsProjectedPoint()
+        public void Line2f_ClosestPoint_WithPointOffLine_ReturnsProjectedPoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 3.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 3.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointLine(in point, in line);
+            var result = line.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointLine_WithDistance_ReturnsCorrectDistance()
+        public void Line2f_ClosestPoint_WithDistance_ReturnsCorrectDistance()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 3.0f);
-            var line = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 3.0f);
+            var line = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointLine(in point, in line, out var distance);
+            var result = line.ClosestPoint(in point);
+            var distance = line.DistanceToPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
-            ClassicAssert.AreEqual(5.0f, distance, 0.1f);
+            ClassicAssert.AreEqual(3.0f, distance, 0.1f);
         }
         #endregion
 
         #region PointRay Tests
         [Test]
-        public void XClosest2D_PointRay_WithPointOnRay_ReturnsProjectedPoint()
+        public void Ray2f_ClosestPoint_WithPointOnRay_ReturnsProjectedPoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var ray = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointRay(in point, in ray);
+            var result = ray.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointRay_WithPointBehindRay_ReturnsRayOrigin()
+        public void Ray2f_ClosestPoint_WithPointBehindRay_ReturnsRayOrigin()
         {
-            // Arrange
-            var point = new Vector2Df(-5.0f, 3.0f);
-            var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(-5.0f, 3.0f);
+            var ray = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointRay(in point, in ray);
+            var result = ray.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(0.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointRay_WithDistance_ReturnsCorrectDistance()
+        public void Ray2f_ClosestPoint_WithDistance_ReturnsCorrectDistance()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 3.0f);
-            var ray = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
+            var point = new Vector2f(5.0f, 3.0f);
+            var ray = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointRay(in point, in ray, out var distance);
+            var result = ray.ClosestPoint(in point);
+            var distance = ray.DistanceToPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
             ClassicAssert.Greater(distance, 0.0f);
@@ -104,76 +88,62 @@ namespace Lotus.Maths
 
         #region PointSegment Tests
         [Test]
-        public void XClosest2D_PointSegment_WithPointOnSegment_ReturnsSamePoint()
+        public void Segment2f_ClosestPoint_WithPointOnSegment_ReturnsSamePoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointSegment(in point, in segment);
+            var result = segment.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointSegment_WithPointBeforeSegment_ReturnsStart()
+        public void Segment2f_ClosestPoint_WithPointBeforeSegment_ReturnsStart()
         {
-            // Arrange
-            var point = new Vector2Df(-5.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(-5.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointSegment(in point, in segment);
+            var result = segment.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(0.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointSegment_WithPointAfterSegment_ReturnsEnd()
+        public void Segment2f_ClosestPoint_WithPointAfterSegment_ReturnsEnd()
         {
-            // Arrange
-            var point = new Vector2Df(15.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(15.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointSegment(in point, in segment);
+            var result = segment.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(10.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointSegment_WithPointPerpendicular_ReturnsProjectedPoint()
+        public void Segment2f_ClosestPoint_WithPointPerpendicular_ReturnsProjectedPoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 3.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(5.0f, 3.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointSegment(in point, in segment);
+            var result = segment.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointSegment_WithNormalizeDistance_ReturnsCorrectDistance()
+        public void Segment2f_ProjectParameter_WithPointOnSegment_ReturnsNormalizedDistance()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
-            // Act
-            var result = XClosest2D.PointSegment(in point, in segment, out var normalizeDistance);
+            var result = segment.ClosestPoint(in point);
+            var normalizeDistance = segment.ProjectParameter(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
             ClassicAssert.AreEqual(0.5f, normalizeDistance, 0.1f);
@@ -182,78 +152,62 @@ namespace Lotus.Maths
 
         #region PointCircle Tests
         [Test]
-        public void XClosest2D_PointCircle_WithPointOnCircle_ReturnsSamePoint()
+        public void Circle2f_ClosestPoint_WithPointOnCircle_ReturnsSamePoint()
         {
-            // Arrange
-            var point = new Vector2Df(5.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(5.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XClosest2D.PointCircle(in point, in circle);
+            var result = circle.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointCircle_WithPointOutsideCircle_ReturnsPointOnCircle()
+        public void Circle2f_ClosestPoint_WithPointOutsideCircle_ReturnsPointOnCircle()
         {
-            // Arrange
-            var point = new Vector2Df(10.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(10.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XClosest2D.PointCircle(in point, in circle);
+            var result = circle.ClosestPoint(in point);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointCircle_WithPointInsideCircle_ReturnsPointOnCircle()
+        public void Circle2f_ClosestPoint_WithPointInsideCircle_ReturnsSamePoint()
         {
-            // Arrange
-            var point = new Vector2Df(2.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(2.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XClosest2D.PointCircle(in point, in circle);
+            var result = circle.ClosestPoint(in point);
 
-            // Assert
-            ClassicAssert.AreEqual(5.0f, result.X, 0.1f);
+            ClassicAssert.AreEqual(2.0f, result.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, result.Y, 0.1f);
         }
 
         [Test]
-        public void XClosest2D_PointCircle_WithPointAtCenter_ReturnsPointOnCircle()
+        public void Circle2f_ClosestPoint_WithPointAtCenter_ReturnsCenter()
         {
-            // Arrange
-            var point = new Vector2Df(0.0f, 0.0f);
-            var circle = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
+            var point = new Vector2f(0.0f, 0.0f);
+            var circle = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
 
-            // Act
-            var result = XClosest2D.PointCircle(in point, in circle);
+            var result = circle.ClosestPoint(in point);
 
-            // Assert
-            // Любая точка на окружности, но расстояние должно быть равно радиусу
             ClassicAssert.AreEqual(0.0f, result.Length, 0.1f);
         }
         #endregion
 
         #region LineLine Tests
         [Test]
-        public void XClosest2D_LineLine_WithIntersectingLines_ReturnsIntersectionPoint()
+        public void Line2f_ClosestPoints_WithIntersectingLines_ReturnsIntersectionPoint()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(5.0f, -5.0f), new Vector2f(0.0f, 1.0f));
 
-            // Act
-            XClosest2D.LineLine(in lineA, in lineB, out var pointA, out var pointB);
+            Line2f.ClosestPoints(in lineA, in lineB, out var pointA, out var pointB);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, pointA.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
             ClassicAssert.AreEqual(5.0f, pointB.X, 0.1f);
@@ -261,16 +215,13 @@ namespace Lotus.Maths
         }
 
         [Test]
-        public void XClosest2D_LineLine_WithParallelLines_ReturnsClosestPoints()
+        public void Line2f_ClosestPoints_WithParallelLines_ReturnsClosestPoints()
         {
-            // Arrange
-            var lineA = new Line2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var lineB = new Line2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
+            var lineA = new Line2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var lineB = new Line2f(new Vector2f(0.0f, 5.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            XClosest2D.LineLine(in lineA, in lineB, out var pointA, out var pointB);
+            Line2f.ClosestPoints(in lineA, in lineB, out var pointA, out var pointB);
 
-            // Assert
             ClassicAssert.AreEqual(0.0f, pointA.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointB.X, 0.1f);
@@ -280,16 +231,13 @@ namespace Lotus.Maths
 
         #region RayRay Tests
         [Test]
-        public void XClosest2D_RayRay_WithIntersectingRays_ReturnsIntersectionPoint()
+        public void Ray2f_ClosestPoints_WithIntersectingRays_ReturnsIntersectionPoint()
         {
-            // Arrange
-            var rayA = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var rayB = new Ray2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(0.0f, 1.0f));
+            var rayA = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var rayB = new Ray2f(new Vector2f(5.0f, -5.0f), new Vector2f(0.0f, 1.0f));
 
-            // Act
-            XClosest2D.RayRay(in rayA, in rayB, out var pointA, out var pointB);
+            Ray2f.ClosestPoints(in rayA, in rayB, out var pointA, out var pointB);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, pointA.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
             ClassicAssert.AreEqual(5.0f, pointB.X, 0.1f);
@@ -297,16 +245,13 @@ namespace Lotus.Maths
         }
 
         [Test]
-        public void XClosest2D_RayRay_WithParallelRays_ReturnsClosestPoints()
+        public void Ray2f_ClosestPoints_WithParallelRays_ReturnsClosestPoints()
         {
-            // Arrange
-            var rayA = new Ray2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(1.0f, 0.0f));
-            var rayB = new Ray2Df(new Vector2Df(0.0f, 5.0f), new Vector2Df(1.0f, 0.0f));
+            var rayA = new Ray2f(new Vector2f(0.0f, 0.0f), new Vector2f(1.0f, 0.0f));
+            var rayB = new Ray2f(new Vector2f(0.0f, 5.0f), new Vector2f(1.0f, 0.0f));
 
-            // Act
-            XClosest2D.RayRay(in rayA, in rayB, out var pointA, out var pointB);
+            Ray2f.ClosestPoints(in rayA, in rayB, out var pointA, out var pointB);
 
-            // Assert
             ClassicAssert.AreEqual(0.0f, pointA.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointB.X, 0.1f);
@@ -316,16 +261,13 @@ namespace Lotus.Maths
 
         #region SegmentSegment Tests
         [Test]
-        public void XClosest2D_SegmentSegment_WithIntersectingSegments_ReturnsIntersectionPoint()
+        public void Segment2f_ClosestPoints_WithIntersectingSegments_ReturnsIntersectionPoint()
         {
-            // Arrange
-            var segment1 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var segment2 = new Segment2Df(new Vector2Df(5.0f, -5.0f), new Vector2Df(5.0f, 5.0f));
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(5.0f, -5.0f), new Vector2f(5.0f, 5.0f));
 
-            // Act
-            XClosest2D.SegmentSegment(in segment1, in segment2, out var point1, out var point2);
+            Segment2f.ClosestPoints(in segment1, in segment2, out var point1, out var point2);
 
-            // Assert
             ClassicAssert.AreEqual(5.0f, point1.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, point1.Y, 0.1f);
             ClassicAssert.AreEqual(5.0f, point2.X, 0.1f);
@@ -333,16 +275,13 @@ namespace Lotus.Maths
         }
 
         [Test]
-        public void XClosest2D_SegmentSegment_WithNonIntersectingSegments_ReturnsClosestPoints()
+        public void Segment2f_ClosestPoints_WithNonIntersectingSegments_ReturnsClosestPoints()
         {
-            // Arrange
-            var segment1 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var segment2 = new Segment2Df(new Vector2Df(15.0f, 5.0f), new Vector2Df(20.0f, 5.0f));
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(15.0f, 5.0f), new Vector2f(20.0f, 5.0f));
 
-            // Act
-            XClosest2D.SegmentSegment(in segment1, in segment2, out var point1, out var point2);
+            Segment2f.ClosestPoints(in segment1, in segment2, out var point1, out var point2);
 
-            // Assert
             ClassicAssert.AreEqual(10.0f, point1.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, point1.Y, 0.1f);
             ClassicAssert.AreEqual(15.0f, point2.X, 0.1f);
@@ -352,33 +291,25 @@ namespace Lotus.Maths
 
         #region CircleCircle Tests
         [Test]
-        public void XClosest2D_CircleCircle_WithIntersectingCircles_ReturnsClosestPoints()
+        public void Circle2f_ClosestPoints_WithIntersectingCircles_ReturnsClosestPoints()
         {
-            // Arrange
-            var circleA = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
-            var circleB = new Circle2Df(new Vector2Df(8.0f, 0.0f), 5.0f);
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(8.0f, 0.0f), 5.0f);
 
-            // Act
-            XClosest2D.CircleCircle(in circleA, in circleB, out var pointA, out var pointB);
+            Circle2f.ClosestPoints(in circleA, in circleB, out var pointA, out var pointB);
 
-            // Assert
-            // Точки должны быть на линиях, соединяющих центры
             ClassicAssert.GreaterOrEqual(pointA.Length, 0.0f);
             ClassicAssert.GreaterOrEqual(pointB.Length, 0.0f);
         }
 
         [Test]
-        public void XClosest2D_CircleCircle_WithNonIntersectingCircles_ReturnsClosestPoints()
+        public void Circle2f_ClosestPoints_WithNonIntersectingCircles_ReturnsClosestPoints()
         {
-            // Arrange
-            var circleA = new Circle2Df(new Vector2Df(0.0f, 0.0f), 5.0f);
-            var circleB = new Circle2Df(new Vector2Df(20.0f, 0.0f), 5.0f);
+            var circleA = new Circle2f(new Vector2f(0.0f, 0.0f), 5.0f);
+            var circleB = new Circle2f(new Vector2f(20.0f, 0.0f), 5.0f);
 
-            // Act
-            XClosest2D.CircleCircle(in circleA, in circleB, out var pointA, out var pointB);
+            Circle2f.ClosestPoints(in circleA, in circleB, out var pointA, out var pointB);
 
-            // Assert
-            // Точки должны быть на линиях, соединяющих центры
             ClassicAssert.AreEqual(5.0f, pointA.X, 0.1f);
             ClassicAssert.AreEqual(0.0f, pointA.Y, 0.1f);
             ClassicAssert.AreEqual(15.0f, pointB.X, 0.1f);

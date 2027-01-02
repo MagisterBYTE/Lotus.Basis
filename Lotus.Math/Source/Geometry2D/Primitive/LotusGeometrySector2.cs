@@ -867,107 +867,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Проверка попадания угла (в радианах) в угловой диапазон сектора.
-        /// </summary>
-        /// <param name="angleRadians">Угол в радианах.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак попадания угла в угловой диапазон сектора.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool ContainsAngle(double angleRadians, double epsilon = 1e-9)
-        {
-            if (IsFullCircle)
-            {
-                return true;
-            }
-
-            var sweep = double.CreateChecked(SweepAngle);
-            var start = double.CreateChecked(StartAngle);
-            if (sweep >= 0.0)
-            {
-                var diff = NormalizeAnglePositive(angleRadians - start);
-                return diff <= sweep + epsilon || diff >= (Math.PI * 2.0) - epsilon;
-            }
-            else
-            {
-                var diff = NormalizeAnglePositive(start - angleRadians);
-                return diff <= -sweep + epsilon || diff >= (Math.PI * 2.0) - epsilon;
-            }
-        }
-
-        /// <summary>
-        /// Проверка попадания точки внутрь кругового сектора (включая границы).
-        /// </summary>
-        /// <param name="point">Точка для проверки.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак попадания точки внутрь кругового сектора (включая границы).</returns>
-        public bool Contains(in Vector2<TNumber> point, double epsilon = 1e-9)
-        {
-            var r = double.CreateChecked(Radius);
-            if (r <= 0.0)
-            {
-                return false;
-            }
-
-            var dx = double.CreateChecked(point.X) - double.CreateChecked(Center.X);
-            var dy = double.CreateChecked(point.Y) - double.CreateChecked(Center.Y);
-            var sqrDist = (dx * dx) + (dy * dy);
-
-            if (sqrDist > (r + epsilon) * (r + epsilon))
-            {
-                return false;
-            }
-
-            if (sqrDist <= double.Epsilon || IsFullCircle)
-            {
-                return true;
-            }
-
-            var angle = Math.Atan2(dy, dx);
-            return ContainsAngle(angle, epsilon);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания кругового сектора с окружностью (кругом).
-        /// </summary>
-        /// <param name="circle">Окружность для проверки.</param>
-        /// <returns>Признак пересечения или касания кругового сектора с окружностью (кругом).</returns>
-        public bool IntersectsWith(in Circle2<TNumber> circle)
-        {
-            var rSector = double.CreateChecked(Radius);
-            var rCircle = double.CreateChecked(circle.Radius);
-            var sumR = rSector + rCircle;
-
-            // Быстрая отсечка по ограничивающей окружности сектора
-            if (double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in circle.Center)) > (sumR * sumR))
-            {
-                return false;
-            }
-
-            // Центр круга находится внутри сектора
-            if (Contains(in circle.Center))
-            {
-                return true;
-            }
-
-            // Пересечение круга с боковыми радиальными отрезками сектора
-            var centerD = new Vector2<double>(double.CreateChecked(Center.X), double.CreateChecked(Center.Y));
-            var circleD = new Circle2<double>(
-                new Vector2<double>(double.CreateChecked(circle.Center.X), double.CreateChecked(circle.Center.Y)),
-                rCircle);
-
-            var startD = new Vector2<double>(double.CreateChecked(StartPoint.X), double.CreateChecked(StartPoint.Y));
-            var edgeStart = new Segment2<double>(centerD, startD);
-            if (edgeStart.IntersectsWith(in circleD))
-            {
-                return true;
-            }
-
-            var endD = new Vector2<double>(double.CreateChecked(EndPoint.X), double.CreateChecked(EndPoint.Y));
-            var edgeEnd = new Segment2<double>(centerD, endD);
-            return edgeEnd.IntersectsWith(in circleD);
-        }
-
-        /// <summary>
         /// Получение точки на внешней дуге сектора по нормализованному параметру <paramref name="t"/> (0 — начало дуги, 1 — конец дуги).
         /// </summary>
         /// <param name="t">Нормализованный параметр (0 — начало дуги, 1 — конец дуги).</param>
@@ -1004,63 +903,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление ближайшей точки на секторе (внутри области, на дуге или на боковых рёбрах) к заданной точке.
-        /// </summary> 
-        /// <param name="point">Точка для вычисления ближайшей точки на секторе.</param>
-        /// <returns>Ближайшая точка на секторе (внутри области, на дуге или на боковых рёбрах) к заданной точке.</returns>
-        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
-        {
-            var px = double.CreateChecked(point.X);
-            var py = double.CreateChecked(point.Y);
-            var target = new Vector2<double>(px, py);
-
-            if (Contains(in point))
-            {
-                return point;
-            }
-
-            var cx = double.CreateChecked(Center.X);
-            var cy = double.CreateChecked(Center.Y);
-            var dx = px - cx;
-            var dy = py - cy;
-            var angle = Math.Atan2(dy, dx);
-
-            // Если точка лежит в угловом диапазоне сектора, ближайшая точка находится на дуге
-            if (ContainsAngle(angle))
-            {
-                var r = double.CreateChecked(Radius);
-                var (sin, cos) = Math.SinCos(angle);
-                return new Vector2<TNumber>(
-                    TNumber.CreateChecked(cx + (r * cos)),
-                    TNumber.CreateChecked(cy + (r * sin)));
-            }
-
-            // Иначе ближайшая точка лежит на одном из двух радиальных отрезков
-            var centerD = new Vector2<double>(cx, cy);
-            var startD = new Vector2<double>(double.CreateChecked(StartPoint.X), double.CreateChecked(StartPoint.Y));
-            var endD = new Vector2<double>(double.CreateChecked(EndPoint.X), double.CreateChecked(EndPoint.Y));
-            var edgeStart = new Segment2<double>(centerD, startD);
-            var edgeEnd = new Segment2<double>(centerD, endD);
-
-            var p1 = edgeStart.ClosestPoint(in target);
-            var p2 = edgeEnd.ClosestPoint(in target);
-            var closest = Vector2<double>.SqrDistance(in p1, in target) <= Vector2<double>.SqrDistance(in p2, in target) ? p1 : p2;
-            return new Vector2<TNumber>(TNumber.CreateChecked(closest.X), TNumber.CreateChecked(closest.Y));
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до сектора (0, если точка находится внутри сектора).
-        /// </summary>
-        /// <param name="point">Точка для вычисления расстояния до сектора.</param>
-        /// <returns>Кратчайшее расстояние от точки до сектора (0, если точка находится внутри сектора).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double DistanceToPoint(in Vector2<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            return double.CreateChecked(Vector2<TNumber>.Distance(in closest, in point));
-        }
-
-        /// <summary>
         /// Аппроксимация равенства двух секторов.
         /// </summary>
         /// <param name="other">Другой сектор для проверки.</param>
@@ -1080,18 +922,163 @@ namespace Lotus.Maths
         {
             return string.Create(CultureInfo.InvariantCulture, $"{Center.X};{Center.Y};{Radius};{StartAngle};{SweepAngle}");
         }
+        #endregion
 
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка попадания угла (в радианах) в угловой диапазон сектора.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool ContainsAngle(double angleRadians, double epsilon = 1e-9)
+        {
+            if (IsFullCircle)
+            {
+                return true;
+            }
+
+            var sweep = double.CreateChecked(SweepAngle);
+            var start = double.CreateChecked(StartAngle);
+            if (sweep >= 0.0)
+            {
+                var diff = NormalizeAnglePositive(angleRadians - start);
+                return diff <= sweep + epsilon || diff >= (Math.PI * 2.0) - epsilon;
+            }
+            else
+            {
+                var diff = NormalizeAnglePositive(start - angleRadians);
+                return diff <= -sweep + epsilon || diff >= (Math.PI * 2.0) - epsilon;
+            }
+        }
+
+        /// <summary>
+        /// Проверка попадания точки внутрь кругового сектора (включая границы).
+        /// </summary>
+        public bool Contains(in Vector2<TNumber> point, double epsilon = 1e-9)
+        {
+            var r = double.CreateChecked(Radius);
+            if (r <= 0.0)
+            {
+                return false;
+            }
+
+            var dx = double.CreateChecked(point.X) - double.CreateChecked(Center.X);
+            var dy = double.CreateChecked(point.Y) - double.CreateChecked(Center.Y);
+            var sqrDist = (dx * dx) + (dy * dy);
+
+            if (sqrDist > (r + epsilon) * (r + epsilon))
+            {
+                return false;
+            }
+
+            if (sqrDist <= double.Epsilon || IsFullCircle)
+            {
+                return true;
+            }
+
+            var angle = Math.Atan2(dy, dx);
+            return ContainsAngle(angle, epsilon);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания кругового сектора с окружностью (кругом).
+        /// </summary>
+        public bool IntersectsWith(in Circle2<TNumber> circle)
+        {
+            var rSector = double.CreateChecked(Radius);
+            var rCircle = double.CreateChecked(circle.Radius);
+            var sumR = rSector + rCircle;
+
+            if (double.CreateChecked(Vector2<TNumber>.SqrDistance(in Center, in circle.Center)) > (sumR * sumR))
+            {
+                return false;
+            }
+
+            if (Contains(in circle.Center))
+            {
+                return true;
+            }
+
+            var centerD = new Vector2<double>(double.CreateChecked(Center.X), double.CreateChecked(Center.Y));
+            var circleD = new Circle2<double>(
+                new Vector2<double>(double.CreateChecked(circle.Center.X), double.CreateChecked(circle.Center.Y)),
+                rCircle);
+
+            var startD = new Vector2<double>(double.CreateChecked(StartPoint.X), double.CreateChecked(StartPoint.Y));
+            var edgeStart = new Segment2<double>(centerD, startD);
+            if (edgeStart.IntersectsWith(in circleD))
+            {
+                return true;
+            }
+
+            var endD = new Vector2<double>(double.CreateChecked(EndPoint.X), double.CreateChecked(EndPoint.Y));
+            var edgeEnd = new Segment2<double>(centerD, endD);
+            return edgeEnd.IntersectsWith(in circleD);
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки на секторе (внутри области, на дуге или на боковых рёбрах) к заданной точке.
+        /// </summary>
+        public Vector2<TNumber> ClosestPoint(in Vector2<TNumber> point)
+        {
+            var px = double.CreateChecked(point.X);
+            var py = double.CreateChecked(point.Y);
+            var target = new Vector2<double>(px, py);
+
+            if (Contains(in point))
+            {
+                return point;
+            }
+
+            var cx = double.CreateChecked(Center.X);
+            var cy = double.CreateChecked(Center.Y);
+            var dx = px - cx;
+            var dy = py - cy;
+            var angle = Math.Atan2(dy, dx);
+
+            if (ContainsAngle(angle))
+            {
+                var r = double.CreateChecked(Radius);
+                var (sin, cos) = Math.SinCos(angle);
+                return new Vector2<TNumber>(
+                    TNumber.CreateChecked(cx + (r * cos)),
+                    TNumber.CreateChecked(cy + (r * sin)));
+            }
+
+            var centerD = new Vector2<double>(cx, cy);
+            var startD = new Vector2<double>(double.CreateChecked(StartPoint.X), double.CreateChecked(StartPoint.Y));
+            var endD = new Vector2<double>(double.CreateChecked(EndPoint.X), double.CreateChecked(EndPoint.Y));
+            var edgeStart = new Segment2<double>(centerD, startD);
+            var edgeEnd = new Segment2<double>(centerD, endD);
+
+            var p1 = edgeStart.ClosestPoint(in target);
+            var p2 = edgeEnd.ClosestPoint(in target);
+            var closest = Vector2<double>.SqrDistance(in p1, in target) <= Vector2<double>.SqrDistance(in p2, in target) ? p1 : p2;
+            return new Vector2<TNumber>(TNumber.CreateChecked(closest.X), TNumber.CreateChecked(closest.Y));
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до сектора (0, если точка находится внутри сектора).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double DistanceToPoint(in Vector2<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            return double.CreateChecked(Vector2<TNumber>.Distance(in closest, in point));
+        }
+        #endregion
+
+        #region Convert methods
         /// <summary>
         /// Конвертация сектора в другой числовой тип <typeparamref name="TTarget"/>.
         /// </summary>
         /// <typeparam name="TTarget">Тип числа для конвертации.</typeparam>
         /// <returns>Сектор в другом числовом типе.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Sector2<TTarget> ToSector2<TTarget>()
+        public Sector2<TTarget> Cast<TTarget>()
             where TTarget : unmanaged, INumber<TTarget>
         {
             return new Sector2<TTarget>(
-                Center.ToVector2<TTarget>(),
+                Center.Cast<TTarget>(),
                 TTarget.CreateChecked(Radius),
                 TTarget.CreateChecked(StartAngle),
                 TTarget.CreateChecked(SweepAngle));

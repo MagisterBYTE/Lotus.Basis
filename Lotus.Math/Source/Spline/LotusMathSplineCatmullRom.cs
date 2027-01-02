@@ -24,7 +24,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Позиция точки на сплайне Catmull-Rom.</returns>
-        public static Vector2Df CalculatePoint(float time, Vector2Df p0, Vector2Df p1, Vector2Df p2, Vector2Df p3)
+        public static Vector2f CalculatePoint(float time, Vector2f p0, Vector2f p1, Vector2f p2, Vector2f p3)
         {
             //The coefficients of the cubic polynomial (except the 0.5f * which I added later for performance)
             var a = 2f * p1;
@@ -48,7 +48,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Позиция точки на сплайне Catmull-Rom.</returns>
-        public static Vector2Df CalculatePoint(float time, ref Vector2Df p0, ref Vector2Df p1, ref Vector2Df p2, ref Vector2Df p3)
+        public static Vector2f CalculatePoint(float time, ref Vector2f p0, ref Vector2f p1, ref Vector2f p2, ref Vector2f p3)
         {
             //The coefficients of the cubic polynomial (except the 0.5f * which I added later for performance)
             var a = 2f * p1;
@@ -76,7 +76,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Первая производная  на сплайне Catmull-Rom.</returns>
-        public static Vector2Df CalculateFirstDerivative(float time, Vector2Df p0, Vector2Df p1, Vector2Df p2, Vector2Df p3)
+        public static Vector2f CalculateFirstDerivative(float time, Vector2f p0, Vector2f p1, Vector2f p2, Vector2f p3)
         {
             var a = ((p1 - p2) * 1.5f) + ((p3 - p0) * 0.5f);
             var b = (p2 * 2.0f) - (p1 * 2.5f) - (p3 * 0.5f) + p0;
@@ -98,7 +98,7 @@ namespace Lotus.Maths
         /// <param name="p2">Третья контрольная точка.</param>
         /// <param name="p3">Четвертая контрольная точка.</param>
         /// <returns>Первая производная  на сплайне Catmull-Rom.</returns>
-        public static Vector2Df CalculateFirstDerivative(float time, ref Vector2Df p0, ref Vector2Df p1, ref Vector2Df p2, ref Vector2Df p3)
+        public static Vector2f CalculateFirstDerivative(float time, ref Vector2f p0, ref Vector2f p1, ref Vector2f p2, ref Vector2f p3)
         {
             var a = ((p1 - p2) * 1.5f) + ((p3 - p0) * 0.5f);
             var b = (p2 * 2.0f) - (p1 * 2.5f) - (p3 * 0.5f) + p0;
@@ -151,10 +151,10 @@ namespace Lotus.Maths
         public CCatmullRomSpline2D()
             : base(4)
         {
-            _controlPoints[0] = Vector2Df.Zero;
-            _controlPoints[1] = Vector2Df.Zero;
-            _controlPoints[2] = Vector2Df.Zero;
-            _controlPoints[3] = Vector2Df.Zero;
+            _controlPoints[0] = Vector2f.Zero;
+            _controlPoints[1] = Vector2f.Zero;
+            _controlPoints[2] = Vector2f.Zero;
+            _controlPoints[3] = Vector2f.Zero;
         }
 
         /// <summary>
@@ -171,7 +171,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="startPoint">Начальная точка.</param>
         /// <param name="endPoint">Конечная точка.</param>
-        public CCatmullRomSpline2D(Vector2Df startPoint, Vector2Df endPoint)
+        public CCatmullRomSpline2D(Vector2f startPoint, Vector2f endPoint)
             : base(4)
         {
             _controlPoints[0] = startPoint;
@@ -187,7 +187,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1.</param>
         /// <returns>Позиция точки на сплайне.</returns>
-        public override Vector2Df CalculatePoint(float time)
+        public override Vector2f CalculatePoint(float time)
         {
             int indexCurve;
             if (time >= 1f)
@@ -338,7 +338,7 @@ namespace Lotus.Maths
         /// <param name="indexP2">Индекс третьей точки.</param>
         /// <param name="indexP3">Индекс четвертой точки.</param>
         /// <returns>Позиция точки на сплайне CatmullRom.</returns>
-        public Vector2Df CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
+        public Vector2f CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
         {
             var a = 2f * _controlPoints[indexP1];
             var b = _controlPoints[indexP2] - _controlPoints[indexP0];

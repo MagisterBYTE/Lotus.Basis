@@ -34,7 +34,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="points">Вершины / сайты (включая boundary, если нужны).</param>
         /// <returns>Триангуляция Делоне.</returns>
-        IDelaunay Build(IReadOnlyList<Vector2D> points);
+        IDelaunay Build(IReadOnlyList<Vector2d> points);
     }
     /**@}*/
 }

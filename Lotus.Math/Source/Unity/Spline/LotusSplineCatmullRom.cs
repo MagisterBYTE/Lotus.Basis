@@ -85,7 +85,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Позиция точки на сплайне</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             int indexCurve;
             if (time >= 1f)
@@ -138,7 +138,7 @@ namespace Lotus.Maths
         /// </remarks>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Скорость точки на сплайне</returns>
-        public override Vector3Df CalculateFirstDerivative(float time)
+        public override Vector3f CalculateFirstDerivative(float time)
         {
             int indexCurve;
             if (time >= 1f)
@@ -259,12 +259,12 @@ namespace Lotus.Maths
         {
             base.OnResetSpline();
 
-            _controlPoints = new Vector3Df[]
+            _controlPoints = new Vector3f[]
             {
-                Vector3Df.Zero,
-                (Vector3Df.Forward * 100) + (Vector3Df.Right * 100),
-                (Vector3Df.Forward * 100) + (Vector3Df.Right * 200),
-                Vector3Df.Right * 300
+                Vector3f.Zero,
+                (Vector3f.Forward * 100) + (Vector3f.Right * 100),
+                (Vector3f.Forward * 100) + (Vector3f.Right * 200),
+                Vector3f.Right * 300
             };
 
             OnUpdateSpline();
@@ -280,12 +280,12 @@ namespace Lotus.Maths
 
             if (_controlPoints == null)
             {
-                _controlPoints = new Vector3Df[]
+                _controlPoints = new Vector3f[]
                 {
-                    Vector3Df.Zero,
-                    (Vector3Df.Forward * 100) + (Vector3Df.Right * 100),
-                    (Vector3Df.Forward * 200) + (Vector3Df.Right * 200),
-                    Vector3Df.Right * 300
+                    Vector3f.Zero,
+                    (Vector3f.Forward * 100) + (Vector3f.Right * 100),
+                    (Vector3f.Forward * 200) + (Vector3f.Right * 200),
+                    Vector3f.Right * 300
                 };
             }
 
@@ -329,7 +329,7 @@ namespace Lotus.Maths
         /// <param name="indexP2">Индекс третьей точки</param>
         /// <param name="indexP3">Индекс четвертой точки</param>
         /// <returns>Позиция точки на сплайне CatmullRom</returns>
-        public Vector3Df CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
+        public Vector3f CalculatePoint(float time, int indexP0, int indexP1, int indexP2, int indexP3)
         {
             var a = 2f * _controlPoints[indexP1];
             var b = _controlPoints[indexP2] - _controlPoints[indexP0];

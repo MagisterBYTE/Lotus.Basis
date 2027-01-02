@@ -34,7 +34,7 @@ namespace Lotus.Maths
         /// <param name="points">Точки.</param>
         /// <param name="options">Параметры триангуляции.</param>
         /// <returns>Результирующая сетка.</returns>
-        public static Mesh2D TriangulatePoints(ReadOnlySpan<Vector2D> points, in TriangulationOptions2D options = default)
+        public static Mesh2D TriangulatePoints(ReadOnlySpan<Vector2d> points, in TriangulationOptions2D options = default)
         {
             ValidatePointCount(points.Length);
 
@@ -100,7 +100,7 @@ namespace Lotus.Maths
         /// <param name="mesh">Сетка триангуляции.</param>
         /// <param name="clipBounds">Прямоугольник обрезки граничных ячеек. Если null — используется bounding box сетки.</param>
         /// <returns>Диаграмма Вороного.</returns>
-        public static VoronoiDiagram2D BuildVoronoi(Mesh2D mesh, Rect2D? clipBounds = null)
+        public static VoronoiDiagram2D BuildVoronoi(Mesh2D mesh, Rect2d? clipBounds = null)
         {
             if (mesh == null)
             {

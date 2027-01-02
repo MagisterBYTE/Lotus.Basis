@@ -21,23 +21,23 @@ namespace Lotus.Maths
     /// <typeparam name="TNumber">Числовой тип компонентов кватерниона.</typeparam>
     [Serializable]
     [StructLayout(LayoutKind.Sequential)]
-    public readonly struct Quaternion<TNumber> :
-        IEquatable<Quaternion<TNumber>>,
-        IComparable<Quaternion<TNumber>>,
+    public readonly struct Quaternion3<TNumber> :
+        IEquatable<Quaternion3<TNumber>>,
+        IComparable<Quaternion3<TNumber>>,
         ISpanFormattable,
-        ISpanParsable<Quaternion<TNumber>>
+        ISpanParsable<Quaternion3<TNumber>>
         where TNumber : unmanaged, INumber<TNumber>
     {
         #region Const
         /// <summary>
         /// Единичный кватернион (0, 0, 0, 1) — отсутствие вращения.
         /// </summary>
-        public static readonly Quaternion<TNumber> Identity = new(TNumber.Zero, TNumber.Zero, TNumber.Zero, TNumber.One);
+        public static readonly Quaternion3<TNumber> Identity = new(TNumber.Zero, TNumber.Zero, TNumber.Zero, TNumber.One);
 
         /// <summary>
         /// Нулевой кватернион (0, 0, 0, 0).
         /// </summary>
-        public static readonly Quaternion<TNumber> Zero = new(TNumber.Zero, TNumber.Zero, TNumber.Zero, TNumber.Zero);
+        public static readonly Quaternion3<TNumber> Zero = new(TNumber.Zero, TNumber.Zero, TNumber.Zero, TNumber.Zero);
         #endregion
 
         #region Static fields
@@ -54,7 +54,7 @@ namespace Lotus.Maths
         /// <param name="axis">Ось поворота.</param>
         /// <param name="angle">Угол поворота в градусах.</param>
         /// <returns>Кватернион вращения.</returns>
-        public static Quaternion<TNumber> FromAxisAngle(in Vector3<TNumber> axis, TNumber angle)
+        public static Quaternion3<TNumber> FromAxisAngle(in Vector3<TNumber> axis, TNumber angle)
         {
             var ax = double.CreateChecked(axis.X);
             var ay = double.CreateChecked(axis.Y);
@@ -71,7 +71,7 @@ namespace Lotus.Maths
             var sinA = Math.Sin(halfRad);
             var cosA = Math.Cos(halfRad);
 
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(ax * invLen * sinA),
                 TNumber.CreateChecked(ay * invLen * sinA),
                 TNumber.CreateChecked(az * invLen * sinA),
@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// <param name="fromDirection">Начальное направление.</param>
         /// <param name="toDirection">Требуемое направление.</param>
         /// <returns>Кватернион вращения.</returns>
-        public static Quaternion<TNumber> FromToRotation(in Vector3<TNumber> fromDirection, in Vector3<TNumber> toDirection)
+        public static Quaternion3<TNumber> FromToRotation(in Vector3<TNumber> fromDirection, in Vector3<TNumber> toDirection)
         {
             var fx = double.CreateChecked(fromDirection.X);
             var fy = double.CreateChecked(fromDirection.Y);
@@ -133,7 +133,7 @@ namespace Lotus.Maths
                 }
 
                 var invAxisLen = 1.0 / Math.Sqrt((ax * ax) + (ay * ay) + (az * az));
-                return new Quaternion<TNumber>(
+                return new Quaternion3<TNumber>(
                     TNumber.CreateChecked(ax * invAxisLen),
                     TNumber.CreateChecked(ay * invAxisLen),
                     TNumber.CreateChecked(az * invAxisLen),
@@ -152,7 +152,7 @@ namespace Lotus.Maths
             var w = 1.0 + dot;
 
             var invNorm = 1.0 / Math.Sqrt((cx * cx) + (cy * cy) + (cz * cz) + (w * w));
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(cx * invNorm),
                 TNumber.CreateChecked(cy * invNorm),
                 TNumber.CreateChecked(cz * invNorm),
@@ -165,7 +165,7 @@ namespace Lotus.Maths
         /// <param name="forward">Вектор направления взгляда.</param>
         /// <param name="up">Вектор "вверх".</param>
         /// <returns>Кватернион ориентации.</returns>
-        public static Quaternion<TNumber> LookRotation(in Vector3<TNumber> forward, in Vector3<TNumber> up)
+        public static Quaternion3<TNumber> LookRotation(in Vector3<TNumber> forward, in Vector3<TNumber> up)
         {
             var fx = double.CreateChecked(forward.X);
             var fy = double.CreateChecked(forward.Y);
@@ -258,7 +258,7 @@ namespace Lotus.Maths
             }
 
             var invNorm = 1.0 / Math.Sqrt((qx * qx) + (qy * qy) + (qz * qz) + (qw * qw));
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(qx * invNorm),
                 TNumber.CreateChecked(qy * invNorm),
                 TNumber.CreateChecked(qz * invNorm),
@@ -270,7 +270,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="matrix">Матрица вращения 3x3.</param>
         /// <returns>Кватернион вращения.</returns>
-        public static Quaternion<TNumber> FromRotationMatrix(in Matrix3x3<TNumber> matrix)
+        public static Quaternion3<TNumber> FromRotationMatrix(in Matrix3x3<TNumber> matrix)
         {
             var m11 = double.CreateChecked(matrix.M11);
             var m12 = double.CreateChecked(matrix.M12);
@@ -326,7 +326,7 @@ namespace Lotus.Maths
                 qw = (m12 - m21) * half;
             }
 
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(qx),
                 TNumber.CreateChecked(qy),
                 TNumber.CreateChecked(qz),
@@ -340,7 +340,7 @@ namespace Lotus.Maths
         /// <param name="pitch">Угол тангажа вокруг оси X (в градусах).</param>
         /// <param name="roll">Угол крена вокруг оси Z (в градусах).</param>
         /// <returns>Кватернион вращения.</returns>
-        public static Quaternion<TNumber> FromYawPitchRoll(TNumber yaw, TNumber pitch, TNumber roll)
+        public static Quaternion3<TNumber> FromYawPitchRoll(TNumber yaw, TNumber pitch, TNumber roll)
         {
             var halfRoll = double.CreateChecked(roll) * 0.5 * XMathConstants.DegreeToRadian_D;
             var halfPitch = double.CreateChecked(pitch) * 0.5 * XMathConstants.DegreeToRadian_D;
@@ -358,7 +358,7 @@ namespace Lotus.Maths
             var z = (cosYaw * cosPitch * sinRoll) - (sinYaw * sinPitch * cosRoll);
             var w = (cosYaw * cosPitch * cosRoll) + (sinYaw * sinPitch * sinRoll);
 
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(x),
                 TNumber.CreateChecked(y),
                 TNumber.CreateChecked(z),
@@ -371,7 +371,7 @@ namespace Lotus.Maths
         /// <param name="eulerAngles">Углы Эйлера в градусах.</param>
         /// <returns>Кватернион вращения.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> FromEuler(in Vector3<TNumber> eulerAngles)
+        public static Quaternion3<TNumber> FromEuler(in Vector3<TNumber> eulerAngles)
         {
             return FromYawPitchRoll(eulerAngles.Y, eulerAngles.X, eulerAngles.Z);
         }
@@ -383,7 +383,7 @@ namespace Lotus.Maths
         /// <param name="b">Второй кватернион.</param>
         /// <returns>Скалярное произведение.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static TNumber Dot(in Quaternion<TNumber> a, in Quaternion<TNumber> b)
+        public static TNumber Dot(in Quaternion3<TNumber> a, in Quaternion3<TNumber> b)
         {
             var ax = double.CreateChecked(a.X);
             var ay = double.CreateChecked(a.Y);
@@ -404,7 +404,7 @@ namespace Lotus.Maths
         /// <param name="a">Первый кватернион.</param>
         /// <param name="b">Второй кватернион.</param>
         /// <returns>Угол в градусах.</returns>
-        public static TNumber Angle(in Quaternion<TNumber> a, in Quaternion<TNumber> b)
+        public static TNumber Angle(in Quaternion3<TNumber> a, in Quaternion3<TNumber> b)
         {
             var ax = double.CreateChecked(a.X);
             var ay = double.CreateChecked(a.Y);
@@ -429,7 +429,7 @@ namespace Lotus.Maths
         /// <param name="to">Конечный кватернион.</param>
         /// <param name="time">Параметр интерполяции (от 0 до 1).</param>
         /// <returns>Интерполированный кватернион.</returns>
-        public static Quaternion<TNumber> Lerp(in Quaternion<TNumber> from, in Quaternion<TNumber> to, TNumber time)
+        public static Quaternion3<TNumber> Lerp(in Quaternion3<TNumber> from, in Quaternion3<TNumber> to, TNumber time)
         {
             var t = double.CreateChecked(time);
 
@@ -443,7 +443,7 @@ namespace Lotus.Maths
             var tz = double.CreateChecked(to.Z);
             var tw = double.CreateChecked(to.W);
 
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(fx + ((tx - fx) * t)),
                 TNumber.CreateChecked(fy + ((ty - fy) * t)),
                 TNumber.CreateChecked(fz + ((tz - fz) * t)),
@@ -457,7 +457,7 @@ namespace Lotus.Maths
         /// <param name="to">Конечный кватернион.</param>
         /// <param name="time">Параметр интерполяции (от 0 до 1).</param>
         /// <returns>Нормализованный интерполированный кватернион.</returns>
-        public static Quaternion<TNumber> Nlerp(in Quaternion<TNumber> from, in Quaternion<TNumber> to, TNumber time)
+        public static Quaternion3<TNumber> Nlerp(in Quaternion3<TNumber> from, in Quaternion3<TNumber> to, TNumber time)
         {
             var t = double.CreateChecked(time);
 
@@ -493,7 +493,7 @@ namespace Lotus.Maths
             }
 
             var invLen = 1.0 / Math.Sqrt(lenSqr);
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(rx * invLen),
                 TNumber.CreateChecked(ry * invLen),
                 TNumber.CreateChecked(rz * invLen),
@@ -507,7 +507,7 @@ namespace Lotus.Maths
         /// <param name="to">Конечный кватернион.</param>
         /// <param name="time">Параметр интерполяции (от 0 до 1).</param>
         /// <returns>Интерполированный единичный кватернион.</returns>
-        public static Quaternion<TNumber> Slerp(in Quaternion<TNumber> from, in Quaternion<TNumber> to, TNumber time)
+        public static Quaternion3<TNumber> Slerp(in Quaternion3<TNumber> from, in Quaternion3<TNumber> to, TNumber time)
         {
             var t = double.CreateChecked(time);
 
@@ -557,7 +557,7 @@ namespace Lotus.Maths
             }
 
             var invLen = 1.0 / Math.Sqrt(lenSqr);
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked(rx * invLen),
                 TNumber.CreateChecked(ry * invLen),
                 TNumber.CreateChecked(rz * invLen),
@@ -569,7 +569,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="data">Строка данных.</param>
         /// <returns>Кватернион.</returns>
-        public static Quaternion<TNumber> DeserializeFromString(string data)
+        public static Quaternion3<TNumber> DeserializeFromString(string data)
         {
             return Parse(data, CultureInfo.InvariantCulture);
         }
@@ -633,7 +633,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Нормализованный кватернион.
         /// </summary>
-        public Quaternion<TNumber> Normalized
+        public Quaternion3<TNumber> Normalized
         {
             get
             {
@@ -649,7 +649,7 @@ namespace Lotus.Maths
                 }
 
                 var invLength = 1.0 / Math.Sqrt(lenSqr);
-                return new Quaternion<TNumber>(
+                return new Quaternion3<TNumber>(
                     TNumber.CreateChecked(x * invLength),
                     TNumber.CreateChecked(y * invLength),
                     TNumber.CreateChecked(z * invLength),
@@ -660,7 +660,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Сопряженный кватернион (-X, -Y, -Z, W).
         /// </summary>
-        public Quaternion<TNumber> Conjugated
+        public Quaternion3<TNumber> Conjugated
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => new(-X, -Y, -Z, W);
@@ -669,7 +669,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Обратный (инверсный) кватернион: q* / ||q||^2.
         /// </summary>
-        public Quaternion<TNumber> Inversed
+        public Quaternion3<TNumber> Inversed
         {
             get
             {
@@ -685,7 +685,7 @@ namespace Lotus.Maths
                 }
 
                 var invLenSqr = 1.0 / lenSqr;
-                return new Quaternion<TNumber>(
+                return new Quaternion3<TNumber>(
                     TNumber.CreateChecked(-x * invLenSqr),
                     TNumber.CreateChecked(-y * invLenSqr),
                     TNumber.CreateChecked(-z * invLenSqr),
@@ -719,7 +719,7 @@ namespace Lotus.Maths
         /// <param name="z">Компонент Z.</param>
         /// <param name="w">Компонент W.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Quaternion(TNumber x, TNumber y, TNumber z, TNumber w)
+        public Quaternion3(TNumber x, TNumber y, TNumber z, TNumber w)
         {
             X = x;
             Y = y;
@@ -733,7 +733,7 @@ namespace Lotus.Maths
         /// <param name="vectorPart">Векторная часть (X, Y, Z).</param>
         /// <param name="scalarPart">Скалярная часть (W).</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Quaternion(Vector3<TNumber> vectorPart, TNumber scalarPart)
+        public Quaternion3(Vector3<TNumber> vectorPart, TNumber scalarPart)
         {
             X = vectorPart.X;
             Y = vectorPart.Y;
@@ -746,7 +746,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="source">Исходный кватернион.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Quaternion(Quaternion<TNumber> source)
+        public Quaternion3(Quaternion3<TNumber> source)
         {
             X = source.X;
             Y = source.Y;
@@ -761,14 +761,14 @@ namespace Lotus.Maths
         /// </summary>
         public override bool Equals([NotNullWhen(true)] object? obj)
         {
-            return obj is Quaternion<TNumber> quaternion && Equals(quaternion);
+            return obj is Quaternion3<TNumber> quaternion && Equals(quaternion);
         }
 
         /// <summary>
         /// Проверка равенства кватернионов по значению.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Equals(Quaternion<TNumber> other)
+        public bool Equals(Quaternion3<TNumber> other)
         {
             return X == other.X && Y == other.Y && Z == other.Z && W == other.W;
         }
@@ -776,7 +776,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Строгое лексикографическое сравнение кватернионов для упорядочивания.
         /// </summary>
-        public int CompareTo(Quaternion<TNumber> other)
+        public int CompareTo(Quaternion3<TNumber> other)
         {
             var cmpX = X.CompareTo(other.X);
             if (cmpX != 0)
@@ -844,7 +844,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Разбор кватерниона из строки формата "X;Y;Z;W" или "X = ...; Y = ...; Z = ...; W = ...".
         /// </summary>
-        public static Quaternion<TNumber> Parse(string s, IFormatProvider? provider)
+        public static Quaternion3<TNumber> Parse(string s, IFormatProvider? provider)
         {
             ArgumentNullException.ThrowIfNull(s);
             return Parse(s.AsSpan(), provider);
@@ -853,7 +853,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Попытка разбора кватерниона из строки.
         /// </summary>
-        public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Quaternion<TNumber> result)
+        public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, out Quaternion3<TNumber> result)
         {
             if (s is null)
             {
@@ -866,11 +866,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Разбор кватерниона из диапазона символов.
         /// </summary>
-        public static Quaternion<TNumber> Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
+        public static Quaternion3<TNumber> Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         {
             if (!TryParse(s, provider, out var result))
             {
-                throw new FormatException($"Невозможно преобразовать '{s}' в Quaternion<{typeof(TNumber).Name}>.");
+                throw new FormatException($"Невозможно преобразовать '{s}' в Quaternion3<{typeof(TNumber).Name}>.");
             }
             return result;
         }
@@ -878,7 +878,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Попытка разбора кватерниона из диапазона символов.
         /// </summary>
-        public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Quaternion<TNumber> result)
+        public static bool TryParse(ReadOnlySpan<char> s, IFormatProvider? provider, out Quaternion3<TNumber> result)
         {
             result = Identity;
             var sep1 = s.IndexOf(';');
@@ -911,7 +911,7 @@ namespace Lotus.Maths
                 TNumber.TryParse(spanZ, NumberStyles.Any, provider, out var z) &&
                 TNumber.TryParse(spanW, NumberStyles.Any, provider, out var w))
             {
-                result = new Quaternion<TNumber>(x, y, z, w);
+                result = new Quaternion3<TNumber>(x, y, z, w);
                 return true;
             }
 
@@ -934,51 +934,51 @@ namespace Lotus.Maths
         /// Сложение кватернионов.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator +(Quaternion<TNumber> left, Quaternion<TNumber> right)
+        public static Quaternion3<TNumber> operator +(Quaternion3<TNumber> left, Quaternion3<TNumber> right)
         {
-            return new Quaternion<TNumber>(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W);
+            return new Quaternion3<TNumber>(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W);
         }
 
         /// <summary>
         /// Вычитание кватернионов.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator -(Quaternion<TNumber> left, Quaternion<TNumber> right)
+        public static Quaternion3<TNumber> operator -(Quaternion3<TNumber> left, Quaternion3<TNumber> right)
         {
-            return new Quaternion<TNumber>(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W);
+            return new Quaternion3<TNumber>(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W);
         }
 
         /// <summary>
         /// Умножение скаляра на кватернион.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator *(TNumber scalar, Quaternion<TNumber> quaternion)
+        public static Quaternion3<TNumber> operator *(TNumber scalar, Quaternion3<TNumber> quaternion)
         {
-            return new Quaternion<TNumber>(scalar * quaternion.X, scalar * quaternion.Y, scalar * quaternion.Z, scalar * quaternion.W);
+            return new Quaternion3<TNumber>(scalar * quaternion.X, scalar * quaternion.Y, scalar * quaternion.Z, scalar * quaternion.W);
         }
 
         /// <summary>
         /// Умножение кватерниона на скаляр.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator *(Quaternion<TNumber> quaternion, TNumber scalar)
+        public static Quaternion3<TNumber> operator *(Quaternion3<TNumber> quaternion, TNumber scalar)
         {
-            return new Quaternion<TNumber>(quaternion.X * scalar, quaternion.Y * scalar, quaternion.Z * scalar, quaternion.W * scalar);
+            return new Quaternion3<TNumber>(quaternion.X * scalar, quaternion.Y * scalar, quaternion.Z * scalar, quaternion.W * scalar);
         }
 
         /// <summary>
         /// Деление кватерниона на скаляр.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator /(Quaternion<TNumber> quaternion, TNumber scalar)
+        public static Quaternion3<TNumber> operator /(Quaternion3<TNumber> quaternion, TNumber scalar)
         {
-            return new Quaternion<TNumber>(quaternion.X / scalar, quaternion.Y / scalar, quaternion.Z / scalar, quaternion.W / scalar);
+            return new Quaternion3<TNumber>(quaternion.X / scalar, quaternion.Y / scalar, quaternion.Z / scalar, quaternion.W / scalar);
         }
 
         /// <summary>
         /// Произведение Гамильтона двух кватернионов (композиция вращений).
         /// </summary>
-        public static Quaternion<TNumber> operator *(Quaternion<TNumber> left, Quaternion<TNumber> right)
+        public static Quaternion3<TNumber> operator *(Quaternion3<TNumber> left, Quaternion3<TNumber> right)
         {
             var lx = double.CreateChecked(left.X);
             var ly = double.CreateChecked(left.Y);
@@ -990,7 +990,7 @@ namespace Lotus.Maths
             var rz = double.CreateChecked(right.Z);
             var rw = double.CreateChecked(right.W);
 
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateChecked((lw * rx) + (lx * rw) + (ly * rz) - (lz * ry)),
                 TNumber.CreateChecked((lw * ry) + (ly * rw) + (lz * rx) - (lx * rz)),
                 TNumber.CreateChecked((lw * rz) + (lz * rw) + (lx * ry) - (ly * rx)),
@@ -1001,7 +1001,7 @@ namespace Lotus.Maths
         /// Вращение трехмерного вектора кватернионом.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Vector3<TNumber> operator *(Quaternion<TNumber> rotation, Vector3<TNumber> vector)
+        public static Vector3<TNumber> operator *(Quaternion3<TNumber> rotation, Vector3<TNumber> vector)
         {
             return rotation.TransformVector(in vector);
         }
@@ -1010,7 +1010,7 @@ namespace Lotus.Maths
         /// Сравнение кватернионов на равенство.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator ==(Quaternion<TNumber> left, Quaternion<TNumber> right)
+        public static bool operator ==(Quaternion3<TNumber> left, Quaternion3<TNumber> right)
         {
             return left.X == right.X && left.Y == right.Y && left.Z == right.Z && left.W == right.W;
         }
@@ -1019,7 +1019,7 @@ namespace Lotus.Maths
         /// Сравнение кватернионов на неравенство.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool operator !=(Quaternion<TNumber> left, Quaternion<TNumber> right)
+        public static bool operator !=(Quaternion3<TNumber> left, Quaternion3<TNumber> right)
         {
             return left.X != right.X || left.Y != right.Y || left.Z != right.Z || left.W != right.W;
         }
@@ -1028,9 +1028,9 @@ namespace Lotus.Maths
         /// Противоположный по знаку кватернион (-X, -Y, -Z, -W).
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion<TNumber> operator -(Quaternion<TNumber> quaternion)
+        public static Quaternion3<TNumber> operator -(Quaternion3<TNumber> quaternion)
         {
-            return new Quaternion<TNumber>(-quaternion.X, -quaternion.Y, -quaternion.Z, -quaternion.W);
+            return new Quaternion3<TNumber>(-quaternion.X, -quaternion.Y, -quaternion.Z, -quaternion.W);
         }
         #endregion
 
@@ -1038,7 +1038,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Неявное преобразование в <see cref="System.Numerics.Quaternion"/>.
         /// </summary>
-        public static implicit operator System.Numerics.Quaternion(Quaternion<TNumber> quaternion)
+        public static implicit operator System.Numerics.Quaternion(Quaternion3<TNumber> quaternion)
         {
             return new System.Numerics.Quaternion(
                 float.CreateTruncating(quaternion.X),
@@ -1050,9 +1050,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Явное преобразование из <see cref="System.Numerics.Quaternion"/>.
         /// </summary>
-        public static explicit operator Quaternion<TNumber>(System.Numerics.Quaternion quaternion)
+        public static explicit operator Quaternion3<TNumber>(System.Numerics.Quaternion quaternion)
         {
-            return new Quaternion<TNumber>(
+            return new Quaternion3<TNumber>(
                 TNumber.CreateTruncating(quaternion.X),
                 TNumber.CreateTruncating(quaternion.Y),
                 TNumber.CreateTruncating(quaternion.Z),
@@ -1099,7 +1099,7 @@ namespace Lotus.Maths
                 1 => Y,
                 2 => Z,
                 3 => W,
-                _ => throw new ArgumentOutOfRangeException(nameof(index), "Индекс компонента Quaternion должен быть в диапазоне [0..3].")
+                _ => throw new ArgumentOutOfRangeException(nameof(index), "Индекс компонента Quaternion3 должен быть в диапазоне [0..3].")
             };
         }
         #endregion
@@ -1213,7 +1213,7 @@ namespace Lotus.Maths
         /// Аппроксимация равенства значений кватернионов.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Approximately(in Quaternion<TNumber> other, TNumber epsilon)
+        public bool Approximately(in Quaternion3<TNumber> other, TNumber epsilon)
         {
             return TNumber.Abs(X - other.X) <= epsilon &&
                    TNumber.Abs(Y - other.Y) <= epsilon &&
@@ -1249,9 +1249,9 @@ namespace Lotus.Maths
         /// <typeparam name="TTarget">Целевой числовой тип.</typeparam>
         /// <returns>Кватернион целевого типа.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Quaternion<TTarget> Cast<TTarget>() where TTarget : unmanaged, INumber<TTarget>
+        public Quaternion3<TTarget> Cast<TTarget>() where TTarget : unmanaged, INumber<TTarget>
         {
-            return new Quaternion<TTarget>(
+            return new Quaternion3<TTarget>(
                 TTarget.CreateTruncating(X),
                 TTarget.CreateTruncating(Y),
                 TTarget.CreateTruncating(Z),

@@ -24,7 +24,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Первая управляющая точка
         /// </summary>
-        public Vector3Df HandlePoint1
+        public Vector3f HandlePoint1
         {
             get { return _controlPoints[1]; }
             set { _controlPoints[1] = value; }
@@ -33,7 +33,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Вторая управляющая точка
         /// </summary>
-        public Vector3Df HandlePoint2
+        public Vector3f HandlePoint2
         {
             get { return _controlPoints[2]; }
             set { _controlPoints[2] = value; }
@@ -94,7 +94,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Позиция точки на сплайне</returns>
-        public override Vector3Df CalculatePoint(float time)
+        public override Vector3f CalculatePoint(float time)
         {
             return BezierCubic3D.CalculatePoint(time,
                 in _controlPoints[0],
@@ -113,7 +113,7 @@ namespace Lotus.Maths
         /// </remarks>
         /// <param name="time">Положение точки от 0 до 1</param>
         /// <returns>Скорость точки на сплайне</returns>
-        public override Vector3Df CalculateFirstDerivative(float time)
+        public override Vector3f CalculateFirstDerivative(float time)
         {
             return BezierCubic3D.CalculateFirstDerivative(time,
                 in _controlPoints[0],
@@ -131,12 +131,12 @@ namespace Lotus.Maths
         {
             base.OnResetSpline();
 
-            _controlPoints = new Vector3Df[]
+            _controlPoints = new Vector3f[]
             {
-                Vector3Df.Zero,
-                (Vector3Df.Forward * 100) + (Vector3Df.Right * 100),
-                (Vector3Df.Forward * 100) + (Vector3Df.Right * 200),
-                Vector3Df.Right * 300
+                Vector3f.Zero,
+                (Vector3f.Forward * 100) + (Vector3f.Right * 100),
+                (Vector3f.Forward * 100) + (Vector3f.Right * 200),
+                Vector3f.Right * 300
             };
 
             OnUpdateSpline();
@@ -152,12 +152,12 @@ namespace Lotus.Maths
 
             if (_controlPoints == null)
             {
-                _controlPoints = new Vector3Df[]
+                _controlPoints = new Vector3f[]
                 {
-                    Vector3Df.Zero,
-                    (Vector3Df.Forward * 100) + (Vector3Df.Right * 100),
-                    (Vector3Df.Forward * 200) + (Vector3Df.Right * 200),
-                    Vector3Df.Right * 300
+                    Vector3f.Zero,
+                    (Vector3f.Forward * 100) + (Vector3f.Right * 100),
+                    (Vector3f.Forward * 200) + (Vector3f.Right * 200),
+                    Vector3f.Right * 300
                 };
             }
 
@@ -172,7 +172,7 @@ namespace Lotus.Maths
         /// <param name="time">Положение точки от 0 до 1, где 0 соответствует крайней "левой" точки, 1 соответствует крайне
         /// "правой" конечной точки кривой</param>
         /// <returns>Позиция точки на кривой Безье</returns>
-        public Vector3Df CalculatePointWorld(float time)
+        public Vector3f CalculatePointWorld(float time)
         {
             return transform.TransformPoint(CalculatePoint(time)).ToVector3Df();
         }
@@ -185,7 +185,7 @@ namespace Lotus.Maths
         /// "правой" конечной точки кривой</param>
         /// <returns>Позиция точки на кривой Безье</returns>
         [Obsolete("Используйте CalculatePointWorld")]
-        public Vector3Df CalculatePointToWorld(float time)
+        public Vector3f CalculatePointToWorld(float time)
         {
             return CalculatePointWorld(time);
         }
@@ -198,7 +198,7 @@ namespace Lotus.Maths
         /// <param name="point1">Первая точка</param>
         /// <param name="point2">Вторая точка</param>
         /// <param name="end">Конечная точка</param>
-        public void CreateFromPassesPoint(Vector3Df start, Vector3Df point1, Vector3Df point2, Vector3Df end)
+        public void CreateFromPassesPoint(Vector3f start, Vector3f point1, Vector3f point2, Vector3f end)
         {
             _controlPoints[0] = start;
             _controlPoints[1].X = ((-5 * start.X) + (18 * point1.X) - (9 * point2.X) + (2 * end.X)) / 6;

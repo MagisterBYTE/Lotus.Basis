@@ -11,26 +11,26 @@ namespace Lotus.Maths
     public sealed class PolygonPreprocessResult2D
     {
         #region Fields
-        private readonly List<Vector2D> _outerContour;
-        private readonly List<List<Vector2D>> _holes;
-        private readonly List<Vector2D> _steinerPoints;
+        private readonly List<Vector2d> _outerContour;
+        private readonly List<List<Vector2d>> _holes;
+        private readonly List<Vector2d> _steinerPoints;
         #endregion
 
         #region Properties
         /// <summary>
         /// Очищенный внешний контур (CCW).
         /// </summary>
-        public IReadOnlyList<Vector2D> OuterContour => _outerContour;
+        public IReadOnlyList<Vector2d> OuterContour => _outerContour;
 
         /// <summary>
         /// Очищенные контуры отверстий (CW).
         /// </summary>
-        public IReadOnlyList<IReadOnlyList<Vector2D>> Holes => _holes;
+        public IReadOnlyList<IReadOnlyList<Vector2d>> Holes => _holes;
 
         /// <summary>
         /// Очищенные внутренние точки.
         /// </summary>
-        public IReadOnlyList<Vector2D> SteinerPoints => _steinerPoints;
+        public IReadOnlyList<Vector2d> SteinerPoints => _steinerPoints;
 
         /// <summary>
         /// Количество отверстий.
@@ -46,9 +46,9 @@ namespace Lotus.Maths
         /// <param name="holes">Отверстия.</param>
         /// <param name="steinerPoints">Внутренние точки.</param>
         public PolygonPreprocessResult2D(
-            List<Vector2D> outerContour,
-            List<List<Vector2D>> holes,
-            List<Vector2D> steinerPoints)
+            List<Vector2d> outerContour,
+            List<List<Vector2d>> holes,
+            List<Vector2d> steinerPoints)
         {
             _outerContour = outerContour ?? throw new ArgumentNullException(nameof(outerContour));
             _holes = holes ?? throw new ArgumentNullException(nameof(holes));
@@ -105,7 +105,7 @@ namespace Lotus.Maths
                     nameof(input));
             }
 
-            var holes = new List<List<Vector2D>>();
+            var holes = new List<List<Vector2d>>();
             for (var holeIndex = 0; holeIndex < input.Holes.Count; holeIndex++)
             {
                 var hole = CleanContour(input.Holes[holeIndex], epsilon, requireCounterClockwise: false, contourName: $"hole[{holeIndex}]");
@@ -123,7 +123,7 @@ namespace Lotus.Maths
                 holes.Add(hole);
             }
 
-            var steiner = new List<Vector2D>();
+            var steiner = new List<Vector2d>();
             for (var i = 0; i < input.SteinerPoints.Count; i++)
             {
                 var point = input.SteinerPoints[i];
@@ -143,7 +143,7 @@ namespace Lotus.Maths
         /// </summary>
         /// <param name="contour">Контур.</param>
         /// <returns>Знаковая площадь.</returns>
-        public static double ComputeSignedArea(IReadOnlyList<Vector2D> contour)
+        public static double ComputeSignedArea(IReadOnlyList<Vector2d> contour)
         {
             if (contour == null)
             {
@@ -172,7 +172,7 @@ namespace Lotus.Maths
         /// <param name="point">Точка.</param>
         /// <param name="contour">Контур.</param>
         /// <returns>Статус нахождения внутри.</returns>
-        public static bool IsPointInsideContour(in Vector2D point, IReadOnlyList<Vector2D> contour)
+        public static bool IsPointInsideContour(in Vector2d point, IReadOnlyList<Vector2d> contour)
         {
             if (contour == null)
             {
@@ -206,8 +206,8 @@ namespace Lotus.Maths
         /// <summary>
         /// Очищает контур: удаляет дубликаты, обеспечивает нужный winding.
         /// </summary>
-        private static List<Vector2D> CleanContour(
-            IReadOnlyList<Vector2D> source,
+        private static List<Vector2d> CleanContour(
+            IReadOnlyList<Vector2d> source,
             double epsilon,
             bool requireCounterClockwise,
             string contourName)
@@ -217,7 +217,7 @@ namespace Lotus.Maths
                 throw new ArgumentException($"<{contourName}> contour is null. Code: XPolygonPreprocessor.CleanContour.01");
             }
 
-            var cleaned = new List<Vector2D>(source.Count);
+            var cleaned = new List<Vector2d>(source.Count);
             for (var i = 0; i < source.Count; i++)
             {
                 var point = source[i];
@@ -256,7 +256,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Удаляет подряд идущие почти совпадающие вершины.
         /// </summary>
-        private static void RemoveNearDuplicateRuns(List<Vector2D> contour, double epsilon)
+        private static void RemoveNearDuplicateRuns(List<Vector2d> contour, double epsilon)
         {
             if (contour.Count < 2)
             {
@@ -283,7 +283,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет близость двух точек.
         /// </summary>
-        private static bool AreNear(in Vector2D a, in Vector2D b, double epsilon)
+        private static bool AreNear(in Vector2d a, in Vector2d b, double epsilon)
         {
             var dx = a.X - b.X;
             var dy = a.Y - b.Y;
@@ -293,7 +293,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет близость точки к любой вершине списка.
         /// </summary>
-        private static bool IsNearAny(in Vector2D point, IReadOnlyList<Vector2D> points, double epsilon)
+        private static bool IsNearAny(in Vector2d point, IReadOnlyList<Vector2d> points, double epsilon)
         {
             for (var i = 0; i < points.Count; i++)
             {
@@ -309,7 +309,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет близость точки к вершинам отверстий.
         /// </summary>
-        private static bool IsNearAnyInHoles(in Vector2D point, List<List<Vector2D>> holes, double epsilon)
+        private static bool IsNearAnyInHoles(in Vector2d point, List<List<Vector2d>> holes, double epsilon)
         {
             for (var i = 0; i < holes.Count; i++)
             {

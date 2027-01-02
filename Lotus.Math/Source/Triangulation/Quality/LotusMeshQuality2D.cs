@@ -44,7 +44,7 @@ namespace Lotus.Maths
                 : TriangulationOptions2D.DefaultSteinerLimit;
 
             var domain = mesh.Duplicate();
-            var points = new List<Vector2D>(mesh.CountVertices + steinerLimit);
+            var points = new List<Vector2d>(mesh.CountVertices + steinerLimit);
             for (var i = 0; i < mesh.CountVertices; i++)
             {
                 points.Add(mesh.Vertices[i]);
@@ -88,9 +88,9 @@ namespace Lotus.Maths
         /// Вычисляет метрики треугольника: минимальный угол (°), площадь, максимальную длину ребра.
         /// </summary>
         public static void ComputeTriangleMetrics(
-            in Vector2D a,
-            in Vector2D b,
-            in Vector2D c,
+            in Vector2d a,
+            in Vector2d b,
+            in Vector2d c,
             out double minAngleDegrees,
             out double area,
             out double maxEdgeLength)
@@ -100,7 +100,7 @@ namespace Lotus.Maths
             var ca = Distance(c, a);
             maxEdgeLength = Math.Max(ab, Math.Max(bc, ca));
 
-            var area2 = XIntersect2.Orient2D(in a, in b, in c);
+            var area2 = XGeometry2.Orient2D(in a, in b, in c);
             area = Math.Abs(area2) * 0.5;
 
             minAngleDegrees = 180.0;
@@ -125,7 +125,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Перестраивает Delaunay и оставляет треугольники внутри исходной области.
         /// </summary>
-        private static Mesh2D RetriangulateInDomain(List<Vector2D> points, Mesh2D domain, double epsilon)
+        private static Mesh2D RetriangulateInDomain(List<Vector2d> points, Mesh2D domain, double epsilon)
         {
             if (points.Count < 3)
             {
@@ -152,7 +152,7 @@ namespace Lotus.Maths
                 var i0 = delaunay.Triangles[t * 3];
                 var i1 = delaunay.Triangles[(t * 3) + 1];
                 var i2 = delaunay.Triangles[(t * 3) + 2];
-                var centroid = new Vector2D(
+                var centroid = new Vector2d(
                     (points[i0].X + points[i1].X + points[i2].X) / 3.0,
                     (points[i0].Y + points[i1].Y + points[i2].Y) / 3.0);
 
@@ -161,7 +161,7 @@ namespace Lotus.Maths
                     continue;
                 }
 
-                if (XIntersect2.Orient2D(points[i0], points[i1], points[i2]) < 0.0)
+                if (XGeometry2.Orient2D(points[i0], points[i1], points[i2]) < 0.0)
                 {
                     (i1, i2) = (i2, i1);
                 }
@@ -180,9 +180,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Ищет точку вставки для нарушения качества.
         /// </summary>
-        private static bool TryFindInsertionPoint(Mesh2D mesh, in TriangulationOptions2D options, out Vector2D point)
+        private static bool TryFindInsertionPoint(Mesh2D mesh, in TriangulationOptions2D options, out Vector2d point)
         {
-            point = Vector2D.Zero;
+            point = Vector2d.Zero;
             var bestScore = 0.0;
             var found = false;
 
@@ -194,12 +194,12 @@ namespace Lotus.Maths
                 var c = mesh.Vertices[triangle.IndexVertex2];
                 ComputeTriangleMetrics(a, b, c, out var minAngle, out var area, out var maxEdge);
 
-                var candidate = default(Vector2D);
+                var candidate = default(Vector2d);
                 var score = 0.0;
 
                 if (options.MaximumArea > 0.0 && area > options.MaximumArea)
                 {
-                    candidate = new Vector2D((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
+                    candidate = new Vector2d((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
                     score = area / options.MaximumArea;
                 }
                 else if (options.MaximumEdgeLength > 0.0 && maxEdge > options.MaximumEdgeLength)
@@ -231,9 +231,9 @@ namespace Lotus.Maths
         /// <summary>
         /// Ищет середину самого длинного «плохого» ребра.
         /// </summary>
-        private static bool TryFindLongestEdgeMidpoint(Mesh2D mesh, in TriangulationOptions2D options, out Vector2D point)
+        private static bool TryFindLongestEdgeMidpoint(Mesh2D mesh, in TriangulationOptions2D options, out Vector2d point)
         {
-            point = Vector2D.Zero;
+            point = Vector2d.Zero;
             var bestLength = 0.0;
             var found = false;
 
@@ -268,7 +268,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Возвращает середину самого длинного ребра треугольника.
         /// </summary>
-        private static Vector2D LongestEdgeMidpoint(in Vector2D a, in Vector2D b, in Vector2D c)
+        private static Vector2d LongestEdgeMidpoint(in Vector2d a, in Vector2d b, in Vector2d c)
         {
             var ab = DistanceSquared(a, b);
             var bc = DistanceSquared(b, c);
@@ -276,21 +276,21 @@ namespace Lotus.Maths
 
             if (ab >= bc && ab >= ca)
             {
-                return new Vector2D((a.X + b.X) * 0.5, (a.Y + b.Y) * 0.5);
+                return new Vector2d((a.X + b.X) * 0.5, (a.Y + b.Y) * 0.5);
             }
 
             if (bc >= ab && bc >= ca)
             {
-                return new Vector2D((b.X + c.X) * 0.5, (b.Y + c.Y) * 0.5);
+                return new Vector2d((b.X + c.X) * 0.5, (b.Y + c.Y) * 0.5);
             }
 
-            return new Vector2D((c.X + a.X) * 0.5, (c.Y + a.Y) * 0.5);
+            return new Vector2d((c.X + a.X) * 0.5, (c.Y + a.Y) * 0.5);
         }
 
         /// <summary>
         /// Проверяет, лежит ли точка внутри хотя бы одного треугольника сетки.
         /// </summary>
-        private static bool IsPointInsideMesh(in Vector2D point, Mesh2D mesh, double epsilon)
+        private static bool IsPointInsideMesh(in Vector2d point, Mesh2D mesh, double epsilon)
         {
             for (var i = 0; i < mesh.CountTriangles; i++)
             {
@@ -310,11 +310,11 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет попадание точки в треугольник.
         /// </summary>
-        private static bool IsPointInTriangle(in Vector2D point, in Vector2D a, in Vector2D b, in Vector2D c, double epsilon)
+        private static bool IsPointInTriangle(in Vector2d point, in Vector2d a, in Vector2d b, in Vector2d c, double epsilon)
         {
-            var o1 = XIntersect2.Orient2D(in a, in b, in point);
-            var o2 = XIntersect2.Orient2D(in b, in c, in point);
-            var o3 = XIntersect2.Orient2D(in c, in a, in point);
+            var o1 = XGeometry2.Orient2D(in a, in b, in point);
+            var o2 = XGeometry2.Orient2D(in b, in c, in point);
+            var o3 = XGeometry2.Orient2D(in c, in a, in point);
             var hasNeg = (o1 < -epsilon) || (o2 < -epsilon) || (o3 < -epsilon);
             var hasPos = (o1 > epsilon) || (o2 > epsilon) || (o3 > epsilon);
             return !(hasNeg && hasPos);
@@ -323,7 +323,7 @@ namespace Lotus.Maths
         /// <summary>
         /// Проверяет близость к существующим точкам.
         /// </summary>
-        private static bool IsNearExisting(in Vector2D point, List<Vector2D> points, double epsilon)
+        private static bool IsNearExisting(in Vector2d point, List<Vector2d> points, double epsilon)
         {
             var threshold = epsilon * epsilon;
             for (var i = 0; i < points.Count; i++)
@@ -348,12 +348,12 @@ namespace Lotus.Maths
             return Math.Acos(cos) * XMath.RadianToDegree_D;
         }
 
-        private static double Distance(in Vector2D a, in Vector2D b)
+        private static double Distance(in Vector2d a, in Vector2d b)
         {
             return Math.Sqrt(DistanceSquared(a, b));
         }
 
-        private static double DistanceSquared(in Vector2D a, in Vector2D b)
+        private static double DistanceSquared(in Vector2d a, in Vector2d b)
         {
             var dx = a.X - b.X;
             var dy = a.Y - b.Y;

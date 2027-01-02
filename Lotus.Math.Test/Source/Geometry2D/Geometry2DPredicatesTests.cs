@@ -8,99 +8,82 @@ namespace Lotus.Maths
     {
         #region Orient2D
         [Test]
-        public void XIntersect2D_Orient2D_WithCounterClockwise_ReturnsPositive()
+        public void XGeometry2_Orient2D_WithCounterClockwise_ReturnsPositive()
         {
-            // Arrange
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(1, 0);
-            var c = new Vector2D(0, 1);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(1, 0);
+            var c = new Vector2d(0, 1);
 
-            // Act
-            var result = XIntersect2.Orient2D(in a, in b, in c);
+            var result = XGeometry2.Orient2D(in a, in b, in c);
 
-            // Assert
             ClassicAssert.Greater(result, 0.0);
         }
 
         [Test]
-        public void XIntersect2D_Orient2D_WithClockwise_ReturnsNegative()
+        public void XGeometry2_Orient2D_WithClockwise_ReturnsNegative()
         {
-            // Arrange
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(0, 1);
-            var c = new Vector2D(1, 0);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(0, 1);
+            var c = new Vector2d(1, 0);
 
-            // Act
-            var result = XIntersect2.Orient2D(in a, in b, in c);
+            var result = XGeometry2.Orient2D(in a, in b, in c);
 
-            // Assert
             ClassicAssert.Less(result, 0.0);
         }
 
         [Test]
-        public void XIntersect2D_Orient2D_WithCollinear_ReturnsNearZero()
+        public void XGeometry2_Orient2D_WithCollinear_ReturnsNearZero()
         {
-            // Arrange
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(1, 1);
-            var c = new Vector2D(2, 2);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(1, 1);
+            var c = new Vector2d(2, 2);
 
-            // Act
-            var result = XIntersect2.Orient2D(in a, in b, in c);
+            var result = XGeometry2.Orient2D(in a, in b, in c);
 
-            // Assert
             ClassicAssert.AreEqual(0.0, result, 1e-12);
         }
         #endregion
 
         #region InCircle
         [Test]
-        public void XIntersect2D_InCircle_WithPointInside_ReturnsTrue()
+        public void XGeometry2_InCircle_WithPointInside_ReturnsTrue()
         {
-            // Arrange: unit right triangle, point near origin inside circumcircle
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(1, 0);
-            var c = new Vector2D(0, 1);
-            var point = new Vector2D(0.1, 0.1);
+            // Unit right triangle, point near origin inside circumcircle
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(1, 0);
+            var c = new Vector2d(0, 1);
+            var point = new Vector2d(0.1, 0.1);
 
-            // Act
-            var result = XIntersect2.InCircle(in a, in b, in c, in point);
+            var result = XGeometry2.InCircle(in a, in b, in c, in point);
 
-            // Assert
             ClassicAssert.IsTrue(result);
         }
 
         [Test]
-        public void XIntersect2D_InCircle_WithPointOutside_ReturnsFalse()
+        public void XGeometry2_InCircle_WithPointOutside_ReturnsFalse()
         {
-            // Arrange
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(1, 0);
-            var c = new Vector2D(0, 1);
-            var point = new Vector2D(2, 2);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(1, 0);
+            var c = new Vector2d(0, 1);
+            var point = new Vector2d(2, 2);
 
-            // Act
-            var result = XIntersect2.InCircle(in a, in b, in c, in point);
+            var result = XGeometry2.InCircle(in a, in b, in c, in point);
 
-            // Assert
             ClassicAssert.IsFalse(result);
         }
 
         [Test]
-        public void XIntersect2D_InCircle_WithPointOnCircumcircle_ReturnsFalse()
+        public void XGeometry2_InCircle_WithPointOnCircumcircle_ReturnsFalse()
         {
-            // Arrange: square points — D is on circumcircle of ABC for right triangle? 
             // For A(0,0) B(1,0) C(0,1), circumcenter is (0.5,0.5), radius sqrt(0.5).
             // Point (1,1) is exactly on the circle.
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(1, 0);
-            var c = new Vector2D(0, 1);
-            var point = new Vector2D(1, 1);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(1, 0);
+            var c = new Vector2d(0, 1);
+            var point = new Vector2d(1, 1);
 
-            // Act
-            var result = XIntersect2.InCircle(in a, in b, in c, in point);
+            var result = XGeometry2.InCircle(in a, in b, in c, in point);
 
-            // Assert — strict interior only
             ClassicAssert.IsFalse(result);
         }
         #endregion

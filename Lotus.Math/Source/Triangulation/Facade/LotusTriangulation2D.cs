@@ -187,7 +187,7 @@ namespace Lotus.Maths
 
             return TriangulationOptions2D.Default.Epsilon > 0.0
                 ? TriangulationOptions2D.Default.Epsilon
-                : XMath.Epsilon_D;
+                : XMathConstants.Epsilon_D;
         }
         #endregion
     }

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -215,10 +216,10 @@ namespace Lotus.Maths
             var denom = Vector2<TNumber>.DotPerp(in lineA.Direction, in lineB.Direction);
             var perpDotB = Vector2<TNumber>.DotPerp(in lineB.Direction, in diff);
 
-            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D)
             {
                 var perpDotA = Vector2<TNumber>.DotPerp(in lineA.Direction, in diff);
-                if (Math.Abs(perpDotA) > XMathConstants<TNumber>.Epsilon || Math.Abs(perpDotB) > XMathConstants<TNumber>.Epsilon)
+                if (Math.Abs(perpDotA) > XMathConstants.ZeroTolerance_D || Math.Abs(perpDotB) > XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit2D<TNumber>.None();
                     return false;
@@ -246,10 +247,10 @@ namespace Lotus.Maths
             var denom = Vector2<TNumber>.DotPerp(in line.Direction, in ray.Direction);
             var perpDotLine = Vector2<TNumber>.DotPerp(in line.Direction, in diff);
 
-            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D)
             {
                 var perpDotRay = Vector2<TNumber>.DotPerp(in ray.Direction, in diff);
-                if (Math.Abs(perpDotLine) > XMathConstants<TNumber>.Epsilon || Math.Abs(perpDotRay) > XMathConstants<TNumber>.Epsilon)
+                if (Math.Abs(perpDotLine) > XMathConstants.ZeroTolerance_D || Math.Abs(perpDotRay) > XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit2D<TNumber>.None();
                     return false;
@@ -260,7 +261,7 @@ namespace Lotus.Maths
             }
 
             var rayDistance = perpDotLine / denom;
-            if (rayDistance >= -XMathConstants<TNumber>.Epsilon)
+            if (rayDistance >= -XMathConstants.ZeroTolerance_D)
             {
                 hit = TIntersectHit2D<TNumber>.Point(ray.GetPoint(TNumber.CreateChecked(rayDistance)), TNumber.CreateChecked(rayDistance));
                 return true;
@@ -282,10 +283,10 @@ namespace Lotus.Maths
             var segDir = segment.Direction;
             var denom = Vector2<TNumber>.DotPerp(in line.Direction, in segDir);
             var perpDotStart = Vector2<TNumber>.DotPerp(in line.Direction, in startToPos);
-            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D)
             {
                 var perpDotEnd = Vector2<TNumber>.DotPerp(segDir.Normalized, in startToPos);
-                if (Math.Abs(perpDotStart) > XMathConstants<TNumber>.Epsilon || Math.Abs(perpDotEnd) > XMathConstants<TNumber>.Epsilon)
+                if (Math.Abs(perpDotStart) > XMathConstants.ZeroTolerance_D || Math.Abs(perpDotEnd) > XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit2D<TNumber>.None();
                     return false;
@@ -302,7 +303,7 @@ namespace Lotus.Maths
                 return true;
             }
             var t = perpDotStart / denom;
-            if (t >= -XMathConstants<TNumber>.Epsilon && t <= 1.0 + XMathConstants<TNumber>.Epsilon)
+            if (t >= -XMathConstants.ZeroTolerance_D && t <= 1.0 + XMathConstants.ZeroTolerance_D)
             {
                 hit = TIntersectHit2D<TNumber>.Point(segment.GetPoint(t), TNumber.CreateChecked(t));
                 return true;
@@ -331,12 +332,12 @@ namespace Lotus.Maths
             var sqrDistToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
             var radius = double.CreateChecked(circle.Radius);
             var sqrDistToIntersection = (radius * radius) - sqrDistToLine;
-            if (sqrDistToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistToIntersection < -XMathConstants.ZeroToleranceSqr_D)
             {
                 hit = TIntersectHit2D<TNumber>.None();
                 return false;
             }
-            if (sqrDistToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistToIntersection <= XMathConstants.ZeroToleranceSqr_D)
             {
                 hit = TIntersectHit2D<TNumber>.Point(line.Position + (dirUnit * centerProjection), TNumber.CreateChecked(centerProjection));
                 return true;
@@ -382,7 +383,7 @@ namespace Lotus.Maths
             out Vector2<TNumber> linePoint, out Vector2<TNumber> rayPoint)
         {
             var denom = Vector2<TNumber>.DotPerp(in line.Direction, in ray.Direction);
-            if (Math.Abs(denom) > XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(denom) > XMathConstants.ZeroTolerance_D)
             {
                 var diff = ray.Position - line.Position;
                 var tRay = Vector2<TNumber>.DotPerp(in diff, in line.Direction) / denom;
@@ -411,7 +412,7 @@ namespace Lotus.Maths
         {
             var segDir = segment.Direction;
             var denom = Vector2<TNumber>.DotPerp(in line.Direction, in segDir);
-            if (Math.Abs(denom) > XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(denom) > XMathConstants.ZeroTolerance_D)
             {
                 var diff = segment.Start - line.Position;
                 var tSeg = Vector2<TNumber>.DotPerp(in diff, in line.Direction) / denom;
@@ -444,9 +445,9 @@ namespace Lotus.Maths
             var dist = double.CreateChecked(Vector2<TNumber>.Distance(in closestOnLine, in circle.Center));
             var radius = double.CreateChecked(circle.Radius);
 
-            if (dist <= radius + XMathConstants<TNumber>.Epsilon)
+            if (dist <= radius + XMathConstants.ZeroTolerance_D)
             {
-                if (dist >= radius - XMathConstants<TNumber>.Epsilon)
+                if (dist >= radius - XMathConstants.ZeroTolerance_D)
                 {
                     linePoint = closestOnLine;
                     circlePoint = closestOnLine;
@@ -476,7 +477,7 @@ namespace Lotus.Maths
         /// <returns>Минимальное расстояние между двумя прямыми.</returns>
         public static TNumber Distance(in Line2<TNumber> lineA, in Line2<TNumber> lineB)
         {
-            if (Math.Abs(Vector2<TNumber>.DotPerp(in lineA.Direction, in lineB.Direction)) > XMathConstants<TNumber>.ZeroTolerance)
+            if (Math.Abs(Vector2<TNumber>.DotPerp(in lineA.Direction, in lineB.Direction)) > XMathConstants.ZeroTolerance_D)
             {
                 return TNumber.Zero;
             }
@@ -540,7 +541,7 @@ namespace Lotus.Maths
         public bool IsValid
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => double.CreateChecked(Direction.SqrLength) > XMathConstants.ZeroTolerance_D;
+            get => double.CreateChecked(Direction.SqrLength) > XMathConstants.ZeroToleranceSqr_D;
         }
 
         /// <summary>
@@ -946,7 +947,7 @@ namespace Lotus.Maths
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
             var sqrLen = double.CreateChecked(Direction.SqrLength);
-            if (sqrLen <= XMathConstants.ZeroTolerance_D)
+            if (sqrLen <= XMathConstants.ZeroToleranceSqr_D)
             {
                 return TNumber.CreateChecked(0.0);
             }

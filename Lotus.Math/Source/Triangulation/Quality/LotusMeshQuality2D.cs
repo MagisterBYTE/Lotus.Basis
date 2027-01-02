@@ -38,7 +38,7 @@ namespace Lotus.Maths
                 return mesh.Duplicate();
             }
 
-            var epsilon = options.Epsilon > 0.0 ? options.Epsilon : XMath.Epsilon_D;
+            var epsilon = options.Epsilon > 0.0 ? options.Epsilon : XMathConstants.Epsilon_D;
             var steinerLimit = options.MaxSteinerPoints > 0
                 ? options.MaxSteinerPoints
                 : TriangulationOptions2D.DefaultSteinerLimit;
@@ -104,17 +104,17 @@ namespace Lotus.Maths
             area = Math.Abs(area2) * 0.5;
 
             minAngleDegrees = 180.0;
-            if (ab > XMath.Epsilon_D && ca > XMath.Epsilon_D)
+            if (ab > XMathConstants.Epsilon_D && ca > XMathConstants.Epsilon_D)
             {
                 minAngleDegrees = Math.Min(minAngleDegrees, AngleDegrees(ab, ca, bc));
             }
 
-            if (ab > XMath.Epsilon_D && bc > XMath.Epsilon_D)
+            if (ab > XMathConstants.Epsilon_D && bc > XMathConstants.Epsilon_D)
             {
                 minAngleDegrees = Math.Min(minAngleDegrees, AngleDegrees(ab, bc, ca));
             }
 
-            if (bc > XMath.Epsilon_D && ca > XMath.Epsilon_D)
+            if (bc > XMathConstants.Epsilon_D && ca > XMathConstants.Epsilon_D)
             {
                 minAngleDegrees = Math.Min(minAngleDegrees, AngleDegrees(bc, ca, ab));
             }
@@ -345,7 +345,7 @@ namespace Lotus.Maths
             var cos = ((adjacentA * adjacentA) + (adjacentB * adjacentB) - (opposite * opposite))
                 / (2.0 * adjacentA * adjacentB);
             cos = Math.Clamp(cos, -1.0, 1.0);
-            return Math.Acos(cos) * XMath.RadianToDegree_D;
+            return Math.Acos(cos) * XMathConstants.RadianToDegree_D;
         }
 
         private static double Distance(in Vector2d a, in Vector2d b)

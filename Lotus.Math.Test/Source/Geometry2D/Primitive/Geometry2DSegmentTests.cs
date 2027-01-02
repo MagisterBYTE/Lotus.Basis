@@ -10,11 +10,11 @@ namespace Lotus.Maths
         public void Segment2Df_Constructor_WithStartAndEnd_InitializesCorrectly()
         {
             // Arrange
-            var start = new Vector2Df(0.0f, 0.0f);
-            var end = new Vector2Df(10.0f, 0.0f);
+            var start = new Vector2f(0.0f, 0.0f);
+            var end = new Vector2f(10.0f, 0.0f);
 
             // Act
-            var segment = new Segment2Df(start, end);
+            var segment = new Segment2f(start, end);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, segment.Start.X);
@@ -27,8 +27,8 @@ namespace Lotus.Maths
         public void Segment2Df_EqualityOperator_WithEqualSegments_ReturnsTrue()
         {
             // Arrange
-            var segment1 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var segment2 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
 
             // Act
             var result = segment1 == segment2;
@@ -41,8 +41,8 @@ namespace Lotus.Maths
         public void Segment2Df_EqualityOperator_WithDifferentSegments_ReturnsFalse()
         {
             // Arrange
-            var segment1 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var segment2 = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(20.0f, 0.0f));
+            var segment1 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var segment2 = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(20.0f, 0.0f));
 
             // Act
             var result = segment1 == segment2;
@@ -55,10 +55,10 @@ namespace Lotus.Maths
         public void Segment2Df_Location_ReturnsCenter()
         {
             // Arrange
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 20.0f));
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 20.0f));
 
             // Act
-            var result = segment.Location;
+            var result = segment.Center;
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result.X);
@@ -69,7 +69,7 @@ namespace Lotus.Maths
         public void Segment2Df_Direction_ReturnsCorrectDirection()
         {
             // Arrange
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 20.0f));
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 20.0f));
 
             // Act
             var result = segment.Direction;
@@ -83,7 +83,7 @@ namespace Lotus.Maths
         public void Segment2Df_DirectionUnit_ReturnsNormalizedDirection()
         {
             // Arrange
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(3.0f, 4.0f));
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(3.0f, 4.0f));
 
             // Act
             var result = segment.DirectionUnit;
@@ -98,8 +98,8 @@ namespace Lotus.Maths
         public void Segment2Df_Contains_WithPointOnSegment_ReturnsTrue()
         {
             // Arrange
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var point = new Vector2Df(5.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var point = new Vector2f(5.0f, 0.0f);
 
             // Act
             var result = segment.Contains(in point);
@@ -112,8 +112,8 @@ namespace Lotus.Maths
         public void Segment2Df_Contains_WithPointOutside_ReturnsFalse()
         {
             // Arrange
-            var segment = new Segment2Df(new Vector2Df(0.0f, 0.0f), new Vector2Df(10.0f, 0.0f));
-            var point = new Vector2Df(15.0f, 0.0f);
+            var segment = new Segment2f(new Vector2f(0.0f, 0.0f), new Vector2f(10.0f, 0.0f));
+            var point = new Vector2f(15.0f, 0.0f);
 
             // Act
             var result = segment.Contains(in point);

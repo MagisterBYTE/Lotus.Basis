@@ -2,7 +2,6 @@
 using UnityEngine;
 using UnityEditor;
 #endif
-using System.Drawing;
 
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
@@ -16,62 +15,62 @@ namespace Lotus.Maths
         public void Add_AddsMatricesCorrectly()
         {
             // Arrange
-            var matrix1 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
-            var matrix2 = new Matrix3Dx2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
+            var matrix1 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix2 = new Matrix3x2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
 
             // Act
-            var result = Matrix3Dx2f.Add(matrix1, matrix2);
+            var result = Matrix3x2f.Add(matrix1, matrix2);
 
             // ClassicAssert
-            ClassicAssert.AreEqual(new Matrix3Dx2f(3.0f, 5.0f, 7.0f, 9.0f, 11.0f, 13.0f), result);
+            ClassicAssert.AreEqual(new Matrix3x2f(3.0f, 5.0f, 7.0f, 9.0f, 11.0f, 13.0f), result);
         }
 
         [Test]
         public void Subtract_SubtractsMatricesCorrectly()
         {
             // Arrange
-            var matrix1 = new Matrix3Dx2f(5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f);
-            var matrix2 = new Matrix3Dx2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
+            var matrix1 = new Matrix3x2f(5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f);
+            var matrix2 = new Matrix3x2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
 
             // Act
-            var result = Matrix3Dx2f.Subtract(matrix1, matrix2);
+            var result = Matrix3x2f.Subtract(matrix1, matrix2);
 
             // ClassicAssert
-            ClassicAssert.AreEqual(new Matrix3Dx2f(3.0f, 3.0f, 3.0f, 3.0f, 3.0f, 3.0f), result);
+            ClassicAssert.AreEqual(new Matrix3x2f(3.0f, 3.0f, 3.0f, 3.0f, 3.0f, 3.0f), result);
         }
 
         [Test]
         public void Multiply_MultipliesMatricesCorrectly()
         {
             // Arrange
-            var matrix1 = new Matrix3Dx2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
-            var matrix2 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix1 = new Matrix3x2f(2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f);
+            var matrix2 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
 
             // Act
-            var result = Matrix3Dx2f.Multiply(matrix1, matrix2);
+            var result = Matrix3x2f.Multiply(matrix1, matrix2);
 
             // ClassicAssert
-            ClassicAssert.AreEqual(new Matrix3Dx2f(11.0f, 16.0f, 19.0f, 28.0f, 32.0f, 46.0f), result);
+            ClassicAssert.AreEqual(new Matrix3x2f(11.0f, 16.0f, 19.0f, 28.0f, 32.0f, 46.0f), result);
         }
 
         [Test]
         public void Invert_ReturnsInverseMatrix()
         {
             // Arrange
-            var matrix = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
 
             // Act
-            var invertedMatrix = Matrix3Dx2f.Invert(matrix);
+            var invertedMatrix = Matrix3x2f.Invert(matrix);
 
             // ClassicAssert
-            var identityMatrix = Matrix3Dx2f.Multiply(matrix, invertedMatrix);
+            var identityMatrix = Matrix3x2f.Multiply(matrix, invertedMatrix);
             ClassicAssert.That(identityMatrix.IsIdentity);
         }
 
         [Test]
         public void Constructor_CreatesMatrixWithGivenValues()
         {
-            var matrix = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
 
             ClassicAssert.AreEqual(1.0f, matrix.M11);
             ClassicAssert.AreEqual(2.0f, matrix.M12);
@@ -84,7 +83,7 @@ namespace Lotus.Maths
         [Test]
         public void Identity_ReturnsIdentityMatrix()
         {
-            var identityMatrix = Matrix3Dx2f.Identity;
+            var identityMatrix = Matrix3x2f.Identity;
 
             ClassicAssert.IsTrue(identityMatrix.IsIdentity);
             ClassicAssert.AreEqual(1.0f, identityMatrix.M11);
@@ -98,10 +97,10 @@ namespace Lotus.Maths
         [Test]
         public void Transform_Point_ReturnsTransformedPoint()
         {
-            var matrix = new Matrix3Dx2f(1.0f, 0.0f, 0.0f, 1.0f, 10.0f, 20.0f);
-            var point = new Vector2Df(5.0f, 5.0f);
+            var matrix = new Matrix3x2f(1.0f, 0.0f, 0.0f, 1.0f, 10.0f, 20.0f);
+            var point = new Vector2f(5.0f, 5.0f);
 
-            var transformedPoint = Matrix3Dx2f.TransformPoint(in matrix, in point);
+            var transformedPoint = Matrix3x2f.TransformPoint(in matrix, in point);
 
             ClassicAssert.AreEqual(15.0f, transformedPoint.X);
             ClassicAssert.AreEqual(25.0f, transformedPoint.Y);
@@ -111,11 +110,11 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_MultiplyByScalar_ReturnsScaledMatrix()
         {
             // Arrange
-            var matrix = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
             var scalar = 2.0f;
 
             // Act
-            var result = Matrix3Dx2f.Multiply(in matrix, scalar);
+            var result = Matrix3x2f.Multiply(in matrix, scalar);
 
             // Assert
             ClassicAssert.AreEqual(2.0f, result.M11);
@@ -130,11 +129,11 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_DivideByScalar_ReturnsScaledMatrix()
         {
             // Arrange
-            var matrix = new Matrix3Dx2f(2.0f, 4.0f, 6.0f, 8.0f, 10.0f, 12.0f);
+            var matrix = new Matrix3x2f(2.0f, 4.0f, 6.0f, 8.0f, 10.0f, 12.0f);
             var scalar = 2.0f;
 
             // Act
-            Matrix3Dx2f.Divide(in matrix, scalar, out var result);
+            Matrix3x2f.Divide(in matrix, scalar, out var result);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result.M11);
@@ -149,10 +148,10 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_Negate_ReturnsNegatedMatrix()
         {
             // Arrange
-            var matrix = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
 
             // Act
-            var result = Matrix3Dx2f.Negate(in matrix);
+            var result = Matrix3x2f.Negate(in matrix);
 
             // Assert
             ClassicAssert.AreEqual(-1.0f, result.M11);
@@ -167,12 +166,12 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_Lerp_ReturnsInterpolatedMatrix()
         {
             // Arrange
-            var start = new Matrix3Dx2f(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-            var end = new Matrix3Dx2f(10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f);
+            var start = new Matrix3x2f(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+            var end = new Matrix3x2f(10.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f);
             var time = 0.5f;
 
             // Act
-            var result = Matrix3Dx2f.Lerp(in start, in end, time);
+            var result = Matrix3x2f.Lerp(in start, in end, time);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result.M11);
@@ -187,10 +186,10 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_Scaling_WithVector_ReturnsScalingMatrix()
         {
             // Arrange
-            var scale = new Vector2Df(2.0f, 3.0f);
+            var scale = new Vector2f(2.0f, 3.0f);
 
             // Act
-            var result = Matrix3Dx2f.Scaling(in scale);
+            var result = Matrix3x2f.Scaling(in scale);
 
             // Assert
             ClassicAssert.AreEqual(2.0f, result.M11);
@@ -209,7 +208,7 @@ namespace Lotus.Maths
             var y = 3.0f;
 
             // Act
-            var result = Matrix3Dx2f.Scaling(x, y);
+            var result = Matrix3x2f.Scaling(x, y);
 
             // Assert
             ClassicAssert.AreEqual(2.0f, result.M11);
@@ -225,7 +224,7 @@ namespace Lotus.Maths
             var scale = 2.0f;
 
             // Act
-            var result = Matrix3Dx2f.Scaling(scale);
+            var result = Matrix3x2f.Scaling(scale);
 
             // Assert
             ClassicAssert.AreEqual(2.0f, result.M11);
@@ -239,7 +238,7 @@ namespace Lotus.Maths
             var angle = 90.0f;
 
             // Act
-            var result = Matrix3Dx2f.Rotation(XMath.DegreeToRadian_F * angle);
+            var result = Matrix3x2f.Rotation(XMathConstants.DegreeToRadian_F * angle);
 
             // Assert
             // Для 90 градусов: cos(90) ≈ 0, sin(90) ≈ 1
@@ -253,10 +252,10 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_Translation_WithVector_ReturnsTranslationMatrix()
         {
             // Arrange
-            var translation = new Vector2Df(10.0f, 20.0f);
+            var translation = new Vector2f(10.0f, 20.0f);
 
             // Act
-            var result = Matrix3Dx2f.Translation(in translation);
+            var result = Matrix3x2f.Translation(in translation);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result.M11);
@@ -275,7 +274,7 @@ namespace Lotus.Maths
             var y = 20.0f;
 
             // Act
-            var result = Matrix3Dx2f.Translation(x, y);
+            var result = Matrix3x2f.Translation(x, y);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result.M11);
@@ -290,11 +289,11 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_TransformVector_ReturnsTransformedVector()
         {
             // Arrange
-            var matrix = new Matrix3Dx2f(2.0f, 0.0f, 0.0f, 3.0f, 10.0f, 20.0f);
-            var vector = new Vector2Df(5.0f, 5.0f);
+            var matrix = new Matrix3x2f(2.0f, 0.0f, 0.0f, 3.0f, 10.0f, 20.0f);
+            var vector = new Vector2f(5.0f, 5.0f);
 
             // Act
-            var result = Matrix3Dx2f.TransformVector(in matrix, in vector);
+            var result = Matrix3x2f.TransformVector(in matrix, in vector);
 
             // Assert
             // TransformVector не применяет трансляцию
@@ -306,8 +305,8 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_EqualityOperator_WithEqualMatrices_ReturnsTrue()
         {
             // Arrange
-            var matrix1 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
-            var matrix2 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix1 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix2 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
 
             // Act
             var result = matrix1 == matrix2;
@@ -320,8 +319,8 @@ namespace Lotus.Maths
         public void Matrix3Dx2f_EqualityOperator_WithDifferentMatrices_ReturnsFalse()
         {
             // Arrange
-            var matrix1 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
-            var matrix2 = new Matrix3Dx2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f);
+            var matrix1 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f);
+            var matrix2 = new Matrix3x2f(1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 7.0f);
 
             // Act
             var result = matrix1 == matrix2;

@@ -545,11 +545,11 @@ namespace Lotus.Maths
         /// Определение, с какой стороны от плоскости находится точка.
         /// </summary>
         /// <param name="point">Точка.</param>
-        /// <returns><c>1</c> — со стороны нормали, <c>-1</c> — с обратной стороны, <c>0</c> — на плоскости (в пределах <c>Epsilon</c>).</returns>
+        /// <returns><c>1</c> — со стороны нормали, <c>-1</c> — с обратной стороны, <c>0</c> — на плоскости (в пределах <c>ZeroTolerance</c>).</returns>
         public int GetSide(in Vector3<TNumber> point)
         {
             var signedDistance = SignedDistanceToPoint(in point);
-            if (signedDistance.IsZeroWithEpsilon())
+            if (signedDistance.IsZeroWithTolerance())
             {
                 return 0;
             }

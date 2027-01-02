@@ -144,7 +144,7 @@ namespace Lotus.Maths
                 centerY += (points[i].Y + points[j].Y) * cross;
             }
 
-            if (Math.Abs(areaAccum) < XMath.Epsilon_D)
+            if (Math.Abs(areaAccum) < XMathConstants.Epsilon_D)
             {
                 var sx = 0.0;
                 var sy = 0.0;
@@ -223,7 +223,7 @@ namespace Lotus.Maths
             var bl = (dx * dx) + (dy * dy);
             var cl = (ex * ex) + (ey * ey);
             var cross = (dx * ey) - (dy * ex);
-            if (Math.Abs(cross) < XMath.Epsilon_D)
+            if (Math.Abs(cross) < XMathConstants.Epsilon_D)
             {
                 return new Vector2d((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
             }
@@ -258,7 +258,7 @@ namespace Lotus.Maths
             var dirX = through.X - origin.X;
             var dirY = through.Y - origin.Y;
             var length = Math.Sqrt((dirX * dirX) + (dirY * dirY));
-            if (length < XMath.Epsilon_D)
+            if (length < XMathConstants.Epsilon_D)
             {
                 return ClampToBounds(origin, bounds);
             }

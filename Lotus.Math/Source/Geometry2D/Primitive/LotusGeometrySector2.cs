@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -378,7 +379,7 @@ namespace Lotus.Maths
         public bool IsEmpty
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Radius <= TNumber.Zero || Math.Abs(double.CreateChecked(SweepAngle)) <= double.Epsilon;
+            get => Radius <= TNumber.Zero || double.CreateChecked(SweepAngle).IsZeroWithTolerance();
         }
 
         /// <summary>
@@ -387,7 +388,7 @@ namespace Lotus.Maths
         public bool IsFullCircle
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => Math.Abs(double.CreateChecked(SweepAngle)) >= (Math.PI * 2.0) - 1e-9;
+            get => Math.Abs(double.CreateChecked(SweepAngle)) >= (Math.PI * 2.0) - XMathConstants.ZeroTolerance_D;
         }
 
         /// <summary>
@@ -443,7 +444,7 @@ namespace Lotus.Maths
                 var cy = double.CreateChecked(Center.Y);
                 var theta = double.CreateChecked(ClampedSweepRadians);
 
-                if (theta <= double.Epsilon || IsFullCircle)
+                if (theta.IsZeroWithTolerance() || IsFullCircle)
                 {
                     return new Vector2<TNumber>(TNumber.CreateChecked(cx), TNumber.CreateChecked(cy));
                 }
@@ -970,7 +971,7 @@ namespace Lotus.Maths
                 return false;
             }
 
-            if (sqrDist <= double.Epsilon || IsFullCircle)
+            if (sqrDist.IsZeroWithToleranceSqr() || IsFullCircle)
             {
                 return true;
             }

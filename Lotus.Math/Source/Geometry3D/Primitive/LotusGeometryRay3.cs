@@ -155,7 +155,7 @@ namespace Lotus.Maths
                 : double.CreateChecked(Vector3<TNumber>.Dot(in dirUnit, in toCenter));
             var radius = double.CreateChecked(sphere.Radius);
 
-            if (centerProjection + radius < -XMathConstants<TNumber>.Epsilon)
+            if (centerProjection + radius < -XMathConstants.ZeroTolerance_D)
             {
                 rayPoint = ray.Position;
                 spherePoint = sphere.ClosestPoint(in ray.Position);
@@ -163,7 +163,7 @@ namespace Lotus.Maths
             }
 
             var dist = double.CreateChecked(Vector3<TNumber>.Distance(in closestOnRay, in sphere.Center));
-            if (dist > radius + XMathConstants<TNumber>.Epsilon)
+            if (dist > radius + XMathConstants.ZeroTolerance_D)
             {
                 rayPoint = closestOnRay;
                 spherePoint = sphere.ClosestPoint(in closestOnRay);
@@ -208,7 +208,7 @@ namespace Lotus.Maths
             {
                 var t1 = double.CreateChecked(line1.ProjectParameter(in intersection));
                 var t2 = double.CreateChecked(line2.ProjectParameter(in intersection));
-                if (t1 >= -XMathConstants<TNumber>.Epsilon && t2 >= -XMathConstants<TNumber>.Epsilon)
+                if (t1 >= -XMathConstants.ZeroTolerance_D && t2 >= -XMathConstants.ZeroTolerance_D)
                 {
                     point = intersection;
                     return TIntersectType3D.Point;
@@ -307,7 +307,7 @@ namespace Lotus.Maths
             var posToCenter = sphere.Center - ray.Position;
             var centerProjection = double.CreateChecked(Vector3<TNumber>.Dot(in dirUnit, in posToCenter));
             var radius = double.CreateChecked(sphere.Radius);
-            if (centerProjection + radius < -XMathConstants<TNumber>.Epsilon)
+            if (centerProjection + radius < -XMathConstants.ZeroTolerance_D)
             {
                 hit = TIntersectHit3D<TNumber>.None();
                 return false;
@@ -315,15 +315,15 @@ namespace Lotus.Maths
 
             var sqrDistanceToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
             var sqrDistanceToIntersection = (radius * radius) - sqrDistanceToLine;
-            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection < -XMathConstants.ZeroToleranceSqr_D)
             {
                 hit = TIntersectHit3D<TNumber>.None();
                 return false;
             }
 
-            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection <= XMathConstants.ZeroToleranceSqr_D)
             {
-                if (centerProjection < -XMathConstants<TNumber>.Epsilon)
+                if (centerProjection < -XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit3D<TNumber>.None();
                     return false;
@@ -338,9 +338,9 @@ namespace Lotus.Maths
             var distanceA = centerProjection - distanceToIntersection;
             var distanceB = centerProjection + distanceToIntersection;
 
-            if (distanceA < -XMathConstants<TNumber>.Epsilon)
+            if (distanceA < -XMathConstants.ZeroTolerance_D)
             {
-                if (distanceB < -XMathConstants<TNumber>.Epsilon)
+                if (distanceB < -XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit3D<TNumber>.None();
                     return false;

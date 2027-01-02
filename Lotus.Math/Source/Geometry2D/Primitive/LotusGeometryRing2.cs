@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -823,7 +824,7 @@ namespace Lotus.Maths
             var rIn = double.CreateChecked(InnerRadius);
             var rOut = double.CreateChecked(OuterRadius);
 
-            if (dist <= double.Epsilon)
+            if (dist.IsZeroWithTolerance())
             {
                 return new Vector2<TNumber>(TNumber.CreateChecked(double.CreateChecked(cx + rIn)), TNumber.CreateChecked(double.CreateChecked(cy)));
             }

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -251,7 +252,7 @@ namespace Lotus.Maths
         public bool IsDegenerate
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => TNumber.Abs(SignedDoubleArea) <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance);
+            get => double.CreateChecked(TNumber.Abs(SignedDoubleArea)).IsZeroWithTolerance();
         }
 
         /// <summary>
@@ -286,7 +287,7 @@ namespace Lotus.Maths
                 var b = SideB;
                 var c = SideC;
                 var p = a + b + c;
-                if (p <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance))
+                if (double.CreateChecked(p).IsZeroWithTolerance())
                 {
                     return Centroid;
                 }
@@ -306,7 +307,7 @@ namespace Lotus.Maths
             get
             {
                 var s = SemiPerimeter;
-                return s <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance) ? TNumber.Zero : Area / s;
+                return double.CreateChecked(s).IsZeroWithTolerance() ? TNumber.Zero : Area / s;
             }
         }
 
@@ -341,7 +342,7 @@ namespace Lotus.Maths
                 var b = double.CreateChecked(SideB);
                 var c = double.CreateChecked(SideC);
                 var denom = 2.0 * b * c;
-                if (denom <= double.Epsilon) return TNumber.Zero;
+                if (denom.IsZeroWithToleranceSqr()) return TNumber.Zero;
                 var a = double.CreateChecked(SideA);
                 return TNumber.CreateChecked(Math.Acos(Math.Clamp(((b * b) + (c * c) - (a * a)) / denom, -1.0, 1.0)));
             }
@@ -358,7 +359,7 @@ namespace Lotus.Maths
                 var a = double.CreateChecked(SideA);
                 var c = double.CreateChecked(SideC);
                 var denom = 2.0 * a * c;
-                if (denom <= double.Epsilon) return TNumber.Zero;
+                if (denom.IsZeroWithToleranceSqr()) return TNumber.Zero;
                 var b = double.CreateChecked(SideB);
                 return TNumber.CreateChecked(Math.Acos(Math.Clamp(((a * a) + (c * c) - (b * b)) / denom, -1.0, 1.0)));
             }
@@ -375,7 +376,7 @@ namespace Lotus.Maths
                 var a = double.CreateChecked(SideA);
                 var b = double.CreateChecked(SideB);
                 var denom = 2.0 * a * b;
-                if (denom <= double.Epsilon) return TNumber.Zero;
+                if (denom.IsZeroWithToleranceSqr()) return TNumber.Zero;
                 var c = double.CreateChecked(SideC);
                 return TNumber.CreateChecked(Math.Acos(Math.Clamp(((a * a) + (b * b) - (c * c)) / denom, -1.0, 1.0)));
             }
@@ -780,7 +781,7 @@ namespace Lotus.Maths
             var v2y = py - ay;
 
             var denom = (v0x * v1y) - (v1x * v0y);
-            if (Math.Abs(denom) <= double.Epsilon)
+            if (denom.IsZeroWithToleranceSqr())
             {
                 return (TNumber.One / TNumber.CreateChecked(3.0), 
                         TNumber.One / TNumber.CreateChecked(3.0), 

@@ -354,13 +354,13 @@ namespace Lotus.Maths
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get
             {
-                var length = double.CreateChecked(Length);
-                if (length <= double.Epsilon)
+                var lenSqr = double.CreateChecked(SqrLength);
+                if (lenSqr <= XMathConstants.ZeroToleranceSqr_D)
                 {
                     return Zero;
                 }
 
-                var invLength = 1.0 / length;
+                var invLength = 1.0 / Math.Sqrt(lenSqr);
                 return new Vector2<TNumber>(
                     TNumber.CreateChecked(double.CreateChecked(X) * invLength),
                     TNumber.CreateChecked(double.CreateChecked(Y) * invLength));

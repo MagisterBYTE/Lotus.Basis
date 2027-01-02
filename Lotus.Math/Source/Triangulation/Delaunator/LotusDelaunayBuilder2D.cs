@@ -19,7 +19,7 @@ namespace Lotus.Maths
         /// Конструктор по умолчанию.
         /// </summary>
         public XDelaunayBuilder2D()
-            : this(XMath.Epsilon_D)
+            : this(XMathConstants.Epsilon_D)
         {
         }
 
@@ -34,7 +34,7 @@ namespace Lotus.Maths
                 throw new ArgumentOutOfRangeException(nameof(epsilon), "<epsilon> must be non-negative. Code: XDelaunayBuilder2D.ctor.01");
             }
 
-            _epsilon = epsilon > 0.0 ? epsilon : XMath.Epsilon_D;
+            _epsilon = epsilon > 0.0 ? epsilon : XMathConstants.Epsilon_D;
         }
         #endregion
 

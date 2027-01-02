@@ -14,9 +14,9 @@ namespace Lotus.Maths
         public void Vector2Df_Equals_OperatorOverload_ReturnsExpectedValue()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(2.0f, 3.0f);
-            var vector3 = new Vector2Df(1.0f, 1.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(2.0f, 3.0f);
+            var vector3 = new Vector2f(1.0f, 1.0f);
 
             // Act
             var equals1 = vector1 == vector2;
@@ -31,9 +31,9 @@ namespace Lotus.Maths
         public void Vector2Df_NotEquals_OperatorOverload_ReturnsExpectedValue()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(2.0f, 3.0f);
-            var vector3 = new Vector2Df(1.0f, 1.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(2.0f, 3.0f);
+            var vector3 = new Vector2f(1.0f, 1.0f);
 
             // Act
             var notEquals1 = vector1 != vector3;
@@ -48,8 +48,8 @@ namespace Lotus.Maths
         public void Vector2Df_Add_AddsVectorComponentsCorrectly()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(4.0f, 1.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(4.0f, 1.0f);
 
             // Act
             vector1 += vector2;
@@ -63,8 +63,8 @@ namespace Lotus.Maths
         public void Vector2Df_Subtract_SubtractsVectorComponentsCorrectly()
         {
             // Arrange
-            var vector1 = new Vector2Df(5.0f, 2.0f);
-            var vector2 = new Vector2Df(3.0f, 1.0f);
+            var vector1 = new Vector2f(5.0f, 2.0f);
+            var vector2 = new Vector2f(3.0f, 1.0f);
 
             // Act
             vector1 -= vector2;
@@ -78,7 +78,7 @@ namespace Lotus.Maths
         public void Vector2Df_MultiplyByScalar_MultipliesVectorByScalar()
         {
             // Arrange
-            var vector = new Vector2Df(2.0f, 3.0f);
+            var vector = new Vector2f(2.0f, 3.0f);
             var scalar = 3.0f;
 
             // Act
@@ -93,7 +93,7 @@ namespace Lotus.Maths
         public void Vector2Df_DivideByScalar_DividesVectorByScalar()
         {
             // Arrange
-            var vector = new Vector2Df(6.0f, 9.0f);
+            var vector = new Vector2f(6.0f, 9.0f);
             var scalar = 3.0f;
 
             // Act
@@ -108,8 +108,8 @@ namespace Lotus.Maths
         public void Vector2Df_Distance_ReturnsCorrectDistance()
         {
             // Arrange
-            var vector1 = new Vector2Df(0.0f, 0.0f);
-            var vector2 = new Vector2Df(3.0f, 4.0f);
+            var vector1 = new Vector2f(0.0f, 0.0f);
+            var vector2 = new Vector2f(3.0f, 4.0f);
 
             // Act
             var distance = vector1.Distance(vector2);
@@ -122,8 +122,8 @@ namespace Lotus.Maths
         public void Vector2Df_Dot_ReturnsCorrectDotProduct()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(4.0f, 5.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(4.0f, 5.0f);
 
             // Act
             var dotProduct = vector1.Dot(vector2);
@@ -136,11 +136,11 @@ namespace Lotus.Maths
         public void Vector2Df_SetMaximize_SetsComponentsToMaxValues()
         {
             // Arrange
-            var vector = new Vector2Df(2.0f, 3.0f);
-            var vectorToMaximizeTo = new Vector2Df(4.0f, 1.0f);
+            var vector = new Vector2f(2.0f, 3.0f);
+            var vectorToMaximizeTo = new Vector2f(4.0f, 1.0f);
 
             // Act
-            vector.SetMaximize(vector, vectorToMaximizeTo);
+            vector = Vector2f.Max(vector, vectorToMaximizeTo);
 
             // ClassicAssert
             ClassicAssert.AreEqual(4.0f, vector.X);
@@ -151,8 +151,8 @@ namespace Lotus.Maths
         public void Vector2Df_SqrDistance_ReturnsCorrectSquaredDistance()
         {
             // Arrange
-            //var vector1 = new Vector2Df(0.0f, 0.0f);
-            //var vector2 = new Vector2Df(3.0f, 4.0f);
+            //var vector1 = new Vector2f(0.0f, 0.0f);
+            //var vector2 = new Vector2f(3.0f, 4.0f);
 
             //// Act
             //var sqrDistance = vector1.SqrLength(vector2);
@@ -165,8 +165,8 @@ namespace Lotus.Maths
         public void Vector2Df_PerpDot_ReturnsCorrectPerpendicularDotProduct()
         {
             // Arrange
-            //var vector1 = new Vector2Df(1.0f, 0.0f);
-            //var vector2 = new Vector2Df(0.0f, 1.0f);
+            //var vector1 = new Vector2f(1.0f, 0.0f);
+            //var vector2 = new Vector2f(0.0f, 1.0f);
 
             //// Act
             //var perpDot = vector1.PerpDot(vector2);
@@ -179,7 +179,7 @@ namespace Lotus.Maths
         public void Vector2Df_Normalized_ReturnsNormalizedVector()
         {
             // Arrange
-            var vector = new Vector2Df(3.0f, 4.0f);
+            var vector = new Vector2f(3.0f, 4.0f);
 
             // Act
             var normalized = vector.Normalized;
@@ -194,10 +194,10 @@ namespace Lotus.Maths
         public void Vector2Df_Normalize_NormalizesVector()
         {
             // Arrange
-            var vector = new Vector2Df(3.0f, 4.0f);
+            var vector = new Vector2f(3.0f, 4.0f);
 
             // Act
-            vector.Normalize();
+            vector = vector.Normalized;
 
             // Assert
             ClassicAssert.AreEqual(1.0f, vector.Length, 0.001f);
@@ -207,7 +207,7 @@ namespace Lotus.Maths
         public void Vector2Df_SerializeToString_ReturnsCorrectString()
         {
             // Arrange
-            var vector = new Vector2Df(2.5f, 3.7f);
+            var vector = new Vector2f(2.5f, 3.7f);
 
             // Act
             var result = vector.SerializeToString();
@@ -225,7 +225,7 @@ namespace Lotus.Maths
             var data = "2.5; 3.7";
 
             // Act
-            var result = Vector2Df.DeserializeFromString(data);
+            var result = Vector2f.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(2.5f, result.X, 0.001f);
@@ -236,11 +236,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticDot_ReturnsCorrectDotProduct()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(4.0f, 5.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(4.0f, 5.0f);
 
             // Act
-            var result = Vector2Df.Dot(in vector1, in vector2);
+            var result = Vector2f.Dot(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(23.0f, result);
@@ -250,11 +250,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticDistance_ReturnsCorrectDistance()
         {
             // Arrange
-            var vector1 = new Vector2Df(0.0f, 0.0f);
-            var vector2 = new Vector2Df(3.0f, 4.0f);
+            var vector1 = new Vector2f(0.0f, 0.0f);
+            var vector2 = new Vector2f(3.0f, 4.0f);
 
             // Act
-            var result = Vector2Df.Distance(in vector1, in vector2);
+            var result = Vector2f.Distance(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result);
@@ -264,12 +264,12 @@ namespace Lotus.Maths
         public void Vector2Df_StaticLerp_ReturnsInterpolatedVector()
         {
             // Arrange
-            var from = new Vector2Df(0.0f, 0.0f);
-            var to = new Vector2Df(10.0f, 20.0f);
+            var from = new Vector2f(0.0f, 0.0f);
+            var to = new Vector2f(10.0f, 20.0f);
             var time = 0.5f;
 
             // Act
-            var result = Vector2Df.Lerp(in from, in to, time);
+            var result = Vector2f.Lerp(in from, in to, time);
 
             // Assert
             ClassicAssert.AreEqual(5.0f, result.X);
@@ -280,11 +280,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticMax_ReturnsMaxComponents()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 5.0f);
-            var vector2 = new Vector2Df(4.0f, 3.0f);
+            var vector1 = new Vector2f(2.0f, 5.0f);
+            var vector2 = new Vector2f(4.0f, 3.0f);
 
             // Act
-            var result = Vector2Df.Max(in vector1, in vector2);
+            var result = Vector2f.Max(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(4.0f, result.X);
@@ -295,11 +295,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticMin_ReturnsMinComponents()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 5.0f);
-            var vector2 = new Vector2Df(4.0f, 3.0f);
+            var vector1 = new Vector2f(2.0f, 5.0f);
+            var vector2 = new Vector2f(4.0f, 3.0f);
 
             // Act
-            var result = Vector2Df.Min(in vector1, in vector2);
+            var result = Vector2f.Min(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(2.0f, result.X);
@@ -310,11 +310,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticReflect_ReturnsReflectedVector()
         {
             // Arrange
-            var vector = new Vector2Df(1.0f, 0.0f);
-            var normal = new Vector2Df(0.0f, 1.0f);
+            var vector = new Vector2f(1.0f, 0.0f);
+            var normal = new Vector2f(0.0f, 1.0f);
 
             // Act
-            var result = Vector2Df.Reflect(in vector, in normal);
+            var result = Vector2f.Reflect(in vector, in normal);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result.X, 0.001f);
@@ -325,11 +325,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticApproximately_WithSimilarVectors_ReturnsTrue()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(2.001f, 3.001f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(2.001f, 3.001f);
 
             // Act
-            var result = Vector2Df.Approximately(in vector1, in vector2, 0.01f);
+            var result = Vector2f.Approximately(in vector1, in vector2, 0.01f);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -339,11 +339,11 @@ namespace Lotus.Maths
         public void Vector2Df_StaticApproximately_WithDifferentVectors_ReturnsFalse()
         {
             // Arrange
-            var vector1 = new Vector2Df(2.0f, 3.0f);
-            var vector2 = new Vector2Df(5.0f, 6.0f);
+            var vector1 = new Vector2f(2.0f, 3.0f);
+            var vector2 = new Vector2f(5.0f, 6.0f);
 
             // Act
-            var result = Vector2Df.Approximately(in vector1, in vector2, 0.01f);
+            var result = Vector2f.Approximately(in vector1, in vector2, 0.01f);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -353,11 +353,11 @@ namespace Lotus.Maths
         public void Vector2D_StaticDot_ReturnsCorrectDotProduct()
         {
             // Arrange
-            var vector1 = new Vector2D(2.0, 3.0);
-            var vector2 = new Vector2D(4.0, 5.0);
+            var vector1 = new Vector2d(2.0, 3.0);
+            var vector2 = new Vector2d(4.0, 5.0);
 
             // Act
-            var result = Vector2D.Dot(in vector1, in vector2);
+            var result = Vector2d.Dot(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(23.0, result);
@@ -367,11 +367,11 @@ namespace Lotus.Maths
         public void Vector2D_StaticDistance_ReturnsCorrectDistance()
         {
             // Arrange
-            var vector1 = new Vector2D(0.0, 0.0);
-            var vector2 = new Vector2D(3.0, 4.0);
+            var vector1 = new Vector2d(0.0, 0.0);
+            var vector2 = new Vector2d(3.0, 4.0);
 
             // Act
-            var result = Vector2D.Distance(in vector1, in vector2);
+            var result = Vector2d.Distance(in vector1, in vector2);
 
             // Assert
             ClassicAssert.AreEqual(5.0, result);
@@ -381,7 +381,7 @@ namespace Lotus.Maths
         public void Vector2D_Length_ReturnsCorrectLength()
         {
             // Arrange
-            var vector = new Vector2D(3.0, 4.0);
+            var vector = new Vector2d(3.0, 4.0);
 
             // Act
             var result = vector.Length;
@@ -394,7 +394,7 @@ namespace Lotus.Maths
         public void Vector2D_SqrLength_ReturnsCorrectSquaredLength()
         {
             // Arrange
-            var vector = new Vector2D(3.0, 4.0);
+            var vector = new Vector2d(3.0, 4.0);
 
             // Act
             var result = vector.SqrLength;
@@ -407,7 +407,7 @@ namespace Lotus.Maths
         public void Vector2D_Normalized_ReturnsNormalizedVector()
         {
             // Arrange
-            var vector = new Vector2D(3.0, 4.0);
+            var vector = new Vector2d(3.0, 4.0);
 
             // Act
             var normalized = vector.Normalized;
@@ -422,12 +422,12 @@ namespace Lotus.Maths
         public void Vector2D_StaticLerp_ReturnsInterpolatedVector()
         {
             // Arrange
-            var from = new Vector2D(0.0, 0.0);
-            var to = new Vector2D(10.0, 20.0);
+            var from = new Vector2d(0.0, 0.0);
+            var to = new Vector2d(10.0, 20.0);
             var time = 0.5;
 
             // Act
-            var result = Vector2D.Lerp(in from, in to, time);
+            var result = Vector2d.Lerp(in from, in to, time);
 
             // Assert
             ClassicAssert.AreEqual(5.0, result.X);
@@ -438,11 +438,11 @@ namespace Lotus.Maths
         public void Vector2D_StaticAngle_ReturnsCorrectAngle()
         {
             // Arrange
-            var from = new Vector2D(1.0, 0.0);
-            var to = new Vector2D(0.0, 1.0);
+            var from = new Vector2d(1.0, 0.0);
+            var to = new Vector2d(0.0, 1.0);
 
             // Act
-            var result = Vector2D.Angle(in from, in to);
+            var result = Vector2d.AngleDegrees(in from, in to);
 
             // Assert
             ClassicAssert.AreEqual(90.0, result, 0.1);
@@ -452,11 +452,11 @@ namespace Lotus.Maths
         public void Vector2D_StaticCos_ReturnsCorrectCosine()
         {
             // Arrange
-            var from = new Vector2D(1.0, 0.0);
-            var to = new Vector2D(0.0, 1.0);
+            var from = new Vector2d(1.0, 0.0);
+            var to = new Vector2d(0.0, 1.0);
 
             // Act
-            var result = Vector2D.Cos(in from, in to);
+            var result = Vector2d.Cos(in from, in to);
 
             // Assert
             ClassicAssert.AreEqual(0.0, result, 0.001);
@@ -469,7 +469,7 @@ namespace Lotus.Maths
             var data = "2.5; 3.7";
 
             // Act
-            var result = Vector2D.DeserializeFromString(data);
+            var result = Vector2d.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(2.5, result.X, 0.001);

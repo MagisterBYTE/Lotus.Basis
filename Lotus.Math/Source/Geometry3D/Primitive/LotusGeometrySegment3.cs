@@ -232,7 +232,7 @@ namespace Lotus.Maths
             var dist = double.CreateChecked(Vector3<TNumber>.Distance(in closestOnSegment, in sphere.Center));
             var radius = double.CreateChecked(sphere.Radius);
 
-            if (dist <= radius + XMathConstants<TNumber>.Epsilon)
+            if (dist <= radius + XMathConstants.ZeroTolerance_D)
             {
                 if (TryIntersect(in segment, in sphere, out TIntersectHit3D<TNumber> hit) &&
                     hit.IntersectType != TIntersectType3D.None)
@@ -281,18 +281,18 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Поиск точки пересечения двух отрезков с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
+        /// Поиск точки пересечения двух отрезков с порогом нуля (<c>ZeroTolerance</c>).
         /// </summary>
         /// <param name="a">Первый отрезок.</param>
         /// <param name="b">Второй отрезок.</param>
         /// <param name="intersection">Точка пересечения (середина между ближайшими точками) или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <returns><see langword="true"/>, если расстояние между отрезками в пределах <c>Epsilon</c>; иначе <see langword="false"/>.</returns>
+        /// <returns><see langword="true"/>, если расстояние между отрезками в пределах <c>ZeroTolerance</c>; иначе <see langword="false"/>.</returns>
         public static bool TryIntersect(in Segment3<TNumber> a, in Segment3<TNumber> b, out Vector3<TNumber> intersection)
         {
             ClosestPoints(in a, in b, out var pointOnA, out var pointOnB);
-            if (pointOnA.X.ApproximatelyWithEpsilon(pointOnB.X) &&
-                pointOnA.Y.ApproximatelyWithEpsilon(pointOnB.Y) &&
-                pointOnA.Z.ApproximatelyWithEpsilon(pointOnB.Z))
+            if (pointOnA.X.ApproximatelyWithTolerance(pointOnB.X) &&
+                pointOnA.Y.ApproximatelyWithTolerance(pointOnB.Y) &&
+                pointOnA.Z.ApproximatelyWithTolerance(pointOnB.Z))
             {
                 intersection = new Vector3<TNumber>(
                     TNumber.CreateChecked((double.CreateChecked(pointOnA.X) + double.CreateChecked(pointOnB.X)) * 0.5),
@@ -343,12 +343,12 @@ namespace Lotus.Maths
             var segmentStartToCenter = sphereCenter - start;
             var fromStartToEnd = end - start;
             var segmentLength = double.CreateChecked(fromStartToEnd.Length);
-            if (segmentLength < XMathConstants<TNumber>.Epsilon)
+            if (segmentLength.IsZeroWithTolerance())
             {
                 var distanceToPoint = double.CreateChecked(segmentStartToCenter.Length);
-                if (distanceToPoint < sphereRadius + XMathConstants<TNumber>.Epsilon)
+                if (distanceToPoint < sphereRadius + XMathConstants.ZeroTolerance_D)
                 {
-                    if (distanceToPoint > sphereRadius - XMathConstants<TNumber>.Epsilon)
+                    if (distanceToPoint > sphereRadius - XMathConstants.ZeroTolerance_D)
                     {
                         hit = TIntersectHit3D<TNumber>.Point(in start);
                         return true;
@@ -364,8 +364,8 @@ namespace Lotus.Maths
 
             var segmentDirection = fromStartToEnd.Normalized;
             var centerProjection = double.CreateChecked(Vector3<TNumber>.Dot(in segmentDirection, in segmentStartToCenter));
-            if (centerProjection + sphereRadius < -XMathConstants<TNumber>.Epsilon ||
-                centerProjection - sphereRadius > segmentLength + XMathConstants<TNumber>.Epsilon)
+            if (centerProjection + sphereRadius < -XMathConstants.ZeroTolerance_D ||
+                centerProjection - sphereRadius > segmentLength + XMathConstants.ZeroTolerance_D)
             {
                 hit = TIntersectHit3D<TNumber>.None();
                 return false;
@@ -373,16 +373,16 @@ namespace Lotus.Maths
 
             var sqrDistanceToLine = double.CreateChecked(segmentStartToCenter.SqrLength) - (centerProjection * centerProjection);
             var sqrDistanceToIntersection = (sphereRadius * sphereRadius) - sqrDistanceToLine;
-            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection < -XMathConstants.ZeroToleranceSqr_D)
             {
                 hit = TIntersectHit3D<TNumber>.None();
                 return false;
             }
 
-            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection <= XMathConstants.ZeroToleranceSqr_D)
             {
-                if (centerProjection < -XMathConstants<TNumber>.Epsilon ||
-                    centerProjection > segmentLength + XMathConstants<TNumber>.Epsilon)
+                if (centerProjection < -XMathConstants.ZeroTolerance_D ||
+                    centerProjection > segmentLength + XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit3D<TNumber>.None();
                     return false;
@@ -397,8 +397,8 @@ namespace Lotus.Maths
             var distanceA = centerProjection - distanceToIntersection;
             var distanceB = centerProjection + distanceToIntersection;
 
-            var pointAIsAfterSegmentStart = distanceA > -XMathConstants<TNumber>.Epsilon;
-            var pointBIsBeforeSegmentEnd = distanceB < segmentLength + XMathConstants<TNumber>.Epsilon;
+            var pointAIsAfterSegmentStart = distanceA > -XMathConstants.ZeroTolerance_D;
+            var pointBIsBeforeSegmentEnd = distanceB < segmentLength + XMathConstants.ZeroTolerance_D;
 
             if (pointAIsAfterSegmentStart && pointBIsBeforeSegmentEnd)
             {
@@ -415,7 +415,7 @@ namespace Lotus.Maths
                 return true;
             }
 
-            var pointAIsBeforeSegmentEnd = distanceA < segmentLength + XMathConstants<TNumber>.Epsilon;
+            var pointAIsBeforeSegmentEnd = distanceA < segmentLength + XMathConstants.ZeroTolerance_D;
             if (pointAIsAfterSegmentStart && pointAIsBeforeSegmentEnd)
             {
                 var pointA = start + (segmentDirection * TNumber.CreateChecked(distanceA));
@@ -423,7 +423,7 @@ namespace Lotus.Maths
                 return true;
             }
 
-            var pointBIsAfterSegmentStart = distanceB > -XMathConstants<TNumber>.Epsilon;
+            var pointBIsAfterSegmentStart = distanceB > -XMathConstants.ZeroTolerance_D;
             if (pointBIsAfterSegmentStart && pointBIsBeforeSegmentEnd)
             {
                 var pointB = start + (segmentDirection * TNumber.CreateChecked(distanceB));

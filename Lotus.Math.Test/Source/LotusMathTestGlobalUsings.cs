@@ -1,3 +1,10 @@
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using Lotus.Maths.Extensions;
+
+// Geometry2D
 global using Bounds2d = Lotus.Maths.Bounds2<double>;
 global using Bounds2f = Lotus.Maths.Bounds2<float>;
 global using Bounds2i = Lotus.Maths.Bounds2<int>;
@@ -34,3 +41,41 @@ global using Triangle2i = Lotus.Maths.Triangle2<int>;
 global using Vector2d = Lotus.Maths.Vector2<double>;
 global using Vector2f = Lotus.Maths.Vector2<float>;
 global using Vector2i = Lotus.Maths.Vector2<int>;
+global using Matrix2x2d = Lotus.Maths.Matrix2x2<double>;
+global using Matrix2x2f = Lotus.Maths.Matrix2x2<float>;
+global using Matrix2x2i = Lotus.Maths.Matrix2x2<int>;
+global using Matrix3x2d = Lotus.Maths.Matrix3x2<double>;
+global using Matrix3x2f = Lotus.Maths.Matrix3x2<float>;
+global using Matrix3x2i = Lotus.Maths.Matrix3x2<int>;
+
+// Geometry3D
+global using Line3d = Lotus.Maths.Line3<double>;
+global using Line3f = Lotus.Maths.Line3<float>;
+global using Line3i = Lotus.Maths.Line3<int>;
+global using Plane3d = Lotus.Maths.Plane3<double>;
+global using Plane3f = Lotus.Maths.Plane3<float>;
+global using Plane3i = Lotus.Maths.Plane3<int>;
+global using Ray3d = Lotus.Maths.Ray3<double>;
+global using Ray3f = Lotus.Maths.Ray3<float>;
+global using Ray3i = Lotus.Maths.Ray3<int>;
+global using Segment3d = Lotus.Maths.Segment3<double>;
+global using Segment3f = Lotus.Maths.Segment3<float>;
+global using Segment3i = Lotus.Maths.Segment3<int>;
+global using Sphere3d = Lotus.Maths.Sphere3<double>;
+global using Sphere3f = Lotus.Maths.Sphere3<float>;
+global using Sphere3i = Lotus.Maths.Sphere3<int>;
+global using Vector3d = Lotus.Maths.Vector3<double>;
+global using Vector3f = Lotus.Maths.Vector3<float>;
+global using Vector3i = Lotus.Maths.Vector3<int>;
+global using Vector4d = Lotus.Maths.Vector4<double>;
+global using Vector4f = Lotus.Maths.Vector4<float>;
+global using Vector4i = Lotus.Maths.Vector4<int>;
+global using Quaternion3d = Lotus.Maths.Quaternion3<double>;
+global using Quaternion3f = Lotus.Maths.Quaternion3<float>;
+global using Quaternion3i = Lotus.Maths.Quaternion3<int>;
+global using Matrix3x3d = Lotus.Maths.Matrix3x3<double>;
+global using Matrix3x3f = Lotus.Maths.Matrix3x3<float>;
+global using Matrix3x3i = Lotus.Maths.Matrix3x3<int>;
+global using Matrix4x4d = Lotus.Maths.Matrix4x4<double>;
+global using Matrix4x4f = Lotus.Maths.Matrix4x4<float>;
+global using Matrix4x4i = Lotus.Maths.Matrix4x4<int>;

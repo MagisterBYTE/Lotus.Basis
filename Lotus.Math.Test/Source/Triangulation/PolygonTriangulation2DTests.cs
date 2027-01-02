@@ -16,17 +16,17 @@ namespace Lotus.Maths
             var input = new PolygonTriangulationInput2D();
             input.SetOuterContour(
             [
-                new Vector2D(0, 0),
-                new Vector2D(0, 4),
-                new Vector2D(4, 4),
-                new Vector2D(4, 0),
-                new Vector2D(0, 0)
+                new Vector2d(0, 0),
+                new Vector2d(0, 4),
+                new Vector2d(4, 4),
+                new Vector2d(4, 0),
+                new Vector2d(0, 0)
             ]);
             input.AddHole(
             [
-                new Vector2D(1, 1),
-                new Vector2D(2, 1),
-                new Vector2D(1, 2)
+                new Vector2d(1, 1),
+                new Vector2d(2, 1),
+                new Vector2d(1, 2)
             ]);
 
             // Act
@@ -45,15 +45,15 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(3, 0),
-                new Vector2D(0, 3)
+                new Vector2d(0, 0),
+                new Vector2d(3, 0),
+                new Vector2d(0, 3)
             ]);
             input.AddHole(
             [
-                new Vector2D(1, 1),
-                new Vector2D(1, 1),
-                new Vector2D(1, 1)
+                new Vector2d(1, 1),
+                new Vector2d(1, 1),
+                new Vector2d(1, 1)
             ]);
 
             // Act
@@ -69,9 +69,9 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(1, 0),
-                new Vector2D(0.5, 0)
+                new Vector2d(0, 0),
+                new Vector2d(1, 0),
+                new Vector2d(0.5, 0)
             ]);
 
             // Act & Assert
@@ -86,10 +86,10 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(2, 0),
-                new Vector2D(2, 2),
-                new Vector2D(0, 2)
+                new Vector2d(0, 0),
+                new Vector2d(2, 0),
+                new Vector2d(2, 2),
+                new Vector2d(0, 2)
             ]);
 
             // Act
@@ -106,11 +106,11 @@ namespace Lotus.Maths
             // Arrange: concave quad (arrow notch)
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(3, 0),
-                new Vector2D(1, 1),
-                new Vector2D(3, 2),
-                new Vector2D(0, 2)
+                new Vector2d(0, 0),
+                new Vector2d(3, 0),
+                new Vector2d(1, 1),
+                new Vector2d(3, 2),
+                new Vector2d(0, 2)
             ]);
             var expectedArea = Math.Abs(XPolygonPreprocessor.ComputeSignedArea(input.OuterContour));
 
@@ -128,17 +128,17 @@ namespace Lotus.Maths
             // Arrange: unit square with smaller square hole
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(4, 0),
-                new Vector2D(4, 4),
-                new Vector2D(0, 4)
+                new Vector2d(0, 0),
+                new Vector2d(4, 0),
+                new Vector2d(4, 4),
+                new Vector2d(0, 4)
             ]);
             input.AddHole(
             [
-                new Vector2D(1, 1),
-                new Vector2D(1, 2),
-                new Vector2D(2, 2),
-                new Vector2D(2, 1)
+                new Vector2d(1, 1),
+                new Vector2d(1, 2),
+                new Vector2d(2, 2),
+                new Vector2d(2, 1)
             ]);
 
             // Act
@@ -155,14 +155,14 @@ namespace Lotus.Maths
             // Arrange: simple concave "C" / comb-like polygon
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(5, 0),
-                new Vector2D(5, 1),
-                new Vector2D(1, 1),
-                new Vector2D(1, 2),
-                new Vector2D(5, 2),
-                new Vector2D(5, 3),
-                new Vector2D(0, 3)
+                new Vector2d(0, 0),
+                new Vector2d(5, 0),
+                new Vector2d(5, 1),
+                new Vector2d(1, 1),
+                new Vector2d(1, 2),
+                new Vector2d(5, 2),
+                new Vector2d(5, 3),
+                new Vector2d(0, 3)
             ]);
             var expectedArea = Math.Abs(XPolygonPreprocessor.ComputeSignedArea(input.OuterContour));
 
@@ -180,12 +180,12 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(2, 0),
-                new Vector2D(2, 2),
-                new Vector2D(0, 2)
+                new Vector2d(0, 0),
+                new Vector2d(2, 0),
+                new Vector2d(2, 2),
+                new Vector2d(0, 2)
             ]);
-            input.AddSteinerPoint(new Vector2D(1, 1));
+            input.AddSteinerPoint(new Vector2d(1, 1));
 
             // Act
             var mesh = XTriangulation2D.TriangulatePolygon(input);
@@ -202,17 +202,17 @@ namespace Lotus.Maths
             // Arrange: outer + one hole (nested holes as separate contours)
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(6, 0),
-                new Vector2D(6, 6),
-                new Vector2D(0, 6)
+                new Vector2d(0, 0),
+                new Vector2d(6, 0),
+                new Vector2d(6, 6),
+                new Vector2d(0, 6)
             ]);
             input.AddHole(
             [
-                new Vector2D(2, 2),
-                new Vector2D(2, 4),
-                new Vector2D(4, 4),
-                new Vector2D(4, 2)
+                new Vector2d(2, 2),
+                new Vector2d(2, 4),
+                new Vector2d(4, 4),
+                new Vector2d(4, 2)
             ]);
 
             // Act

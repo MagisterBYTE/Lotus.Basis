@@ -66,7 +66,7 @@ namespace Lotus.Maths
         public void XTriangulation2D_TriangulatePoints_WithVector2D_Works()
         {
             // Arrange
-            Vector2D[] points =
+            Vector2d[] points =
             [
                 new(0, 0),
                 new(2, 0),

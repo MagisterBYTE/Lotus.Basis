@@ -84,7 +84,7 @@ namespace Lotus.Maths
         /// <returns>Статус равенства вершин.</returns>
         public readonly bool Equals(Mesh2DVertex other)
         {
-            return Vector2d.Approximately(in Position, in other.Position, XMath.Epsilon_F);
+            return Vector2d.Approximately(in Position, in other.Position, XMathConstants.Epsilon_F);
         }
 
         /// <summary>

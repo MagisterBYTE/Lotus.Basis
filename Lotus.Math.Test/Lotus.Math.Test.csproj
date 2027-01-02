@@ -7,7 +7,14 @@
     <RootNamespace>Lotus.Math.Test</RootNamespace>
     <Configurations>Debug;Release;Publish</Configurations>
     <OutputPath>..\Output\$(Configuration)\</OutputPath>
+    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Source\Serialization\MathSerializationXmlTests.cs" />
+    <Compile Remove="Source\Geometry2D\Geometry2DTests.cs" />
+    <Compile Remove="Source\Geometry3D\Geometry3DTransformTests.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />

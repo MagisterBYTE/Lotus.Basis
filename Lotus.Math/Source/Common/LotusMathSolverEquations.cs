@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -31,10 +32,10 @@ namespace Lotus.Maths
             var da = double.CreateChecked(a);
             var db = double.CreateChecked(b);
 
-            if (Math.Abs(da) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (da.IsZeroWithTolerance())
             {
                 x = 0.0;
-                return Math.Abs(db) <= XMathConstants<TNumber>.ZeroTolerance ? 0 : -1;
+                return db.IsZeroWithTolerance() ? 0 : -1;
             }
 
             x = -db / da;
@@ -67,7 +68,7 @@ namespace Lotus.Maths
             var dc = double.CreateChecked(c);
 
             // Вырожденный случай: линейное уравнение bx + c = 0
-            if (Math.Abs(da) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (da.IsZeroWithTolerance())
             {
                 var linearStatus = SolveLinearEquation(db, dc, out x1);
                 if (linearStatus == 1)
@@ -84,7 +85,7 @@ namespace Lotus.Maths
             // Дискриминант
             var d = (db * db) - (4.0 * da * dc);
 
-            if (Math.Abs(d) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (d.IsZeroWithTolerance())
             {
                 x1 = -db / (2.0 * da);
                 x2 = x1;
@@ -103,7 +104,7 @@ namespace Lotus.Maths
             var q = -0.5 * (db + Math.CopySign(sqrtD, db));
 
             var r1 = q / da;
-            var r2 = Math.Abs(q) > XMathConstants<TNumber>.ZeroTolerance ? dc / q : (-db + sqrtD) / (2.0 * da);
+            var r2 = q.IsZeroWithTolerance() ? (-db + sqrtD) / (2.0 * da) : dc / q;
 
             if (r1 <= r2)
             {
@@ -147,7 +148,7 @@ namespace Lotus.Maths
             x3 = 0.0;
 
             // Сведение к квадратному уравнению при a == 0
-            if (Math.Abs(da) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (da.IsZeroWithTolerance())
             {
                 var quadStatus = SolveQuadraticEquation(db, dc, dd, out x1, out x2);
                 return quadStatus switch
@@ -173,9 +174,9 @@ namespace Lotus.Maths
             var discriminant = (halfQ * halfQ) + (thirdP * thirdP * thirdP);
             var offset = a1 / 3.0;
 
-            if (Math.Abs(discriminant) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (discriminant.IsZeroWithTolerance())
             {
-                if (Math.Abs(halfQ) <= XMathConstants<TNumber>.ZeroTolerance)
+                if (halfQ.IsZeroWithTolerance())
                 {
                     // Тройной вещественный корень
                     x1 = -offset;
@@ -263,7 +264,7 @@ namespace Lotus.Maths
 
             static void AddRootsForT(double t, Span<double> buffer, ref int currentCount)
             {
-                if (Math.Abs(t) <= XMathConstants<TNumber>.ZeroTolerance)
+                if (t.IsZeroWithTolerance())
                 {
                     buffer[currentCount++] = 0.0;
                 }
@@ -276,7 +277,7 @@ namespace Lotus.Maths
             }
 
             AddRootsForT(t1, roots, ref count);
-            if (quadStatus == 1 && Math.Abs(t2 - t1) > XMathConstants<TNumber>.ZeroTolerance)
+            if (quadStatus == 1 && !t2.ApproximatelyWithTolerance(t1))
             {
                 AddRootsForT(t2, roots, ref count);
             }
@@ -309,7 +310,7 @@ namespace Lotus.Maths
             var dc2 = double.CreateChecked(c2);
 
             var det = (da1 * db2) - (db1 * da2);
-            if (Math.Abs(det) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (det.IsZeroWithTolerance())
             {
                 x = 0.0;
                 y = 0.0;
@@ -346,7 +347,7 @@ namespace Lotus.Maths
             var c13 = (m21 * m32) - (m22 * m31);
 
             var det = (m11 * c11) + (m12 * c12) + (m13 * c13);
-            if (Math.Abs(det) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (det.IsZeroWithTolerance())
             {
                 x = 0.0;
                 y = 0.0;

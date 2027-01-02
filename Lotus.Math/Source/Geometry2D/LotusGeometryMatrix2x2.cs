@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -421,7 +422,7 @@ namespace Lotus.Maths
         {
             var determinant = value.Determinant();
 
-            if (Math.Abs(determinant) <= double.Epsilon)
+            if (determinant.IsZeroWithTolerance())
             {
                 result = Identity;
                 return;
@@ -450,7 +451,7 @@ namespace Lotus.Maths
         {
             var determinant = value.Determinant();
 
-            if (Math.Abs(determinant) <= double.Epsilon)
+            if (determinant.IsZeroWithTolerance())
             {
                 result = Identity;
                 return false;

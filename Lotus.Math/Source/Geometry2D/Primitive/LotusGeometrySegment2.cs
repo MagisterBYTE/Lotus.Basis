@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -193,8 +194,8 @@ namespace Lotus.Maths
             var dir2 = segment2.Direction;
             var denom = Vector2<TNumber>.DotPerp(in dir1, in dir2);
             var diff = segment1.Start - segment2.Start;
-            if (Math.Abs(denom) <= XMathConstants<TNumber>.ZeroTolerance &&
-            Math.Abs(Vector2<TNumber>.DotPerp(in dir1, in diff)) <= XMathConstants<TNumber>.Epsilon &&
+            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D &&
+            Math.Abs(Vector2<TNumber>.DotPerp(in dir1, in diff)) <= XMathConstants.ZeroTolerance_D &&
             !segment1.IsDegenerate && !segment2.IsDegenerate)
             {
                 var dir1Unit = dir1.Normalized;
@@ -205,14 +206,14 @@ namespace Lotus.Maths
                 var max2 = Math.Max(t2Start, t2End);
                 var overlapStart = Math.Max(0.0, min2);
                 var overlapEnd = Math.Min(len1, max2);
-                if (overlapEnd - overlapStart > XMathConstants<TNumber>.Epsilon)
+                if (overlapEnd - overlapStart > XMathConstants.ZeroTolerance_D)
                 {
                     var p1 = segment1.Start + (dir1Unit * overlapStart);
                     var p2 = segment1.Start + (dir1Unit * overlapEnd);
                     hit = TIntersectHit2D<TNumber>.Segment(in p1, in p2);
                     return true;
                 }
-                if (Math.Abs(overlapEnd - overlapStart) <= XMathConstants<TNumber>.Epsilon && overlapStart >= -XMathConstants<TNumber>.Epsilon && overlapStart <= len1 + XMathConstants<TNumber>.Epsilon)
+                if (Math.Abs(overlapEnd - overlapStart) <= XMathConstants.ZeroTolerance_D && overlapStart >= -XMathConstants.ZeroTolerance_D && overlapStart <= len1 + XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit2D<TNumber>.Point(segment1.Start + (dir1Unit * overlapStart));
                     return true;
@@ -233,7 +234,7 @@ namespace Lotus.Maths
             out TIntersectHit2D<TNumber> hit)
         {
             var segLen = double.CreateChecked(segment.Length);
-            if (segLen <= XMathConstants<TNumber>.ZeroTolerance)
+            if (segLen <= XMathConstants.ZeroTolerance_D)
             {
                 if (circle.IsOnCircumference(in segment.Start))
                 {
@@ -251,7 +252,7 @@ namespace Lotus.Maths
             }
             if (rayHit.IntersectType == TIntersectType2D.Point)
             {
-                if (double.CreateChecked(rayHit.Distance1) <= segLen + XMathConstants<TNumber>.Epsilon)
+                if (double.CreateChecked(rayHit.Distance1) <= segLen + XMathConstants.ZeroTolerance_D)
                 {
                     hit = TIntersectHit2D<TNumber>.Point(in rayHit.Point1, rayHit.Distance1);
                     return true;
@@ -259,8 +260,8 @@ namespace Lotus.Maths
                 hit = TIntersectHit2D<TNumber>.None();
                 return false;
             }
-            var in1 = double.CreateChecked(rayHit.Distance1) >= -XMathConstants<TNumber>.Epsilon && double.CreateChecked(rayHit.Distance1) <= segLen + XMathConstants<TNumber>.Epsilon;
-            var in2 = double.CreateChecked(rayHit.Distance2) >= -XMathConstants<TNumber>.Epsilon && double.CreateChecked(rayHit.Distance2) <= segLen + XMathConstants<TNumber>.Epsilon;
+            var in1 = double.CreateChecked(rayHit.Distance1) >= -XMathConstants.ZeroTolerance_D && double.CreateChecked(rayHit.Distance1) <= segLen + XMathConstants.ZeroTolerance_D;
+            var in2 = double.CreateChecked(rayHit.Distance2) >= -XMathConstants.ZeroTolerance_D && double.CreateChecked(rayHit.Distance2) <= segLen + XMathConstants.ZeroTolerance_D;
             if (in1 && in2)
             {
                 hit = rayHit;
@@ -338,23 +339,23 @@ namespace Lotus.Maths
             var closestOnSeg = segment.ClosestPoint(in circle.Center);
             var dist = double.CreateChecked(Vector2<TNumber>.Distance(in closestOnSeg, in circle.Center));
             var radius = double.CreateChecked(circle.Radius);
-            if (dist <= radius + XMathConstants<TNumber>.Epsilon)
+            if (dist <= radius + XMathConstants.ZeroTolerance_D)
             {
                 var startDist = double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in circle.Center));
                 var endDist = double.CreateChecked(Vector2<TNumber>.Distance(in segment.End, in circle.Center));
-                if (startDist < radius - XMathConstants<TNumber>.Epsilon && endDist < radius - XMathConstants<TNumber>.Epsilon)
+                if (startDist < radius - XMathConstants.ZeroTolerance_D && endDist < radius - XMathConstants.ZeroTolerance_D)
                 {
                     segmentPoint = startDist >= endDist ? segment.Start : segment.End;
                     circlePoint = circle.ClosestPoint(in segmentPoint);
                     return;
                 }
                 var segLen = double.CreateChecked(segment.Length);
-                if (segLen > XMathConstants<TNumber>.ZeroTolerance)
+                if (segLen > XMathConstants.ZeroTolerance_D)
                 {
                     var ray = segment.ToRay2();
                     if (Ray2<TNumber>.TryIntersect(in ray, in circle, out Vector2<TNumber> hit))
                     {
-                        if (double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in hit)) <= segLen + XMathConstants<TNumber>.Epsilon)
+                        if (double.CreateChecked(Vector2<TNumber>.Distance(in segment.Start, in hit)) <= segLen + XMathConstants.ZeroTolerance_D)
                         {
                             segmentPoint = hit;
                             circlePoint = hit;
@@ -940,7 +941,7 @@ namespace Lotus.Maths
         public Vector2<TNumber> GetPointAtDistance(TNumber distance)
         {
             var len = Length;
-            if (len <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroTolerance))
+            if (double.CreateChecked(len).IsZeroWithTolerance())
             {
                 return new Vector2<TNumber>(TNumber.CreateChecked(Start.X), TNumber.CreateChecked(Start.Y));
             }
@@ -957,7 +958,7 @@ namespace Lotus.Maths
         public TNumber ProjectParameter(in Vector2<TNumber> point)
         {
             var sqrLen = SqrLength;
-            if (sqrLen <= TNumber.CreateChecked(XMathConstants<TNumber>.ZeroToleranceSqr))
+            if (double.CreateChecked(sqrLen).IsZeroWithToleranceSqr())
             {
                 return TNumber.Zero;
             }

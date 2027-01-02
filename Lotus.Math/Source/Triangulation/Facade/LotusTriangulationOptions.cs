@@ -32,7 +32,7 @@ namespace Lotus.Maths
         /// </summary>
         public static readonly TriangulationOptions2D Default = new()
         {
-            Epsilon = XMath.Epsilon_D,
+            Epsilon = XMathConstants.Epsilon_D,
             MinimumAngle = 0.0,
             MaximumArea = 0.0,
             MaximumEdgeLength = 0.0,

@@ -6,12 +6,12 @@ namespace Lotus.Maths
     [TestFixture]
     public class Geometry2DRectTests
     {
-        #region Rect2D Tests
+        #region Rect2d Tests
         [Test]
         public void Rect2D_Constructor_WithParameters_InitializesCorrectly()
         {
             // Arrange & Act
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Assert
             ClassicAssert.AreEqual(10.0, rect.X);
@@ -24,7 +24,7 @@ namespace Lotus.Maths
         public void Rect2D_IsEmpty_WithZeroSize_ReturnsTrue()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 0.0, 0.0);
+            var rect = new Rect2d(10.0, 20.0, 0.0, 0.0);
 
             // Act
             var result = rect.IsEmpty;
@@ -37,7 +37,7 @@ namespace Lotus.Maths
         public void Rect2D_IsEmpty_WithNonZeroSize_ReturnsFalse()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.IsEmpty;
@@ -50,7 +50,7 @@ namespace Lotus.Maths
         public void Rect2D_Area_ReturnsCorrectArea()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.Area;
@@ -63,7 +63,7 @@ namespace Lotus.Maths
         public void Rect2D_Diagonal_ReturnsCorrectDiagonal()
         {
             // Arrange
-            var rect = new Rect2D(0.0, 0.0, 3.0, 4.0);
+            var rect = new Rect2d(0.0, 0.0, 3.0, 4.0);
 
             // Act
             var result = rect.Diagonal;
@@ -76,7 +76,7 @@ namespace Lotus.Maths
         public void Rect2D_Right_ReturnsCorrectValue()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.Right;
@@ -89,7 +89,7 @@ namespace Lotus.Maths
         public void Rect2D_Bottom_ReturnsCorrectValue()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.Bottom;
@@ -102,7 +102,7 @@ namespace Lotus.Maths
         public void Rect2D_PointTopLeft_ReturnsCorrectPoint()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.PointTopLeft;
@@ -116,7 +116,7 @@ namespace Lotus.Maths
         public void Rect2D_PointTopRight_ReturnsCorrectPoint()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.PointTopRight;
@@ -130,7 +130,7 @@ namespace Lotus.Maths
         public void Rect2D_PointBottomLeft_ReturnsCorrectPoint()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.PointBottomLeft;
@@ -144,7 +144,7 @@ namespace Lotus.Maths
         public void Rect2D_PointBottomRight_ReturnsCorrectPoint()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
 
             // Act
             var result = rect.PointBottomRight;
@@ -158,8 +158,8 @@ namespace Lotus.Maths
         public void Rect2D_Contains_WithPointInside_ReturnsTrue()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var point = new Vector2D(25.0, 35.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var point = new Vector2d(25.0, 35.0);
 
             // Act
             var result = rect.Contains(in point);
@@ -172,8 +172,8 @@ namespace Lotus.Maths
         public void Rect2D_Contains_WithPointOutside_ReturnsFalse()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var point = new Vector2D(50.0, 70.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var point = new Vector2d(50.0, 70.0);
 
             // Act
             var result = rect.Contains(in point);
@@ -186,8 +186,8 @@ namespace Lotus.Maths
         public void Rect2D_Contains_WithPointOnBoundary_ReturnsTrue()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var point = new Vector2D(10.0, 20.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var point = new Vector2d(10.0, 20.0);
 
             // Act
             var result = rect.Contains(in point);
@@ -200,11 +200,11 @@ namespace Lotus.Maths
         public void Rect2D_StaticIntersectRect_WithOverlappingRects_ReturnsIntersection()
         {
             // Arrange
-            var rect1 = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var rect2 = new Rect2D(20.0, 30.0, 30.0, 40.0);
+            var rect1 = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var rect2 = new Rect2d(20.0, 30.0, 30.0, 40.0);
 
             // Act
-            var result = Rect2D.IntersectRect(in rect1, in rect2);
+            var result = Rect2d.Intersect(in rect1, in rect2);
 
             // Assert
             ClassicAssert.AreEqual(20.0, result.X);
@@ -217,11 +217,11 @@ namespace Lotus.Maths
         public void Rect2D_StaticIntersectRect_WithNonOverlappingRects_ReturnsEmpty()
         {
             // Arrange
-            var rect1 = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var rect2 = new Rect2D(100.0, 200.0, 30.0, 40.0);
+            var rect1 = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var rect2 = new Rect2d(100.0, 200.0, 30.0, 40.0);
 
             // Act
-            var result = Rect2D.IntersectRect(in rect1, in rect2);
+            var result = Rect2d.Intersect(in rect1, in rect2);
 
             // Assert
             ClassicAssert.IsTrue(result.IsEmpty);
@@ -231,11 +231,11 @@ namespace Lotus.Maths
         public void Rect2D_StaticUnionRect_ReturnsUnion()
         {
             // Arrange
-            var rect1 = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var rect2 = new Rect2D(50.0, 60.0, 30.0, 40.0);
+            var rect1 = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var rect2 = new Rect2d(50.0, 60.0, 30.0, 40.0);
 
             // Act
-            var result = Rect2D.UnionRect(in rect1, in rect2);
+            var result = Rect2d.Union(in rect1, in rect2);
 
             // Assert
             ClassicAssert.AreEqual(10.0, result.X);
@@ -251,7 +251,7 @@ namespace Lotus.Maths
             var data = "10.5; 20.7; 30.9; 40.1";
 
             // Act
-            var result = Rect2D.DeserializeFromString(data);
+            var result = Rect2d.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(10.5, result.X, 0.001);
@@ -264,11 +264,11 @@ namespace Lotus.Maths
         public void Rect2D_Offset_MovesRect()
         {
             // Arrange
-            var rect = new Rect2D(10.0, 20.0, 30.0, 40.0);
-            var offset = new Vector2D(5.0, 10.0);
+            var rect = new Rect2d(10.0, 20.0, 30.0, 40.0);
+            var offset = new Vector2d(5.0, 10.0);
 
             // Act
-            rect.Offset(in offset);
+            rect = rect.Offset(in offset);
 
             // Assert
             ClassicAssert.AreEqual(15.0, rect.X);
@@ -276,12 +276,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Rect2Df Tests
+        #region Rect2f Tests
         [Test]
         public void Rect2Df_Constructor_WithParameters_InitializesCorrectly()
         {
             // Arrange & Act
-            var rect = new Rect2Df(10.0f, 20.0f, 30.0f, 40.0f);
+            var rect = new Rect2f(10.0f, 20.0f, 30.0f, 40.0f);
 
             // Assert
             ClassicAssert.AreEqual(10.0f, rect.X);
@@ -294,8 +294,8 @@ namespace Lotus.Maths
         public void Rect2Df_Contains_WithPointInside_ReturnsTrue()
         {
             // Arrange
-            var rect = new Rect2Df(10.0f, 20.0f, 30.0f, 40.0f);
-            var point = new Vector2Df(25.0f, 35.0f);
+            var rect = new Rect2f(10.0f, 20.0f, 30.0f, 40.0f);
+            var point = new Vector2f(25.0f, 35.0f);
 
             // Act
             var result = rect.Contains(in point);
@@ -308,11 +308,11 @@ namespace Lotus.Maths
         public void Rect2Df_StaticIntersectRect_WithOverlappingRects_ReturnsIntersection()
         {
             // Arrange
-            var rect1 = new Rect2Df(10.0f, 20.0f, 30.0f, 40.0f);
-            var rect2 = new Rect2Df(20.0f, 30.0f, 30.0f, 40.0f);
+            var rect1 = new Rect2f(10.0f, 20.0f, 30.0f, 40.0f);
+            var rect2 = new Rect2f(20.0f, 30.0f, 30.0f, 40.0f);
 
             // Act
-            var result = Rect2Df.IntersectRect(in rect1, in rect2);
+            var result = Rect2f.Intersect(in rect1, in rect2);
 
             // Assert
             ClassicAssert.AreEqual(20.0f, result.X);
@@ -328,7 +328,7 @@ namespace Lotus.Maths
             var data = "10.5; 20.7; 30.9; 40.1";
 
             // Act
-            var result = Rect2Df.DeserializeFromString(data);
+            var result = Rect2f.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(10.5f, result.X, 0.001f);

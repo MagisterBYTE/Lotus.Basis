@@ -23,9 +23,9 @@ namespace Lotus.Maths
             // Assert
             ClassicAssert.AreEqual(3, mesh.CountVertices);
             ClassicAssert.AreEqual(1, mesh.CountTriangles);
-            ClassicAssert.AreEqual(new Vector2D(0, 0), mesh.Vertices[0]);
-            ClassicAssert.AreEqual(new Vector2D(1, 0), mesh.Vertices[1]);
-            ClassicAssert.AreEqual(new Vector2D(0, 1), mesh.Vertices[2]);
+            ClassicAssert.AreEqual(new Vector2d(0, 0), mesh.Vertices[0]);
+            ClassicAssert.AreEqual(new Vector2d(1, 0), mesh.Vertices[1]);
+            ClassicAssert.AreEqual(new Vector2d(0, 1), mesh.Vertices[2]);
             ClassicAssert.AreEqual(new Mesh2DTriangle(0, 1, 2), mesh.Triangles[0]);
         }
 
@@ -33,12 +33,12 @@ namespace Lotus.Maths
         public void Mesh2D_FromArrays_WithPoints_CreatesMesh()
         {
             // Arrange
-            Vector2D[] points =
+            Vector2d[] points =
             [
-                new Vector2D(0, 0),
-                new Vector2D(2, 0),
-                new Vector2D(0, 2),
-                new Vector2D(2, 2)
+                new Vector2d(0, 0),
+                new Vector2d(2, 0),
+                new Vector2d(0, 2),
+                new Vector2d(2, 2)
             ];
             int[] triangles = [0, 1, 2, 1, 3, 2];
 
@@ -110,9 +110,9 @@ namespace Lotus.Maths
             var mesh = new Mesh2D();
 
             // Act
-            var i0 = mesh.AddVertex(new Vector2D(0, 0));
-            var i1 = mesh.AddVertex(new Vector2D(1, 0));
-            var i2 = mesh.AddVertex(new Vector2D(0, 1));
+            var i0 = mesh.AddVertex(new Vector2d(0, 0));
+            var i1 = mesh.AddVertex(new Vector2d(1, 0));
+            var i2 = mesh.AddVertex(new Vector2d(0, 1));
             var triangleIndex = mesh.AddTriangle(i0, i1, i2);
 
             // Assert
@@ -129,16 +129,16 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(0, 0), new(1, 0), new(0, 1) },
+                new Vector2d[] { new(0, 0), new(1, 0), new(0, 1) },
                 [0, 1, 2]);
 
             // Act
-            mesh.Move(new Vector2D(10, -5));
+            mesh.Move(new Vector2d(10, -5));
 
             // Assert
-            ClassicAssert.AreEqual(new Vector2D(10, -5), mesh.Vertices[0]);
-            ClassicAssert.AreEqual(new Vector2D(11, -5), mesh.Vertices[1]);
-            ClassicAssert.AreEqual(new Vector2D(10, -4), mesh.Vertices[2]);
+            ClassicAssert.AreEqual(new Vector2d(10, -5), mesh.Vertices[0]);
+            ClassicAssert.AreEqual(new Vector2d(11, -5), mesh.Vertices[1]);
+            ClassicAssert.AreEqual(new Vector2d(10, -4), mesh.Vertices[2]);
         }
 
         [Test]
@@ -146,7 +146,7 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(0, 0), new(1, 0), new(0, 1) },
+                new Vector2d[] { new(0, 0), new(1, 0), new(0, 1) },
                 [0, 1, 2]);
             var areaBefore = mesh.Triangles[0].GetSignedArea(mesh.Vertices);
 
@@ -164,16 +164,16 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(0, 0), new(1, 0), new(0, 1) },
+                new Vector2d[] { new(0, 0), new(1, 0), new(0, 1) },
                 [0, 1, 2]);
 
             // Act
             var copy = mesh.Duplicate();
-            mesh.Move(new Vector2D(1, 1));
+            mesh.Move(new Vector2d(1, 1));
 
             // Assert
-            ClassicAssert.AreEqual(new Vector2D(0, 0), copy.Vertices[0]);
-            ClassicAssert.AreEqual(new Vector2D(1, 1), mesh.Vertices[0]);
+            ClassicAssert.AreEqual(new Vector2d(0, 0), copy.Vertices[0]);
+            ClassicAssert.AreEqual(new Vector2d(1, 1), mesh.Vertices[0]);
             ClassicAssert.AreEqual(1, copy.CountTriangles);
         }
 
@@ -182,7 +182,7 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(0, 0), new(1, 0), new(0, 1) },
+                new Vector2d[] { new(0, 0), new(1, 0), new(0, 1) },
                 [0, 1, 2],
                 [-1, -1, -1]);
 
@@ -200,7 +200,7 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(-1, 2), new(3, 2), new(3, 5) },
+                new Vector2d[] { new(-1, 2), new(3, 2), new(3, 5) },
                 [0, 1, 2]);
 
             // Act
@@ -221,7 +221,7 @@ namespace Lotus.Maths
         {
             // Arrange: two triangles sharing an edge
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[]
+                new Vector2d[]
                 {
                     new(0, 0),
                     new(1, 0),
@@ -258,7 +258,7 @@ namespace Lotus.Maths
         {
             // Arrange
             var mesh = Mesh2D.FromArrays(
-                new Vector2D[] { new(0, 0), new(1, 0), new(0, 1) },
+                new Vector2d[] { new(0, 0), new(1, 0), new(0, 1) },
                 [0, 1, 2]);
             var coords = new double[6];
             var triangles = new int[3];

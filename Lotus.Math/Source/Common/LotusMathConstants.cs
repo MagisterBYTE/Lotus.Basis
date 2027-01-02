@@ -1,7 +1,4 @@
 using System;
-using System.Globalization;
-using System.Numerics;
-using System.Text;
 
 namespace Lotus.Maths
 {
@@ -346,102 +343,6 @@ namespace Lotus.Maths
         /// Где применять: гексагональные сетки, правильные тетраэдры и ограничивающие сферы кубов.
         /// </remarks>
         public const float Sqrt3_F = 1.73205081f;
-        #endregion
-    }
-
-    /// <summary>
-    /// Обобщённый статический класс допусков точности для Generic Math (<typeparamref name="TNumber"/>).
-    /// </summary>
-    /// <typeparam name="TNumber">Числовой тип.</typeparam>
-    /// <remarks>
-    /// Автоматически подбирает оптимальный порог точности под конкретный тип (<c>float</c>, <c>double</c>, <c>Half</c>, целые числа).
-    /// JIT-компилятор .NET 10 сворачивает обращения к полям этого класса в константы на этапе компиляции.
-    /// </remarks>
-    public static class XMathConstants<TNumber>
-        where TNumber : unmanaged, INumber<TNumber>
-    {
-        #region Fields
-        /// <summary>
-        /// Порог нуля для типа <typeparamref name="TNumber"/> (1e-6 для float, 1e-9 для double, 0 для целых типов).
-        /// </summary>
-        /// <remarks>
-        /// Где применять: в обобщённых методах для проверки деления на ноль (<c>IsZero</c>, <c>InvSqrt</c>, нормализация).
-        /// </remarks>
-        public static readonly double ZeroTolerance = GetZeroTolerance();
-
-        /// <summary>
-        /// Порог нуля для квадратов длин и площадей типа <typeparamref name="TNumber"/> (1e-12 для float, 1e-18 для double, 0 для целых типов).
-        /// </summary>
-        /// <remarks>
-        /// Где применять: в обобщённых геометрических структурах при сравнении <c>SqrLength</c> и <c>SqrDistance</c>.
-        /// </remarks>
-        public static readonly double ZeroToleranceSqr = GetZeroToleranceSqr();
-
-        /// <summary>
-        /// Рабочий геометрический эпсилон для типа <typeparamref name="TNumber"/> (1e-5 для float, 1e-7 для double, 0 для целых типов).
-        /// </summary>
-        /// <remarks>
-        /// Где применять: в обобщённых методах <c>Approximately</c> и проверках попадания точек на геометрические примитивы.
-        /// </remarks>
-        public static readonly double Epsilon = GetEpsilon();
-
-        /// <summary>
-        /// Грубый пользовательский допуск (1e-3 для дробных типов, 0 для целых типов).
-        /// </summary>
-        /// <remarks>
-        /// Где применять: для UI, слайдеров и визуальной привязки к сетке в обобщённых компонентах.
-        /// </remarks>
-        public static readonly double Epsilon3 = GetEpsilon3();
-        #endregion
-
-        #region Methods
-        /// <summary>
-        /// Получение порога нуля для типа <typeparamref name="TNumber"/>.
-        /// </summary>
-        /// <returns>Порог нуля для типа <typeparamref name="TNumber"/>.</returns>
-        private static double GetZeroTolerance()
-        {
-            if (typeof(TNumber) == typeof(float)) return XMathConstants.ZeroTolerance_F;
-            if (typeof(TNumber) == typeof(double) || typeof(TNumber) == typeof(decimal)) return XMathConstants.ZeroTolerance_D;
-            if (typeof(TNumber) == typeof(Half)) return 1e-3;
-            return 0.0;
-        }
-
-        /// <summary>
-        /// Получение порога нуля для квадратов длин и площадей типа <typeparamref name="TNumber"/>.
-        /// </summary>
-        /// <returns>Порог нуля для квадратов длин и площадей типа <typeparamref name="TNumber"/>.</returns>
-        private static double GetZeroToleranceSqr()
-        {
-            if (typeof(TNumber) == typeof(float)) return XMathConstants.ZeroToleranceSqr_F;
-            if (typeof(TNumber) == typeof(double) || typeof(TNumber) == typeof(decimal)) return XMathConstants.ZeroToleranceSqr_D;
-            if (typeof(TNumber) == typeof(Half)) return 1e-6;
-            return 0.0;
-        }
-
-        /// <summary>
-        /// Получение рабочего геометрического эпсилона для типа <typeparamref name="TNumber"/>.
-        /// </summary>
-        /// <returns>Рабочий геометрический эпсилон для типа <typeparamref name="TNumber"/>.</returns>
-        private static double GetEpsilon()
-        {
-            if (typeof(TNumber) == typeof(float)) return XMathConstants.Epsilon_F;
-            if (typeof(TNumber) == typeof(double) || typeof(TNumber) == typeof(decimal)) return XMathConstants.Epsilon_D;
-            if (typeof(TNumber) == typeof(Half)) return 1e-2;
-            return 0.0;
-        }
-
-        /// <summary>
-        /// Получение грубого пользовательского допуска для типа <typeparamref name="TNumber"/>.
-        /// </summary>
-        /// <returns>Грубый пользовательский допуска для типа <typeparamref name="TNumber"/>.</returns>
-        private static double GetEpsilon3()
-        {
-            if (typeof(TNumber) == typeof(float)) return XMathConstants.Epsilon3_F;
-            if (typeof(TNumber) == typeof(double) || typeof(TNumber) == typeof(decimal)) return XMathConstants.Epsilon3_D;
-            if (typeof(TNumber) == typeof(Half)) return 1e-2;
-            return 0.0;
-        }
         #endregion
     }
     /**@}*/

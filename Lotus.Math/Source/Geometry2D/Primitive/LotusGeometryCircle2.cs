@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -98,7 +99,7 @@ namespace Lotus.Maths
             var y3 = double.CreateChecked(p3.Y);
 
             var d = 2.0 * ((x1 * (y2 - y3)) + (x2 * (y3 - y1)) + (x3 * (y1 - y2)));
-            if (Math.Abs(d) <= double.Epsilon)
+            if (d.IsZeroWithToleranceSqr())
             {
                 result = Empty;
                 return false;
@@ -192,28 +193,28 @@ namespace Lotus.Maths
             var sqrDist = double.CreateChecked(fromBToA.SqrLength);
             var rA = double.CreateChecked(circleA.Radius);
             var rB = double.CreateChecked(circleB.Radius);
-            if (sqrDist <= XMathConstants.ZeroTolerance_D)
+            if (sqrDist <= XMathConstants.ZeroToleranceSqr_D)
             {
-                hit = Math.Abs(rA - rB) <= XMathConstants<TNumber>.Epsilon
+                hit = rA.ApproximatelyWithTolerance(rB)
                 ? TIntersectHit2D<TNumber>.Parallel()
                 : TIntersectHit2D<TNumber>.None();
                 return true;
             }
             var dist = Math.Sqrt(sqrDist);
             var sumRadii = rA + rB;
-            if (dist > sumRadii + XMathConstants<TNumber>.Epsilon)
+            if (dist > sumRadii + XMathConstants.ZeroTolerance_D)
             {
                 hit = TIntersectHit2D<TNumber>.None();
                 return false;
             }
-            if (Math.Abs(dist - sumRadii) <= XMathConstants<TNumber>.Epsilon)
+            if (dist.ApproximatelyWithTolerance(sumRadii))
             {
                 hit = TIntersectHit2D<TNumber>.Point(circleB.Center + (fromBToA * (rB / sumRadii)));
                 return true;
             }
             var diffRadii = rA - rB;
             var absDiffRadii = Math.Abs(diffRadii);
-            if (Math.Abs(dist - absDiffRadii) <= XMathConstants<TNumber>.Epsilon)
+            if (dist.ApproximatelyWithTolerance(absDiffRadii))
             {
                 var dirUnit = fromBToA.Normalized;
                 var sign = rA >= rB ? -1.0 : 1.0;
@@ -766,7 +767,7 @@ namespace Lotus.Maths
             var sqrDist = (dx * dx) + (dy * dy);
             var r = double.CreateChecked(Radius);
 
-            if (sqrDist <= (r * r) || sqrDist <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDist <= (r * r) || sqrDist.IsZeroWithToleranceSqr())
             {
                 return point;
             }

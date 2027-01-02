@@ -82,7 +82,7 @@ namespace Lotus.Maths
         /// <param name="mesh">Сетка.</param>
         /// <param name="epsilon">Допуск площади.</param>
         /// <returns>Статус согласованности.</returns>
-        public static bool IsConsistent(Mesh2D mesh, double epsilon = XMath.Epsilon_D)
+        public static bool IsConsistent(Mesh2D mesh, double epsilon = XMathConstants.Epsilon_D)
         {
             var result = Validate(mesh, TriangulationOptions2D.Default, epsilon);
             return result.IsValid
@@ -98,7 +98,7 @@ namespace Lotus.Maths
         /// <param name="options">Ограничения качества.</param>
         /// <param name="epsilon">Допуск.</param>
         /// <returns>Результат проверки.</returns>
-        public static Mesh2DValidationResult Validate(Mesh2D mesh, in TriangulationOptions2D options, double epsilon = XMath.Epsilon_D)
+        public static Mesh2DValidationResult Validate(Mesh2D mesh, in TriangulationOptions2D options, double epsilon = XMathConstants.Epsilon_D)
         {
             if (mesh == null)
             {

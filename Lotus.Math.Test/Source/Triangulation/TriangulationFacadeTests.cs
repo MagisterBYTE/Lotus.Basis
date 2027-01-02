@@ -16,7 +16,7 @@ namespace Lotus.Maths
             var options = TriangulationOptions2D.Default;
 
             // Assert
-            ClassicAssert.AreEqual(XMath.Epsilon_D, options.Epsilon);
+            ClassicAssert.AreEqual(XMathConstants.Epsilon_D, options.Epsilon);
             ClassicAssert.AreEqual(0.0, options.MinimumAngle);
             ClassicAssert.AreEqual(0.0, options.MaximumArea);
             ClassicAssert.AreEqual(0, options.MaxSteinerPoints);
@@ -47,18 +47,18 @@ namespace Lotus.Maths
             // Act
             input.SetOuterContour(
             [
-                new Vector2D(0, 0),
-                new Vector2D(4, 0),
-                new Vector2D(4, 4),
-                new Vector2D(0, 4)
+                new Vector2d(0, 0),
+                new Vector2d(4, 0),
+                new Vector2d(4, 4),
+                new Vector2d(0, 4)
             ]);
             var holeIndex = input.AddHole(
             [
-                new Vector2D(1, 1),
-                new Vector2D(2, 1),
-                new Vector2D(1, 2)
+                new Vector2d(1, 1),
+                new Vector2d(2, 1),
+                new Vector2d(1, 2)
             ]);
-            input.AddSteinerPoint(new Vector2D(3, 3));
+            input.AddSteinerPoint(new Vector2d(3, 3));
 
             // Assert
             ClassicAssert.AreEqual(4, input.OuterContour.Count);
@@ -80,7 +80,7 @@ namespace Lotus.Maths
 
             // Assert
             ClassicAssert.AreEqual(3, input.OuterContour.Count);
-            ClassicAssert.AreEqual(new Vector2D(1, 0), input.OuterContour[1]);
+            ClassicAssert.AreEqual(new Vector2d(1, 0), input.OuterContour[1]);
         }
 
         [Test]
@@ -166,8 +166,8 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(1, 0)
+                new Vector2d(0, 0),
+                new Vector2d(1, 0)
             ]);
 
             // Act & Assert
@@ -180,9 +180,9 @@ namespace Lotus.Maths
             // Arrange
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(1, 0),
-                new Vector2D(0, 1)
+                new Vector2d(0, 0),
+                new Vector2d(1, 0),
+                new Vector2d(0, 1)
             ]);
 
             // Act
@@ -221,11 +221,11 @@ namespace Lotus.Maths
         {
             // Arrange
             var diagram = new VoronoiDiagram2D();
-            var cell = new VoronoiCell2D(0, [new Vector2D(0, 0), new Vector2D(1, 0), new Vector2D(0, 1)]);
+            var cell = new VoronoiCell2D(0, [new Vector2d(0, 0), new Vector2d(1, 0), new Vector2d(0, 1)]);
 
             // Act
             diagram.AddCell(cell);
-            diagram.SetClipBounds(new Rect2D(0, 0, 10, 10));
+            diagram.SetClipBounds(new Rect2d(0, 0, 10, 10));
 
             // Assert
             ClassicAssert.AreEqual(1, diagram.CountCells);

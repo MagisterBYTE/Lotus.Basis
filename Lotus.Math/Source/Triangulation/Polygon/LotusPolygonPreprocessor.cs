@@ -86,7 +86,7 @@ namespace Lotus.Maths
 
             if (epsilon == 0.0)
             {
-                epsilon = XMath.Epsilon_D;
+                epsilon = XMathConstants.Epsilon_D;
             }
 
             var outer = CleanContour(input.OuterContour, epsilon, requireCounterClockwise: true, contourName: "outer");

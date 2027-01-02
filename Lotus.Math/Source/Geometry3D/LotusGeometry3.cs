@@ -333,7 +333,7 @@ namespace Lotus.Maths
                 det = -det;
             }
 
-            if (det < XMathConstants<TNumber>.Epsilon)
+            if (det < XMathConstants.ZeroTolerance_D)
             {
                 return TIntersectType3D.None;
             }

@@ -398,7 +398,7 @@ namespace Lotus.Maths
 
         private static bool PointsEqual(in Vector2d a, in Vector2d b)
         {
-            return Math.Abs(a.X - b.X) <= XMath.Epsilon_D && Math.Abs(a.Y - b.Y) <= XMath.Epsilon_D;
+            return Math.Abs(a.X - b.X) <= XMathConstants.Epsilon_D && Math.Abs(a.Y - b.Y) <= XMathConstants.Epsilon_D;
         }
 
         private static bool SegmentsProperlyIntersect(in Vector2d a, in Vector2d b, in Vector2d c, in Vector2d d)

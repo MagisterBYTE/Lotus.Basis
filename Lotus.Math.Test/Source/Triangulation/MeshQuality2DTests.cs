@@ -25,9 +25,9 @@ namespace Lotus.Maths
         public void XMeshQuality2D_ComputeTriangleMetrics_ReturnsExpectedValues()
         {
             // Arrange: right triangle 3-4-5
-            var a = new Vector2D(0, 0);
-            var b = new Vector2D(3, 0);
-            var c = new Vector2D(0, 4);
+            var a = new Vector2d(0, 0);
+            var b = new Vector2d(3, 0);
+            var c = new Vector2d(0, 4);
 
             // Act
             XMeshQuality2D.ComputeTriangleMetrics(a, b, c, out var minAngle, out var area, out var maxEdge);
@@ -35,7 +35,7 @@ namespace Lotus.Maths
             // Assert
             ClassicAssert.AreEqual(6.0, area, 1e-9);
             ClassicAssert.AreEqual(5.0, maxEdge, 1e-9);
-            ClassicAssert.AreEqual(Math.Atan2(3, 4) * XMath.RadianToDegree_D, minAngle, 1e-6);
+            ClassicAssert.AreEqual(Math.Atan2(3, 4) * XMathConstants.RadianToDegree_D, minAngle, 1e-6);
         }
         #endregion
 
@@ -46,10 +46,10 @@ namespace Lotus.Maths
             // Arrange: large square → two big triangles
             var input = new PolygonTriangulationInput2D(
             [
-                new Vector2D(0, 0),
-                new Vector2D(4, 0),
-                new Vector2D(4, 4),
-                new Vector2D(0, 4)
+                new Vector2d(0, 0),
+                new Vector2d(4, 0),
+                new Vector2d(4, 4),
+                new Vector2d(0, 4)
             ]);
             var mesh = XTriangulation2D.TriangulatePolygon(input);
             var options = TriangulationOptions2D.Default;

@@ -260,14 +260,14 @@ namespace Lotus.Maths
                 return;
             }
 
-            if (dist > radius + XMathConstants<TNumber>.Epsilon)
+            if (dist > radius + XMathConstants.ZeroTolerance_D)
             {
                 linePoint = closestOnLine;
                 spherePoint = sphere.ClosestPoint(in closestOnLine);
                 return;
             }
 
-            if (dist >= radius - XMathConstants<TNumber>.Epsilon)
+            if (dist >= radius - XMathConstants.ZeroTolerance_D)
             {
                 linePoint = closestOnLine;
                 spherePoint = closestOnLine;
@@ -293,18 +293,18 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Поиск точки пересечения двух прямых с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
+        /// Поиск точки пересечения двух прямых с порогом нуля (<c>ZeroTolerance</c>).
         /// </summary>
         /// <param name="a">Первая прямая.</param>
         /// <param name="b">Вторая прямая.</param>
         /// <param name="intersection">Точка пересечения (середина общего перпендикуляра) или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <returns><see langword="true"/>, если прямые не параллельны и расстояние между ними в пределах <c>Epsilon</c>; иначе <see langword="false"/>.</returns>
+        /// <returns><see langword="true"/>, если прямые не параллельны и расстояние между ними в пределах <c>ZeroTolerance</c>; иначе <see langword="false"/>.</returns>
         public static bool TryIntersect(in Line3<TNumber> a, in Line3<TNumber> b, out Vector3<TNumber> intersection)
         {
             if (ClosestPoints(in a, in b, out var pointOnA, out var pointOnB) &&
-                pointOnA.X.ApproximatelyWithEpsilon(pointOnB.X) &&
-                pointOnA.Y.ApproximatelyWithEpsilon(pointOnB.Y) &&
-                pointOnA.Z.ApproximatelyWithEpsilon(pointOnB.Z))
+                pointOnA.X.ApproximatelyWithTolerance(pointOnB.X) &&
+                pointOnA.Y.ApproximatelyWithTolerance(pointOnB.Y) &&
+                pointOnA.Z.ApproximatelyWithTolerance(pointOnB.Z))
             {
                 intersection = new Vector3<TNumber>(
                     TNumber.CreateChecked((double.CreateChecked(pointOnA.X) + double.CreateChecked(pointOnB.X)) * 0.5),
@@ -332,7 +332,7 @@ namespace Lotus.Maths
                 return true;
             }
 
-            if (AreParallel(in lineA, in lineB) && lineA.Contains(in lineB.Position, TNumber.CreateChecked(XMathConstants<TNumber>.Epsilon)))
+            if (AreParallel(in lineA, in lineB) && lineA.Contains(in lineB.Position, TNumber.CreateChecked(XMathConstants.ZeroTolerance_D)))
             {
                 hit = TIntersectHit3D<TNumber>.Parallel();
                 return true;
@@ -363,13 +363,13 @@ namespace Lotus.Maths
             var sqrDistanceToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
             var radius = double.CreateChecked(sphere.Radius);
             var sqrDistanceToIntersection = (radius * radius) - sqrDistanceToLine;
-            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection < -XMathConstants.ZeroToleranceSqr_D)
             {
                 hit = TIntersectHit3D<TNumber>.None();
                 return false;
             }
 
-            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            if (sqrDistanceToIntersection <= XMathConstants.ZeroToleranceSqr_D)
             {
                 var point = line.Position + (dirUnit * TNumber.CreateChecked(centerProjection));
                 hit = TIntersectHit3D<TNumber>.Point(in point, TNumber.CreateChecked(centerProjection));

@@ -6,12 +6,12 @@ namespace Lotus.Maths
     [TestFixture]
     public class Geometry2DSizeTests
     {
-        #region Size2D Tests
+        #region Size2d Tests
         [Test]
         public void Size2D_Constructor_WithWidthAndHeight_InitializesCorrectly()
         {
             // Arrange & Act
-            var size = new Size2D(10.0, 20.0);
+            var size = new Size2d(10.0, 20.0);
 
             // Assert
             ClassicAssert.AreEqual(10.0, size.Width);
@@ -22,7 +22,7 @@ namespace Lotus.Maths
         public void Size2D_IsEmpty_WithZeroSize_ReturnsTrue()
         {
             // Arrange
-            var size = new Size2D(0.0, 0.0);
+            var size = new Size2d(0.0, 0.0);
 
             // Act
             var result = size.IsEmpty;
@@ -35,7 +35,7 @@ namespace Lotus.Maths
         public void Size2D_IsEmpty_WithNonZeroSize_ReturnsFalse()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
+            var size = new Size2d(10.0, 20.0);
 
             // Act
             var result = size.IsEmpty;
@@ -48,7 +48,7 @@ namespace Lotus.Maths
         public void Size2D_Area_ReturnsCorrectArea()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
+            var size = new Size2d(10.0, 20.0);
 
             // Act
             var result = size.Area;
@@ -61,7 +61,7 @@ namespace Lotus.Maths
         public void Size2D_Diagonal_ReturnsCorrectDiagonal()
         {
             // Arrange
-            var size = new Size2D(3.0, 4.0);
+            var size = new Size2d(3.0, 4.0);
 
             // Act
             var result = size.Diagonal;
@@ -74,8 +74,8 @@ namespace Lotus.Maths
         public void Size2D_AddOperator_ReturnsSum()
         {
             // Arrange
-            var size1 = new Size2D(10.0, 20.0);
-            var size2 = new Size2D(5.0, 15.0);
+            var size1 = new Size2d(10.0, 20.0);
+            var size2 = new Size2d(5.0, 15.0);
 
             // Act
             var result = size1 + size2;
@@ -89,8 +89,8 @@ namespace Lotus.Maths
         public void Size2D_SubtractOperator_ReturnsDifference()
         {
             // Arrange
-            var size1 = new Size2D(10.0, 20.0);
-            var size2 = new Size2D(5.0, 15.0);
+            var size1 = new Size2d(10.0, 20.0);
+            var size2 = new Size2d(5.0, 15.0);
 
             // Act
             var result = size1 - size2;
@@ -104,7 +104,7 @@ namespace Lotus.Maths
         public void Size2D_MultiplyOperator_ReturnsScaledSize()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
+            var size = new Size2d(10.0, 20.0);
             var scalar = 2.0;
 
             // Act
@@ -119,7 +119,7 @@ namespace Lotus.Maths
         public void Size2D_DivideOperator_ReturnsScaledSize()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
+            var size = new Size2d(10.0, 20.0);
             var scalar = 2.0;
 
             // Act
@@ -134,8 +134,8 @@ namespace Lotus.Maths
         public void Size2D_EqualityOperator_WithEqualSizes_ReturnsTrue()
         {
             // Arrange
-            var size1 = new Size2D(10.0, 20.0);
-            var size2 = new Size2D(10.0, 20.0);
+            var size1 = new Size2d(10.0, 20.0);
+            var size2 = new Size2d(10.0, 20.0);
 
             // Act
             var result = size1 == size2;
@@ -148,8 +148,8 @@ namespace Lotus.Maths
         public void Size2D_EqualityOperator_WithDifferentSizes_ReturnsFalse()
         {
             // Arrange
-            var size1 = new Size2D(10.0, 20.0);
-            var size2 = new Size2D(5.0, 15.0);
+            var size1 = new Size2d(10.0, 20.0);
+            var size2 = new Size2d(5.0, 15.0);
 
             // Act
             var result = size1 == size2;
@@ -162,12 +162,12 @@ namespace Lotus.Maths
         public void Size2D_StaticLerp_ReturnsInterpolatedSize()
         {
             // Arrange
-            var from = new Size2D(10.0, 20.0);
-            var to = new Size2D(30.0, 40.0);
+            var from = new Size2d(10.0, 20.0);
+            var to = new Size2d(30.0, 40.0);
             var time = 0.5;
 
             // Act
-            var result = Size2D.Lerp(in from, in to, time);
+            var result = Size2d.Lerp(in from, in to, time);
 
             // Assert
             ClassicAssert.AreEqual(20.0, result.Width);
@@ -181,7 +181,7 @@ namespace Lotus.Maths
             var data = "10.5; 20.7";
 
             // Act
-            var result = Size2D.DeserializeFromString(data);
+            var result = Size2d.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(10.5, result.Width, 0.001);
@@ -192,7 +192,7 @@ namespace Lotus.Maths
         public void Size2D_SerializeToString_ReturnsCorrectString()
         {
             // Arrange
-            var size = new Size2D(10.5, 20.7);
+            var size = new Size2d(10.5, 20.7);
 
             // Act
             var result = size.SerializeToString();
@@ -207,12 +207,12 @@ namespace Lotus.Maths
         public void Size2D_SetMaximize_SetsMaxComponents()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
-            var size1 = new Size2D(15.0, 15.0);
-            var size2 = new Size2D(5.0, 25.0);
+            var size = new Size2d(10.0, 20.0);
+            var size1 = new Size2d(15.0, 15.0);
+            var size2 = new Size2d(5.0, 25.0);
 
             // Act
-            size.SetMaximize(in size1, in size2);
+            size = Size2d.Max(in size1, in size2);
 
             // Assert
             ClassicAssert.AreEqual(15.0, size.Width);
@@ -223,12 +223,12 @@ namespace Lotus.Maths
         public void Size2D_SetMinimize_SetsMinComponents()
         {
             // Arrange
-            var size = new Size2D(10.0, 20.0);
-            var size1 = new Size2D(15.0, 15.0);
-            var size2 = new Size2D(5.0, 25.0);
+            var size = new Size2d(10.0, 20.0);
+            var size1 = new Size2d(15.0, 15.0);
+            var size2 = new Size2d(5.0, 25.0);
 
             // Act
-            size.SetMinimize(in size1, in size2);
+            size = Size2d.Min(in size1, in size2);
 
             // Assert
             ClassicAssert.AreEqual(5.0, size.Width);
@@ -236,12 +236,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Size2Df Tests
+        #region Size2f Tests
         [Test]
         public void Size2Df_Constructor_WithWidthAndHeight_InitializesCorrectly()
         {
             // Arrange & Act
-            var size = new Size2Df(10.0f, 20.0f);
+            var size = new Size2f(10.0f, 20.0f);
 
             // Assert
             ClassicAssert.AreEqual(10.0f, size.Width);
@@ -252,7 +252,7 @@ namespace Lotus.Maths
         public void Size2Df_IsEmpty_WithZeroSize_ReturnsTrue()
         {
             // Arrange
-            var size = new Size2Df(0.0f, 0.0f);
+            var size = new Size2f(0.0f, 0.0f);
 
             // Act
             var result = size.IsEmpty;
@@ -265,7 +265,7 @@ namespace Lotus.Maths
         public void Size2Df_Area_ReturnsCorrectArea()
         {
             // Arrange
-            var size = new Size2Df(10.0f, 20.0f);
+            var size = new Size2f(10.0f, 20.0f);
 
             // Act
             var result = size.Area;
@@ -278,7 +278,7 @@ namespace Lotus.Maths
         public void Size2Df_Diagonal_ReturnsCorrectDiagonal()
         {
             // Arrange
-            var size = new Size2Df(3.0f, 4.0f);
+            var size = new Size2f(3.0f, 4.0f);
 
             // Act
             var result = size.Diagonal;
@@ -291,8 +291,8 @@ namespace Lotus.Maths
         public void Size2Df_AddOperator_ReturnsSum()
         {
             // Arrange
-            var size1 = new Size2Df(10.0f, 20.0f);
-            var size2 = new Size2Df(5.0f, 15.0f);
+            var size1 = new Size2f(10.0f, 20.0f);
+            var size2 = new Size2f(5.0f, 15.0f);
 
             // Act
             var result = size1 + size2;
@@ -306,12 +306,12 @@ namespace Lotus.Maths
         public void Size2Df_StaticLerp_ReturnsInterpolatedSize()
         {
             // Arrange
-            var from = new Size2Df(10.0f, 20.0f);
-            var to = new Size2Df(30.0f, 40.0f);
+            var from = new Size2f(10.0f, 20.0f);
+            var to = new Size2f(30.0f, 40.0f);
             var time = 0.5f;
 
             // Act
-            var result = Size2Df.Lerp(in from, in to, time);
+            var result = Size2f.Lerp(in from, in to, time);
 
             // Assert
             ClassicAssert.AreEqual(20.0f, result.Width);
@@ -325,7 +325,7 @@ namespace Lotus.Maths
             var data = "10.5; 20.7";
 
             // Act
-            var result = Size2Df.DeserializeFromString(data);
+            var result = Size2f.DeserializeFromString(data);
 
             // Assert
             ClassicAssert.AreEqual(10.5f, result.Width, 0.001f);

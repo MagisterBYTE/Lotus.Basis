@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -61,7 +62,7 @@ namespace Lotus.Maths
             var v = double.CreateChecked(value);
             var delta = e - s;
 
-            if (Math.Abs(delta) <= XMathConstants<TNumber>.ZeroTolerance)
+            if (delta.IsZeroWithTolerance())
             {
                 return TNumber.Zero;
             }

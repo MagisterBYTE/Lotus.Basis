@@ -16,17 +16,17 @@ namespace Lotus.Maths
                 Height = 10,
                 Sites =
                 [
-                    new Vector2D(2, 2),
-                    new Vector2D(8, 2),
-                    new Vector2D(5, 8),
-                    new Vector2D(5, 5)
+                    new Vector2d(2, 2),
+                    new Vector2d(8, 2),
+                    new Vector2d(5, 8),
+                    new Vector2d(5, 5)
                 ],
                 Boundary =
                 [
-                    new Vector2D(0, 0),
-                    new Vector2D(10, 0),
-                    new Vector2D(10, 10),
-                    new Vector2D(0, 10)
+                    new Vector2d(0, 0),
+                    new Vector2d(10, 0),
+                    new Vector2d(10, 10),
+                    new Vector2d(0, 10)
                 ]
             };
 
@@ -46,7 +46,7 @@ namespace Lotus.Maths
         {
             // Arrange
             IDelaunayBuilder builder = new XDelaunayBuilder2D();
-            Vector2D[] points =
+            Vector2d[] points =
             [
                 new(0, 0),
                 new(1, 0),
@@ -68,9 +68,9 @@ namespace Lotus.Maths
             // Arrange
             var cell = new VoronoiCell2D(0,
             [
-                new Vector2D(0, 0),
-                new Vector2D(2, 0),
-                new Vector2D(0, 2)
+                new Vector2d(0, 0),
+                new Vector2d(2, 0),
+                new Vector2d(0, 2)
             ])
             {
                 Height = 12.5f

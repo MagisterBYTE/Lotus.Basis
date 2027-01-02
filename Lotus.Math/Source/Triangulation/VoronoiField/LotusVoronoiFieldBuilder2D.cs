@@ -276,7 +276,7 @@ namespace Lotus.Maths
             var bl = (dx * dx) + (dy * dy);
             var cl = (ex * ex) + (ey * ey);
             var cross = (dx * ey) - (dy * ex);
-            if (Math.Abs(cross) < XMath.Epsilon_D)
+            if (Math.Abs(cross) < XMathConstants.Epsilon_D)
             {
                 return new Vector2d((a.X + b.X + c.X) / 3.0, (a.Y + b.Y + c.Y) / 3.0);
             }

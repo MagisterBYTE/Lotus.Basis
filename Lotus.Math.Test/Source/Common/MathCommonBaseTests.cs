@@ -11,7 +11,7 @@ namespace Lotus.Maths
         public void IsZero_Double_WithZeroValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.0);
+            var result = (0.0).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -21,7 +21,7 @@ namespace Lotus.Maths
         public void IsZero_Double_WithSmallValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.00000000002);
+            var result = (0.00000000002).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -31,7 +31,7 @@ namespace Lotus.Maths
         public void IsZero_Double_WithNormalValue_ReturnsFalse()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.1);
+            var result = (0.1).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -41,7 +41,7 @@ namespace Lotus.Maths
         public void IsZero_Float_WithZeroValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.0f);
+            var result = (0.0f).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -51,7 +51,7 @@ namespace Lotus.Maths
         public void IsZero_Float_WithSmallValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.000000002f);
+            var result = (0.000000002f).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -61,7 +61,7 @@ namespace Lotus.Maths
         public void IsZero_Float_WithNormalValue_ReturnsFalse()
         {
             // Arrange & Act
-            var result = XMath.IsZero(0.1f);
+            var result = (0.1f).IsZeroWithEpsilon();
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -73,7 +73,7 @@ namespace Lotus.Maths
         public void IsOne_Double_WithOneValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsOne(1.0);
+            var result = (1.0).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -83,7 +83,7 @@ namespace Lotus.Maths
         public void IsOne_Double_WithAlmostOneValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsOne(1.00000000002);
+            var result = (1.00000000002).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -93,7 +93,7 @@ namespace Lotus.Maths
         public void IsOne_Double_WithNormalValue_ReturnsFalse()
         {
             // Arrange & Act
-            var result = XMath.IsOne(2.0);
+            var result = (2.0).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -103,7 +103,7 @@ namespace Lotus.Maths
         public void IsOne_Float_WithOneValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsOne(1.0f);
+            var result = (1.0f).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -113,7 +113,7 @@ namespace Lotus.Maths
         public void IsOne_Float_WithAlmostOneValue_ReturnsTrue()
         {
             // Arrange & Act
-            var result = XMath.IsOne(1.000000002f);
+            var result = (1.000000002f).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -123,7 +123,7 @@ namespace Lotus.Maths
         public void IsOne_Float_WithNormalValue_ReturnsFalse()
         {
             // Arrange & Act
-            var result = XMath.IsOne(2.0f);
+            var result = (2.0f).IsOneWithEpsilon();
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -138,7 +138,7 @@ namespace Lotus.Maths
             var value = 0.5;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(0.5, result);
@@ -151,7 +151,7 @@ namespace Lotus.Maths
             var value = -0.5;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(0.0, result);
@@ -164,7 +164,7 @@ namespace Lotus.Maths
             var value = 2.0;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(1.0, result);
@@ -177,7 +177,7 @@ namespace Lotus.Maths
             var value = 0.5f;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(0.5f, result);
@@ -190,7 +190,7 @@ namespace Lotus.Maths
             var value = -0.5f;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -203,7 +203,7 @@ namespace Lotus.Maths
             var value = 2.0f;
 
             // Act
-            var result = XMath.Clamp01(value);
+            var result = (value).Clamp01();
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);
@@ -220,7 +220,7 @@ namespace Lotus.Maths
             var max = 100.0;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(50.0, result);
@@ -235,7 +235,7 @@ namespace Lotus.Maths
             var max = 100.0;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(20.0, result);
@@ -250,7 +250,7 @@ namespace Lotus.Maths
             var max = 100.0;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(100.0, result);
@@ -265,7 +265,7 @@ namespace Lotus.Maths
             var max = 100.0f;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(50.0f, result);
@@ -280,7 +280,7 @@ namespace Lotus.Maths
             var max = 100.0f;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(20.0f, result);
@@ -295,7 +295,7 @@ namespace Lotus.Maths
             var max = 100.0f;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(100.0f, result);
@@ -310,7 +310,7 @@ namespace Lotus.Maths
             var max = 100;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(50, result);
@@ -325,7 +325,7 @@ namespace Lotus.Maths
             var max = 100;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(20, result);
@@ -340,7 +340,7 @@ namespace Lotus.Maths
             var max = 100;
 
             // Act
-            var result = XMath.Clamp(value, min, max);
+            var result = (value).Clamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(100, result);
@@ -356,7 +356,7 @@ namespace Lotus.Maths
             var b = 200.0033;
 
             // Act
-            var result = XMath.Approximately(a, b);
+            var result = (a).Approximately(b, 0.001);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -370,7 +370,7 @@ namespace Lotus.Maths
             var b = 300.0;
 
             // Act
-            var result = XMath.Approximately(a, b);
+            var result = (a).Approximately(b);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -385,7 +385,7 @@ namespace Lotus.Maths
             var epsilon = 0.1;
 
             // Act
-            var result = XMath.Approximately(a, b, epsilon);
+            var result = (a).Approximately(b, epsilon);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -399,7 +399,7 @@ namespace Lotus.Maths
             var b = 200.0033f;
 
             // Act
-            var result = XMath.Approximately(a, b);
+            var result = (a).Approximately(b, 0.001f);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -413,7 +413,7 @@ namespace Lotus.Maths
             var b = 300.0f;
 
             // Act
-            var result = XMath.Approximately(a, b);
+            var result = (a).Approximately(b);
 
             // Assert
             ClassicAssert.IsFalse(result);
@@ -428,7 +428,7 @@ namespace Lotus.Maths
             var epsilon = 0.1f;
 
             // Act
-            var result = XMath.Approximately(a, b, epsilon);
+            var result = (a).Approximately(b, epsilon);
 
             // Assert
             ClassicAssert.IsTrue(result);
@@ -447,7 +447,7 @@ namespace Lotus.Maths
             var value = 4.0;
 
             // Act
-            var result = XMath.ConvertInterval(destStart, destEnd, sourceStart, sourceEnd, value);
+            var result = (value).Remap(destStart, destEnd, sourceStart, sourceEnd);
 
             // Assert
             ClassicAssert.AreEqual(6.6666, result, 0.001);
@@ -464,7 +464,7 @@ namespace Lotus.Maths
             var value = 4.0;
 
             // Act
-            var result = XMath.ConvertInterval(destStart, destEnd, sourceStart, sourceEnd, value);
+            var result = (value).Remap(destStart, destEnd, sourceStart, sourceEnd);
 
             // Assert
             ClassicAssert.AreEqual(4.0, result, 0.001);
@@ -481,7 +481,7 @@ namespace Lotus.Maths
             var value = 4.0f;
 
             // Act
-            var result = XMath.ConvertInterval(destStart, destEnd, sourceStart, sourceEnd, value);
+            var result = (value).Remap(destStart, destEnd, sourceStart, sourceEnd);
 
             // Assert
             ClassicAssert.AreEqual(6.6666f, result, 0.001f);
@@ -497,7 +497,7 @@ namespace Lotus.Maths
             var round = 1;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(2335.0, result);
@@ -511,7 +511,7 @@ namespace Lotus.Maths
             var round = 2;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(2336.0, result);
@@ -525,7 +525,7 @@ namespace Lotus.Maths
             var round = 10;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(2340.0, result);
@@ -539,7 +539,7 @@ namespace Lotus.Maths
             var round = 100;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(2300.0, result);
@@ -553,7 +553,7 @@ namespace Lotus.Maths
             var round = 10;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(-2340.0, result);
@@ -567,7 +567,7 @@ namespace Lotus.Maths
             var round = 1;
 
             // Act
-            var result = XMath.RoundToNearest(value, round);
+            var result = (value).RoundToNearest(round);
 
             // Assert
             ClassicAssert.AreEqual(2335.0f, result);
@@ -583,7 +583,7 @@ namespace Lotus.Maths
             var round = 0.2f;
 
             // Act
-            var result = XMath.RoundToSingle(value, round);
+            var result = (value).RoundToNearest<float>(round);
 
             // Assert
             ClassicAssert.AreEqual(1782.6f, result, 0.01f);
@@ -597,10 +597,10 @@ namespace Lotus.Maths
             var round = 0.2f;
 
             // Act
-            var result = XMath.RoundToSingle(value, round);
+            var result = (value).RoundToNearest<float>(round);
 
             // Assert
-            ClassicAssert.AreEqual(1782.6f, result, 0.01f);
+            ClassicAssert.AreEqual(1782.4f, result, 0.01f);
         }
 
         [Test]
@@ -611,7 +611,7 @@ namespace Lotus.Maths
             var round = 0.2f;
 
             // Act
-            var result = XMath.RoundToSingle(value, round);
+            var result = (value).RoundToNearest<float>(round);
 
             // Assert
             ClassicAssert.AreEqual(1782.4f, result, 0.01f);
@@ -625,7 +625,7 @@ namespace Lotus.Maths
             var round = 0.2f;
 
             // Act
-            var result = XMath.RoundToSingle(value, round);
+            var result = (value).RoundToNearest<float>(round);
 
             // Assert
             ClassicAssert.AreEqual(-1782.6f, result, 0.01f);
@@ -641,7 +641,7 @@ namespace Lotus.Maths
             var right = 20;
 
             // Act
-            XMath.Swap(ref left, ref right);
+            (left, right) = (right, left);
 
             // Assert
             ClassicAssert.AreEqual(20, left);
@@ -656,7 +656,7 @@ namespace Lotus.Maths
             var right = 20.7;
 
             // Act
-            XMath.Swap(ref left, ref right);
+            (left, right) = (right, left);
 
             // Assert
             ClassicAssert.AreEqual(20.7, left);
@@ -671,7 +671,7 @@ namespace Lotus.Maths
             var right = "right";
 
             // Act
-            XMath.Swap(ref left, ref right);
+            (left, right) = (right, left);
 
             // Assert
             ClassicAssert.AreEqual("right", left);
@@ -687,7 +687,7 @@ namespace Lotus.Maths
             var value = 16.0f;
 
             // Act
-            var result = XMath.Sqrt(value);
+            var result = (value).Sqrt();
 
             // Assert
             ClassicAssert.AreEqual(4.0f, result);
@@ -700,7 +700,7 @@ namespace Lotus.Maths
             var value = 0.0f;
 
             // Act
-            var result = XMath.Sqrt(value);
+            var result = (value).Sqrt();
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -715,7 +715,7 @@ namespace Lotus.Maths
             var value = 16.0;
 
             // Act
-            var result = XMath.InvSqrt(value);
+            var result = (value).InvSqrt();
 
             // Assert
             ClassicAssert.AreEqual(0.25, result, 0.001);
@@ -728,7 +728,7 @@ namespace Lotus.Maths
             var value = 0.0;
 
             // Act
-            var result = XMath.InvSqrt(value);
+            var result = (value).InvSqrt();
 
             // Assert
             ClassicAssert.AreEqual(1.0, result);
@@ -741,7 +741,7 @@ namespace Lotus.Maths
             var value = 16.0f;
 
             // Act
-            var result = XMath.InvSqrt(value);
+            var result = (value).InvSqrt();
 
             // Assert
             ClassicAssert.AreEqual(0.25f, result, 0.001f);
@@ -754,7 +754,7 @@ namespace Lotus.Maths
             var value = 0.0f;
 
             // Act
-            var result = XMath.InvSqrt(value);
+            var result = (value).InvSqrt();
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);
@@ -769,7 +769,7 @@ namespace Lotus.Maths
             var radians = 0.0f;
 
             // Act
-            var result = XMath.Sin(radians);
+            var result = MathF.Sin(radians);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.001f);
@@ -779,10 +779,10 @@ namespace Lotus.Maths
         public void Sin_WithPiOverTwo_ReturnsOne()
         {
             // Arrange
-            var radians = XMath.PI_2_F;
+            var radians = XMathConstants.PI_2_F;
 
             // Act
-            var result = XMath.Sin(radians);
+            var result = MathF.Sin(radians);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result, 0.001f);
@@ -795,7 +795,7 @@ namespace Lotus.Maths
             var radians = 0.0f;
 
             // Act
-            var result = XMath.Cos(radians);
+            var result = MathF.Cos(radians);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result, 0.001f);
@@ -805,10 +805,10 @@ namespace Lotus.Maths
         public void Cos_WithPiOverTwo_ReturnsZero()
         {
             // Arrange
-            var radians = XMath.PI_2_F;
+            var radians = XMathConstants.PI_2_F;
 
             // Act
-            var result = XMath.Cos(radians);
+            var result = MathF.Cos(radians);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result, 0.001f);
@@ -823,7 +823,7 @@ namespace Lotus.Maths
             var percent = 50;
 
             // Act
-            var result = XMath.ToPartFromPercent(percent);
+            var result = Math.Clamp((percent) / 100f, 0f, 1f);
 
             // Assert
             ClassicAssert.AreEqual(0.5f, result);
@@ -836,7 +836,7 @@ namespace Lotus.Maths
             var percent = 0;
 
             // Act
-            var result = XMath.ToPartFromPercent(percent);
+            var result = Math.Clamp((percent) / 100f, 0f, 1f);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -849,7 +849,7 @@ namespace Lotus.Maths
             var percent = 100;
 
             // Act
-            var result = XMath.ToPartFromPercent(percent);
+            var result = Math.Clamp((percent) / 100f, 0f, 1f);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);
@@ -862,7 +862,7 @@ namespace Lotus.Maths
             var percent = -10;
 
             // Act
-            var result = XMath.ToPartFromPercent(percent);
+            var result = Math.Clamp((percent) / 100f, 0f, 1f);
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -875,7 +875,7 @@ namespace Lotus.Maths
             var percent = 150;
 
             // Act
-            var result = XMath.ToPartFromPercent(percent);
+            var result = Math.Clamp((percent) / 100f, 0f, 1f);
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);

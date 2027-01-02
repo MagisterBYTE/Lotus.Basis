@@ -123,9 +123,8 @@ namespace Lotus.Maths.Extensions
             where TNumber : unmanaged, INumber<TNumber>
         {
             var result = Math.Sqrt(double.CreateChecked(value));
-            var tolerance = XMathConstants<TNumber>.ZeroToleranceSqr;
 
-            return result > tolerance ? 1.0 / result : 1.0;
+            return result.IsZeroWithTolerance() ? 1.0 : 1.0 / result;
         }
 
         /// <summary>
@@ -389,7 +388,7 @@ namespace Lotus.Maths.Extensions
             where TStep : unmanaged, INumber<TStep>
         {
             var s = Math.Abs(double.CreateChecked(step));
-            if (s <= XMathConstants<TNumber>.ZeroTolerance)
+            if (s.IsZeroWithTolerance())
             {
                 return double.CreateChecked(value);
             }

@@ -59,8 +59,8 @@ namespace Lotus.Maths
             // Корни могут быть в любом порядке
             var root1 = x1;
             var root2 = x2;
-            ClassicAssert.IsTrue((XMath.Approximately(root1, 2.0) && XMath.Approximately(root2, 3.0)) ||
-                                (XMath.Approximately(root1, 3.0) && XMath.Approximately(root2, 2.0)));
+            ClassicAssert.IsTrue(((root1).Approximately(2.0) && (root2).Approximately(3.0)) ||
+                                ((root1).Approximately(3.0) && (root2).Approximately(2.0)));
         }
 
         [Test]
@@ -79,8 +79,8 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(1, result);
             var root1 = x1;
             var root2 = x2;
-            ClassicAssert.IsTrue((XMath.Approximately(root1, 2.0) && XMath.Approximately(root2, -2.0)) ||
-                                (XMath.Approximately(root1, -2.0) && XMath.Approximately(root2, 2.0)));
+            ClassicAssert.IsTrue(((root1).Approximately(2.0) && (root2).Approximately(-2.0)) ||
+                                ((root1).Approximately(-2.0) && (root2).Approximately(2.0)));
         }
 
         [Test]
@@ -134,8 +134,8 @@ namespace Lotus.Maths
             ClassicAssert.AreEqual(1, result);
             var root1 = x1;
             var root2 = x2;
-            ClassicAssert.IsTrue((XMath.Approximately(root1, 3.0) && XMath.Approximately(root2, 0.5)) ||
-                                (XMath.Approximately(root1, 0.5) && XMath.Approximately(root2, 3.0)));
+            ClassicAssert.IsTrue(((root1).Approximately(3.0) && (root2).Approximately(0.5)) ||
+                                ((root1).Approximately(0.5) && (root2).Approximately(3.0)));
         }
         #endregion
     }

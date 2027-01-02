@@ -32,7 +32,7 @@ namespace Lotus.Maths
             ReadOnlySpan<Vector2d> points,
             int iterations = DefaultIterations,
             Rect2d? bounds = null,
-            double epsilon = XMath.Epsilon_D)
+            double epsilon = XMathConstants.Epsilon_D)
         {
             if (points.Length < 3)
             {
@@ -87,7 +87,7 @@ namespace Lotus.Maths
             ReadOnlySpan<double> coords,
             int iterations = DefaultIterations,
             Rect2d? bounds = null,
-            double epsilon = XMath.Epsilon_D)
+            double epsilon = XMathConstants.Epsilon_D)
         {
             if (coords.Length % 2 != 0)
             {
@@ -164,7 +164,7 @@ namespace Lotus.Maths
                 if (p.Y > maxY) maxY = p.Y;
             }
 
-            return new Rect2d(minX, minY, Math.Max(maxX - minX, XMath.Epsilon_D), Math.Max(maxY - minY, XMath.Epsilon_D));
+            return new Rect2d(minX, minY, Math.Max(maxX - minX, XMathConstants.Epsilon_D), Math.Max(maxY - minY, XMathConstants.Epsilon_D));
         }
 
         /// <summary>

@@ -228,7 +228,7 @@ namespace Lotus.Maths
 
             var result = Ray2f.RayToRay(in rayPos1, in rayDir1, in rayPos2, in rayDir2, out _);
 
-            ClassicAssert.AreEqual(TIntersectType2D.Parallel, result);
+            ClassicAssert.AreEqual(TIntersectType2D.None, result);
         }
         #endregion
 

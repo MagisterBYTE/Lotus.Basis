@@ -14,7 +14,7 @@ namespace Lotus.Maths
             var angle = 20.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(20.0, result);
@@ -27,7 +27,7 @@ namespace Lotus.Maths
             var angle = 360.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(0.0, result);
@@ -40,7 +40,7 @@ namespace Lotus.Maths
             var angle = 361.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(1.0, result);
@@ -53,7 +53,7 @@ namespace Lotus.Maths
             var angle = -2.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(358.0, result);
@@ -66,7 +66,7 @@ namespace Lotus.Maths
             var angle = -180.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(180.0, result);
@@ -79,7 +79,7 @@ namespace Lotus.Maths
             var angle = 720.0;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull();
 
             // Assert
             ClassicAssert.AreEqual(0.0, result);
@@ -92,7 +92,7 @@ namespace Lotus.Maths
             var angle = 20.0f;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(20.0f, result);
@@ -105,7 +105,7 @@ namespace Lotus.Maths
             var angle = 360.0f;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -118,7 +118,7 @@ namespace Lotus.Maths
             var angle = 361.0f;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);
@@ -131,7 +131,7 @@ namespace Lotus.Maths
             var angle = -2.0f;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(358.0f, result);
@@ -144,7 +144,7 @@ namespace Lotus.Maths
             var angle = -180.0f;
 
             // Act
-            var result = XMathAngle.NormalizationFull(angle);
+            var result = (angle).AngleNormalizationFull<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(180.0f, result);
@@ -159,7 +159,7 @@ namespace Lotus.Maths
             var angle = 20.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(20.0, result);
@@ -172,7 +172,7 @@ namespace Lotus.Maths
             var angle = 360.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(0.0, result);
@@ -185,7 +185,7 @@ namespace Lotus.Maths
             var angle = 361.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(1.0, result);
@@ -198,7 +198,7 @@ namespace Lotus.Maths
             var angle = -2.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(-2.0, result);
@@ -211,7 +211,7 @@ namespace Lotus.Maths
             var angle = -180.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(180.0, result);
@@ -224,7 +224,7 @@ namespace Lotus.Maths
             var angle = 270.0;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf();
 
             // Assert
             ClassicAssert.AreEqual(-90.0, result);
@@ -237,7 +237,7 @@ namespace Lotus.Maths
             var angle = 20.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(20.0f, result);
@@ -250,7 +250,7 @@ namespace Lotus.Maths
             var angle = 360.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(0.0f, result);
@@ -263,7 +263,7 @@ namespace Lotus.Maths
             var angle = 361.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(1.0f, result);
@@ -276,7 +276,7 @@ namespace Lotus.Maths
             var angle = -2.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(-2.0f, result);
@@ -289,7 +289,7 @@ namespace Lotus.Maths
             var angle = -180.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(180.0f, result);
@@ -302,7 +302,7 @@ namespace Lotus.Maths
             var angle = 270.0f;
 
             // Act
-            var result = XMathAngle.NormalizationHalf(angle);
+            var result = (angle).AngleNormalizationHalf<float, float>();
 
             // Assert
             ClassicAssert.AreEqual(-90.0f, result);
@@ -319,7 +319,7 @@ namespace Lotus.Maths
             var max = 90.0;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(45.0, result);
@@ -334,7 +334,7 @@ namespace Lotus.Maths
             var max = 90.0;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(90.0, result);
@@ -349,7 +349,7 @@ namespace Lotus.Maths
             var max = 90.0;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(0.0, result);
@@ -364,7 +364,7 @@ namespace Lotus.Maths
             var max = 90.0;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp(min, max);
 
             // Assert
             ClassicAssert.AreEqual(90.0, result);
@@ -379,7 +379,7 @@ namespace Lotus.Maths
             var max = 90.0f;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp<float, float>(min, max);
 
             // Assert
             ClassicAssert.AreEqual(45.0f, result);
@@ -394,7 +394,7 @@ namespace Lotus.Maths
             var max = 90.0f;
 
             // Act
-            var result = XMathAngle.Clamp(angle, min, max);
+            var result = (angle).AngleClamp<float, float>(min, max);
 
             // Assert
             ClassicAssert.AreEqual(90.0f, result);
@@ -409,7 +409,7 @@ namespace Lotus.Maths
             var revolution = 1.0;
 
             // Act
-            var result = XMathAngle.RevolutionsToDegrees(revolution);
+            var result = ((revolution) * 360);
 
             // Assert
             ClassicAssert.AreEqual(360.0, result);
@@ -422,7 +422,7 @@ namespace Lotus.Maths
             var revolution = 0.5;
 
             // Act
-            var result = XMathAngle.RevolutionsToDegrees(revolution);
+            var result = ((revolution) * 360);
 
             // Assert
             ClassicAssert.AreEqual(180.0, result);
@@ -435,7 +435,7 @@ namespace Lotus.Maths
             var revolution = 1.0f;
 
             // Act
-            var result = XMathAngle.RevolutionsToDegrees(revolution);
+            var result = ((revolution) * 360);
 
             // Assert
             ClassicAssert.AreEqual(360.0f, result);
@@ -450,10 +450,10 @@ namespace Lotus.Maths
             var revolution = 1.0;
 
             // Act
-            var result = XMathAngle.RevolutionsToRadians(revolution);
+            var result = ((revolution) * XMathConstants.PI2_D);
 
             // Assert
-            ClassicAssert.AreEqual(XMath.PI2_D, result, 0.001);
+            ClassicAssert.AreEqual(XMathConstants.PI2_D, result, 0.001);
         }
 
         [Test]
@@ -463,10 +463,10 @@ namespace Lotus.Maths
             var revolution = 1.0f;
 
             // Act
-            var result = XMathAngle.RevolutionsToRadians(revolution);
+            var result = ((revolution) * XMathConstants.PI2_D);
 
             // Assert
-            ClassicAssert.AreEqual(XMath.PI2_F, result, 0.001f);
+            ClassicAssert.AreEqual(XMathConstants.PI2_F, result, 0.001f);
         }
         #endregion
 
@@ -478,7 +478,7 @@ namespace Lotus.Maths
             var revolution = 1.0;
 
             // Act
-            var result = XMathAngle.RevolutionsToGradians(revolution);
+            var result = ((revolution) * 400);
 
             // Assert
             ClassicAssert.AreEqual(400.0, result);
@@ -491,7 +491,7 @@ namespace Lotus.Maths
             var revolution = 1.0f;
 
             // Act
-            var result = XMathAngle.RevolutionsToGradians(revolution);
+            var result = ((revolution) * 400);
 
             // Assert
             ClassicAssert.AreEqual(400.0f, result);

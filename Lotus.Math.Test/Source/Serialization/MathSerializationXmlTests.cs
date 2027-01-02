@@ -11,12 +11,12 @@ namespace Lotus.Maths
         private const float EpsilonF = 0.00001f;
         private const double EpsilonD = 0.00001;
 
-        #region Rect2Df Tests
+        #region Rect2f Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Rect2Df_RoundTrip()
         {
-            var original = new Rect2Df(1.0f, 2.0f, 10.0f, 20.0f);
-            Rect2Df result;
+            var original = new Rect2f(1.0f, 2.0f, 10.0f, 20.0f);
+            Rect2f result;
 
             using (var stream = new MemoryStream())
             {
@@ -46,8 +46,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Rect2Df_WithDefaultValue_ReturnsDefault()
         {
-            Rect2Df defaultValue = new Rect2Df(100.0f, 200.0f, 300.0f, 400.0f);
-            Rect2Df result;
+            Rect2f defaultValue = new Rect2f(100.0f, 200.0f, 300.0f, 400.0f);
+            Rect2f result;
 
             using (var stream = new MemoryStream())
             {
@@ -71,12 +71,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Rect2D Tests
+        #region Rect2d Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Rect2D_RoundTrip()
         {
-            var original = new Rect2D(1.0, 2.0, 10.0, 20.0);
-            Rect2D result;
+            var original = new Rect2d(1.0, 2.0, 10.0, 20.0);
+            Rect2d result;
 
             using (var stream = new MemoryStream())
             {
@@ -106,8 +106,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Rect2D_WithDefaultValue_ReturnsDefault()
         {
-            Rect2D defaultValue = new Rect2D(100.0, 200.0, 300.0, 400.0);
-            Rect2D result;
+            Rect2d defaultValue = new Rect2d(100.0, 200.0, 300.0, 400.0);
+            Rect2d result;
 
             using (var stream = new MemoryStream())
             {
@@ -131,12 +131,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Vector2D Tests
+        #region Vector2d Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Vector2D_RoundTrip()
         {
-            var original = new Vector2D(1.5, 2.5);
-            Vector2D result;
+            var original = new Vector2d(1.5, 2.5);
+            Vector2d result;
 
             using (var stream = new MemoryStream())
             {
@@ -164,8 +164,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Vector2D_WithDefaultValue_ReturnsDefault()
         {
-            Vector2D defaultValue = new Vector2D(100.0, 200.0);
-            Vector2D result;
+            Vector2d defaultValue = new Vector2d(100.0, 200.0);
+            Vector2d result;
 
             using (var stream = new MemoryStream())
             {
@@ -189,12 +189,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Vector2Df Tests
+        #region Vector2f Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Vector2Df_RoundTrip()
         {
-            var original = new Vector2Df(1.5f, 2.5f);
-            Vector2Df result;
+            var original = new Vector2f(1.5f, 2.5f);
+            Vector2f result;
 
             using (var stream = new MemoryStream())
             {
@@ -222,8 +222,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Vector2Df_WithDefaultValue_ReturnsDefault()
         {
-            Vector2Df defaultValue = new Vector2Df(100.0f, 200.0f);
-            Vector2Df result;
+            Vector2f defaultValue = new Vector2f(100.0f, 200.0f);
+            Vector2f result;
 
             using (var stream = new MemoryStream())
             {
@@ -247,12 +247,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Vector2Di Tests
+        #region Vector2i Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Vector2Di_RoundTrip()
         {
-            var original = new Vector2Di(10, 20);
-            Vector2Di result;
+            var original = new Vector2i(10, 20);
+            Vector2i result;
 
             using (var stream = new MemoryStream())
             {
@@ -280,8 +280,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Vector2Di_WithDefaultValue_ReturnsDefault()
         {
-            Vector2Di defaultValue = new Vector2Di(100, 200);
-            Vector2Di result;
+            Vector2i defaultValue = new Vector2i(100, 200);
+            Vector2i result;
 
             using (var stream = new MemoryStream())
             {
@@ -305,12 +305,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Vector3D Tests
+        #region Vector3d Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Vector3D_RoundTrip()
         {
-            var original = new Vector3D(1.5, 2.5, 3.5);
-            Vector3D result;
+            var original = new Vector3d(1.5, 2.5, 3.5);
+            Vector3d result;
 
             using (var stream = new MemoryStream())
             {
@@ -339,8 +339,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Vector3D_WithDefaultValue_ReturnsDefault()
         {
-            Vector3D defaultValue = new Vector3D(100.0, 200.0, 300.0);
-            Vector3D result;
+            Vector3d defaultValue = new Vector3d(100.0, 200.0, 300.0);
+            Vector3d result;
 
             using (var stream = new MemoryStream())
             {
@@ -364,12 +364,12 @@ namespace Lotus.Maths
         }
         #endregion
 
-        #region Vector3Df Tests
+        #region Vector3f Tests
         [Test]
         public void XMathSerializationXml_WriteRead_Vector3Df_RoundTrip()
         {
-            var original = new Vector3Df(1.5f, 2.5f, 3.5f);
-            Vector3Df result;
+            var original = new Vector3f(1.5f, 2.5f, 3.5f);
+            Vector3f result;
 
             using (var stream = new MemoryStream())
             {
@@ -398,8 +398,8 @@ namespace Lotus.Maths
         [Test]
         public void XMathSerializationXml_Read_Vector3Df_WithDefaultValue_ReturnsDefault()
         {
-            var defaultValue = new Vector3Df(100.0f, 200.0f, 300.0f);
-            Vector3Df result;
+            var defaultValue = new Vector3f(100.0f, 200.0f, 300.0f);
+            Vector3f result;
 
             using (var stream = new MemoryStream())
             {

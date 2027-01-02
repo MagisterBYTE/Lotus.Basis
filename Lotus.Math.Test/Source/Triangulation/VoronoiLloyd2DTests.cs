@@ -28,9 +28,9 @@ namespace Lotus.Maths
             // Arrange
             var cell = new VoronoiCell2D(0,
             [
-                new Vector2D(0, 0),
-                new Vector2D(2, 0),
-                new Vector2D(0, 2)
+                new Vector2d(0, 0),
+                new Vector2d(2, 0),
+                new Vector2d(0, 2)
             ]);
 
             // Act
@@ -47,7 +47,7 @@ namespace Lotus.Maths
         public void XLloydRelaxation_Relax_WithRandomLikePoints_ReturnsValidMesh()
         {
             // Arrange
-            Vector2D[] points =
+            Vector2d[] points =
             [
                 new(0.1, 0.2),
                 new(0.8, 0.15),
@@ -56,7 +56,7 @@ namespace Lotus.Maths
                 new(0.45, 0.5),
                 new(0.55, 0.35)
             ];
-            var bounds = new Rect2D(0, 0, 1, 1);
+            var bounds = new Rect2d(0, 0, 1, 1);
 
             // Act
             var mesh = XLloydRelaxation.Relax(points, iterations: 3, bounds: bounds);

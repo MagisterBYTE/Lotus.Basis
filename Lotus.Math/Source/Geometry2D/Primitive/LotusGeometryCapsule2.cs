@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Lotus.Maths.Extensions;
 
 namespace Lotus.Maths
 {
@@ -770,7 +771,7 @@ namespace Lotus.Maths
             var sqrDist = (dx * dx) + (dy * dy);
             var r = double.CreateChecked(Radius);
 
-            if (sqrDist <= (r * r) || sqrDist <= double.Epsilon)
+            if (sqrDist <= (r * r) || sqrDist.IsZeroWithToleranceSqr())
             {
                 return new Vector2<TNumber>(TNumber.CreateChecked(px), TNumber.CreateChecked(py));
             }

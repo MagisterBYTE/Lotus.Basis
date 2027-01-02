@@ -126,6 +126,80 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Поиск точки пересечения прямой с плоскостью.
+        /// </summary>
+        /// <param name="plane">Плоскость.</param>
+        /// <param name="line">Прямая.</param>
+        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления прямой или ноль.</param>
+        /// <returns><see langword="true"/>, если прямая пересекает плоскость в одной точке; иначе <see langword="false"/>.</returns>
+        public static bool TryIntersect(in Plane3<TNumber> plane, in Line3<TNumber> line, out Vector3<TNumber> point, out TNumber distance)
+        {
+            var denom = double.CreateChecked(Vector3<TNumber>.Dot(in plane.Normal, in line.Direction));
+            var scale = Math.Sqrt(double.CreateChecked(plane.Normal.SqrLength) * double.CreateChecked(line.Direction.SqrLength));
+            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D * scale)
+            {
+                point = Vector3<TNumber>.Zero;
+                distance = TNumber.Zero;
+                return false;
+            }
+
+            var t = -plane.ComputeDotCoordinate(in line.Position) / denom;
+            distance = TNumber.CreateChecked(t);
+            point = new Vector3<TNumber>(
+                TNumber.CreateChecked(double.CreateChecked(line.Position.X) + (double.CreateChecked(line.Direction.X) * t)),
+                TNumber.CreateChecked(double.CreateChecked(line.Position.Y) + (double.CreateChecked(line.Direction.Y) * t)),
+                TNumber.CreateChecked(double.CreateChecked(line.Position.Z) + (double.CreateChecked(line.Direction.Z) * t)));
+            return true;
+        }
+
+        /// <summary>
+        /// Поиск прямой пересечения двух плоскостей.
+        /// </summary>
+        /// <param name="plane">Первая плоскость.</param>
+        /// <param name="other">Вторая плоскость.</param>
+        /// <param name="line">Прямая пересечения (направление — векторное произведение нормалей) или <see cref="Line3{TNumber}.XAxis"/>.</param>
+        /// <returns><see langword="true"/>, если плоскости пересекаются по прямой; <see langword="false"/>, если они параллельны или совпадают.</returns>
+        public static bool TryIntersect(in Plane3<TNumber> plane, in Plane3<TNumber> other, out Line3<TNumber> line)
+        {
+            var n1x = double.CreateChecked(plane.Normal.X);
+            var n1y = double.CreateChecked(plane.Normal.Y);
+            var n1z = double.CreateChecked(plane.Normal.Z);
+
+            var n2x = double.CreateChecked(other.Normal.X);
+            var n2y = double.CreateChecked(other.Normal.Y);
+            var n2z = double.CreateChecked(other.Normal.Z);
+
+            var dx = (n1y * n2z) - (n1z * n2y);
+            var dy = (n1z * n2x) - (n1x * n2z);
+            var dz = (n1x * n2y) - (n1y * n2x);
+
+            var dirSqr = (dx * dx) + (dy * dy) + (dz * dz);
+            var n1Sqr = (n1x * n1x) + (n1y * n1y) + (n1z * n1z);
+            var n2Sqr = (n2x * n2x) + (n2y * n2y) + (n2z * n2z);
+            if (dirSqr <= XMathConstants.ZeroToleranceSqr_D * n1Sqr * n2Sqr)
+            {
+                line = Line3<TNumber>.XAxis;
+                return false;
+            }
+
+            // Для плоскостей n·x = h точка пересечения: (h1 * (n2 × dir) + h2 * (dir × n1)) / |dir|².
+            var h1 = -double.CreateChecked(plane.Distance);
+            var h2 = -double.CreateChecked(other.Distance);
+
+            var px = ((h1 * ((n2y * dz) - (n2z * dy))) + (h2 * ((dy * n1z) - (dz * n1y)))) / dirSqr;
+            var py = ((h1 * ((n2z * dx) - (n2x * dz))) + (h2 * ((dz * n1x) - (dx * n1z)))) / dirSqr;
+            var pz = ((h1 * ((n2x * dy) - (n2y * dx))) + (h2 * ((dx * n1y) - (dy * n1x)))) / dirSqr;
+
+            line = new Line3<TNumber>(
+                new Vector3<TNumber>(TNumber.CreateChecked(px), TNumber.CreateChecked(py), TNumber.CreateChecked(pz)),
+                new Vector3<TNumber>(TNumber.CreateChecked(dx), TNumber.CreateChecked(dy), TNumber.CreateChecked(dz)));
+            return true;
+        }
+        #endregion
+
         #region Fields
         /// <summary>
         /// Вектор нормали плоскости (компоненты A, B, C уравнения плоскости).
@@ -468,33 +542,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление знакового расстояния от точки до плоскости (корректно и для ненормализованной плоскости).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Знаковое расстояние (положительное — со стороны нормали) или ноль, если плоскость вырождена.</returns>
-        public TNumber SignedDistanceToPoint(in Vector3<TNumber> point)
-        {
-            var length = Math.Sqrt(double.CreateChecked(Normal.SqrLength));
-            if (length <= XMathConstants.ZeroTolerance_D)
-            {
-                return TNumber.Zero;
-            }
-
-            return TNumber.CreateChecked(ComputeDotCoordinate(in point) / length);
-        }
-
-        /// <summary>
-        /// Вычисление расстояния от точки до плоскости.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Расстояние от точки до плоскости.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector3<TNumber> point)
-        {
-            return TNumber.Abs(SignedDistanceToPoint(in point));
-        }
-
-        /// <summary>
         /// Определение, с какой стороны от плоскости находится точка.
         /// </summary>
         /// <param name="point">Точка.</param>
@@ -508,22 +555,6 @@ namespace Lotus.Maths
             }
 
             return signedDistance > TNumber.Zero ? 1 : -1;
-        }
-
-        /// <summary>
-        /// Вычисление ближайшей точки плоскости (ортогональной проекции) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Проекция точки на плоскость или сама точка, если плоскость вырождена.</returns>
-        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
-        {
-            var sqrLength = double.CreateChecked(Normal.SqrLength);
-            if (sqrLength <= XMathConstants.ZeroToleranceSqr_D)
-            {
-                return point;
-            }
-
-            return ComputeOffsetAlongNormal(in point, -ComputeDotCoordinate(in point) / sqrLength);
         }
 
         /// <summary>
@@ -557,88 +588,6 @@ namespace Lotus.Maths
 
             var dot = double.CreateChecked(Vector3<TNumber>.Dot(in Normal, in vector));
             return ComputeOffsetAlongNormal(in vector, -dot / sqrLength);
-        }
-
-        /// <summary>
-        /// Проверка принадлежности точки плоскости с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <param name="epsilon">Допустимое расстояние от точки до плоскости.</param>
-        /// <returns>Признак принадлежности точки плоскости.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
-        {
-            return DistanceToPoint(in point) <= epsilon;
-        }
-
-        /// <summary>
-        /// Поиск точки пересечения прямой с плоскостью.
-        /// </summary>
-        /// <param name="line">Прямая.</param>
-        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <param name="distance">Параметр точки пересечения вдоль направления прямой или ноль.</param>
-        /// <returns><see langword="true"/>, если прямая пересекает плоскость в одной точке; иначе <see langword="false"/>.</returns>
-        public bool TryIntersectLine(in Line3<TNumber> line, out Vector3<TNumber> point, out TNumber distance)
-        {
-            var denom = double.CreateChecked(Vector3<TNumber>.Dot(in Normal, in line.Direction));
-            var scale = Math.Sqrt(double.CreateChecked(Normal.SqrLength) * double.CreateChecked(line.Direction.SqrLength));
-            if (Math.Abs(denom) <= XMathConstants.ZeroTolerance_D * scale)
-            {
-                point = Vector3<TNumber>.Zero;
-                distance = TNumber.Zero;
-                return false;
-            }
-
-            var t = -ComputeDotCoordinate(in line.Position) / denom;
-            distance = TNumber.CreateChecked(t);
-            point = new Vector3<TNumber>(
-                TNumber.CreateChecked(double.CreateChecked(line.Position.X) + (double.CreateChecked(line.Direction.X) * t)),
-                TNumber.CreateChecked(double.CreateChecked(line.Position.Y) + (double.CreateChecked(line.Direction.Y) * t)),
-                TNumber.CreateChecked(double.CreateChecked(line.Position.Z) + (double.CreateChecked(line.Direction.Z) * t)));
-            return true;
-        }
-
-        /// <summary>
-        /// Поиск прямой пересечения двух плоскостей.
-        /// </summary>
-        /// <param name="other">Вторая плоскость.</param>
-        /// <param name="line">Прямая пересечения (направление — векторное произведение нормалей) или <see cref="Line3{TNumber}.XAxis"/>.</param>
-        /// <returns><see langword="true"/>, если плоскости пересекаются по прямой; <see langword="false"/>, если они параллельны или совпадают.</returns>
-        public bool TryIntersectPlane(in Plane3<TNumber> other, out Line3<TNumber> line)
-        {
-            var n1x = double.CreateChecked(Normal.X);
-            var n1y = double.CreateChecked(Normal.Y);
-            var n1z = double.CreateChecked(Normal.Z);
-
-            var n2x = double.CreateChecked(other.Normal.X);
-            var n2y = double.CreateChecked(other.Normal.Y);
-            var n2z = double.CreateChecked(other.Normal.Z);
-
-            var dx = (n1y * n2z) - (n1z * n2y);
-            var dy = (n1z * n2x) - (n1x * n2z);
-            var dz = (n1x * n2y) - (n1y * n2x);
-
-            var dirSqr = (dx * dx) + (dy * dy) + (dz * dz);
-            var n1Sqr = (n1x * n1x) + (n1y * n1y) + (n1z * n1z);
-            var n2Sqr = (n2x * n2x) + (n2y * n2y) + (n2z * n2z);
-            if (dirSqr <= XMathConstants.ZeroToleranceSqr_D * n1Sqr * n2Sqr)
-            {
-                line = Line3<TNumber>.XAxis;
-                return false;
-            }
-
-            // Для плоскостей n·x = h точка пересечения: (h1 * (n2 × dir) + h2 * (dir × n1)) / |dir|².
-            var h1 = -double.CreateChecked(Distance);
-            var h2 = -double.CreateChecked(other.Distance);
-
-            var px = ((h1 * ((n2y * dz) - (n2z * dy))) + (h2 * ((dy * n1z) - (dz * n1y)))) / dirSqr;
-            var py = ((h1 * ((n2z * dx) - (n2x * dz))) + (h2 * ((dz * n1x) - (dx * n1z)))) / dirSqr;
-            var pz = ((h1 * ((n2x * dy) - (n2y * dx))) + (h2 * ((dx * n1y) - (dy * n1x)))) / dirSqr;
-
-            line = new Line3<TNumber>(
-                new Vector3<TNumber>(TNumber.CreateChecked(px), TNumber.CreateChecked(py), TNumber.CreateChecked(pz)),
-                new Vector3<TNumber>(TNumber.CreateChecked(dx), TNumber.CreateChecked(dy), TNumber.CreateChecked(dz)));
-            return true;
         }
 
         /// <summary>
@@ -702,6 +651,84 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(double.CreateChecked(point.Y) + (double.CreateChecked(Normal.Y) * factor)),
                 TNumber.CreateChecked(double.CreateChecked(point.Z) + (double.CreateChecked(Normal.Z) * factor)));
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Вычисление знакового расстояния от точки до плоскости (корректно и для ненормализованной плоскости).
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Знаковое расстояние (положительное — со стороны нормали) или ноль, если плоскость вырождена.</returns>
+        public TNumber SignedDistanceToPoint(in Vector3<TNumber> point)
+        {
+            var length = Math.Sqrt(double.CreateChecked(Normal.SqrLength));
+            if (length <= XMathConstants.ZeroTolerance_D)
+            {
+                return TNumber.Zero;
+            }
+
+            return TNumber.CreateChecked(ComputeDotCoordinate(in point) / length);
+        }
+
+        /// <summary>
+        /// Вычисление расстояния от точки до плоскости.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Расстояние от точки до плоскости.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector3<TNumber> point)
+        {
+            return TNumber.Abs(SignedDistanceToPoint(in point));
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки плоскости (ортогональной проекции) к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Проекция точки на плоскость или сама точка, если плоскость вырождена.</returns>
+        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
+        {
+            var sqrLength = double.CreateChecked(Normal.SqrLength);
+            if (sqrLength <= XMathConstants.ZeroToleranceSqr_D)
+            {
+                return point;
+            }
+
+            return ComputeOffsetAlongNormal(in point, -ComputeDotCoordinate(in point) / sqrLength);
+        }
+
+        /// <summary>
+        /// Проверка принадлежности точки плоскости с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Допустимое расстояние от точки до плоскости.</param>
+        /// <returns>Признак принадлежности точки плоскости.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
+        {
+            return DistanceToPoint(in point) <= epsilon;
+        }
+
+        /// <summary>
+        /// Поиск точки пересечения прямой с плоскостью.
+        /// </summary>
+        /// <param name="line">Прямая.</param>
+        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления прямой или ноль.</param>
+        /// <returns><see langword="true"/>, если прямая пересекает плоскость в одной точке; иначе <see langword="false"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersectLine(in Line3<TNumber> line, out Vector3<TNumber> point, out TNumber distance)
+            => TryIntersect(in this, in line, out point, out distance);
+
+        /// <summary>
+        /// Поиск прямой пересечения двух плоскостей.
+        /// </summary>
+        /// <param name="other">Вторая плоскость.</param>
+        /// <param name="line">Прямая пересечения (направление — векторное произведение нормалей) или <see cref="Line3{TNumber}.XAxis"/>.</param>
+        /// <returns><see langword="true"/>, если плоскости пересекаются по прямой; <see langword="false"/>, если они параллельны или совпадают.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersectPlane(in Plane3<TNumber> other, out Line3<TNumber> line)
+            => TryIntersect(in this, in other, out line);
         #endregion
 
         #region Convert methods

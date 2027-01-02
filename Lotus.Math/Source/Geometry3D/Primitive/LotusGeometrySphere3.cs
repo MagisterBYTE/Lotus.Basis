@@ -119,6 +119,46 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Поиск ближайших точек проекции двух сфер.
+        /// </summary>
+        /// <param name="sphereA">Первая сфера.</param>
+        /// <param name="sphereB">Вторая сфера.</param>
+        /// <param name="pointA">Точка проекции на первую сферу.</param>
+        /// <param name="pointB">Точка проекции на вторую сферу.</param>
+        public static void ClosestPoints(in Sphere3<TNumber> sphereA, in Sphere3<TNumber> sphereB,
+            out Vector3<TNumber> pointA, out Vector3<TNumber> pointB)
+        {
+            var fromBToA = sphereA.Center - sphereB.Center;
+            var dist = double.CreateChecked(fromBToA.Length);
+            if (dist <= XMathConstants.ZeroTolerance_D)
+            {
+                pointA = sphereA.Center + new Vector3<TNumber>(sphereA.Radius, TNumber.Zero, TNumber.Zero);
+                pointB = sphereB.Center + new Vector3<TNumber>(sphereB.Radius, TNumber.Zero, TNumber.Zero);
+                return;
+            }
+
+            var dir = fromBToA.Normalized;
+            pointA = sphereA.Center - (dir * sphereA.Radius);
+            pointB = sphereB.Center + (dir * sphereB.Radius);
+        }
+
+        /// <summary>
+        /// Вычисление расстояния между самыми близкими точками на сферах.
+        /// </summary>
+        /// <param name="sphereA">Первая сфера.</param>
+        /// <param name="sphereB">Вторая сфера.</param>
+        /// <returns>
+        /// Положительное значение, если сферы не пересекаются, отрицательное иначе.
+        /// Отрицательная величина может быть интерпретирована как глубина проникновения.
+        /// </returns>
+        public static TNumber Distance(in Sphere3<TNumber> sphereA, in Sphere3<TNumber> sphereB)
+        {
+            return Vector3<TNumber>.Distance(in sphereA.Center, in sphereB.Center) - sphereA.Radius - sphereB.Radius;
+        }
+        #endregion
+
         #region Fields
         /// <summary>
         /// Центр сферы.
@@ -470,99 +510,6 @@ namespace Lotus.Maths
         public Sphere3<TNumber> Inflate(TNumber deltaRadius) => new(Center, Radius + deltaRadius);
 
         /// <summary>
-        /// Проверка попадания точки внутрь шара (включая поверхность сферы).
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Признак попадания точки внутрь шара.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector3<TNumber> point)
-        {
-            var r = double.CreateChecked(Radius);
-            return ComputeSqrDistanceToCenter(in point) <= r * r;
-        }
-
-        /// <summary>
-        /// Проверка полного вхождения другой сферы внутрь текущей.
-        /// </summary>
-        /// <param name="other">Сфера для проверки.</param>
-        /// <returns>Признак полного вхождения другой сферы внутрь текущей.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Sphere3<TNumber> other)
-        {
-            var dr = double.CreateChecked(Radius) - double.CreateChecked(other.Radius);
-            if (dr < 0.0)
-            {
-                return false;
-            }
-
-            return ComputeSqrDistanceToCenter(in other.Center) <= dr * dr;
-        }
-
-        /// <summary>
-        /// Проверка нахождения точки на поверхности сферы с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <param name="epsilon">Допустимое отклонение расстояния до центра от радиуса.</param>
-        /// <returns>Признак нахождения точки на поверхности сферы.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsOnSurface(in Vector3<TNumber> point, TNumber epsilon)
-        {
-            var distance = Math.Sqrt(ComputeSqrDistanceToCenter(in point));
-            return Math.Abs(distance - double.CreateChecked(Radius)) <= double.CreateChecked(epsilon);
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания с другой сферой.
-        /// </summary>
-        /// <param name="other">Сфера для проверки.</param>
-        /// <returns>Признак пересечения или касания сфер.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Sphere3<TNumber> other)
-        {
-            var sumR = double.CreateChecked(Radius) + double.CreateChecked(other.Radius);
-            return ComputeSqrDistanceToCenter(in other.Center) <= sumR * sumR;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания сферы с плоскостью.
-        /// </summary>
-        /// <param name="plane">Плоскость для проверки.</param>
-        /// <returns>Признак пересечения или касания сферы с плоскостью.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Plane3<TNumber> plane)
-        {
-            return plane.DistanceToPoint(in Center) <= Radius;
-        }
-
-        /// <summary>
-        /// Вычисление знакового расстояния от точки до поверхности сферы.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Знаковое расстояние (отрицательное — внутри, положительное — снаружи).</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SignedDistanceToPoint(in Vector3<TNumber> point)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(ComputeSqrDistanceToCenter(in point)) - double.CreateChecked(Radius));
-        }
-
-        /// <summary>
-        /// Вычисление ближайшей точки шара (внутри или на поверхности) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Сама точка, если она внутри шара, иначе ее проекция на поверхность сферы.</returns>
-        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
-        {
-            var sqrDistance = ComputeSqrDistanceToCenter(in point);
-            var r = double.CreateChecked(Radius);
-            if (sqrDistance <= r * r)
-            {
-                return point;
-            }
-
-            return ComputePointTowards(in point, r / Math.Sqrt(sqrDistance));
-        }
-
-        /// <summary>
         /// Получение точки на поверхности сферы в географической системе координат.
         /// </summary>
         /// <remarks>
@@ -661,6 +608,122 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(cy + ((double.CreateChecked(point.Y) - cy) * factor)),
                 TNumber.CreateChecked(cz + ((double.CreateChecked(point.Z) - cz) * factor)));
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Проверка попадания точки внутрь шара (включая поверхность сферы).
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Признак попадания точки внутрь шара.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector3<TNumber> point)
+        {
+            var r = double.CreateChecked(Radius);
+            return ComputeSqrDistanceToCenter(in point) <= r * r;
+        }
+
+        /// <summary>
+        /// Проверка полного вхождения другой сферы внутрь текущей.
+        /// </summary>
+        /// <param name="other">Сфера для проверки.</param>
+        /// <returns>Признак полного вхождения другой сферы внутрь текущей.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Sphere3<TNumber> other)
+        {
+            var dr = double.CreateChecked(Radius) - double.CreateChecked(other.Radius);
+            if (dr < 0.0)
+            {
+                return false;
+            }
+
+            return ComputeSqrDistanceToCenter(in other.Center) <= dr * dr;
+        }
+
+        /// <summary>
+        /// Проверка нахождения точки на поверхности сферы с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Допустимое отклонение расстояния до центра от радиуса.</param>
+        /// <returns>Признак нахождения точки на поверхности сферы.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IsOnSurface(in Vector3<TNumber> point, TNumber epsilon)
+        {
+            var distance = Math.Sqrt(ComputeSqrDistanceToCenter(in point));
+            return Math.Abs(distance - double.CreateChecked(Radius)) <= double.CreateChecked(epsilon);
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания с другой сферой.
+        /// </summary>
+        /// <param name="other">Сфера для проверки.</param>
+        /// <returns>Признак пересечения или касания сфер.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Sphere3<TNumber> other)
+        {
+            var sumR = double.CreateChecked(Radius) + double.CreateChecked(other.Radius);
+            return ComputeSqrDistanceToCenter(in other.Center) <= sumR * sumR;
+        }
+
+        /// <summary>
+        /// Проверка пересечения или касания сферы с плоскостью.
+        /// </summary>
+        /// <param name="plane">Плоскость для проверки.</param>
+        /// <returns>Признак пересечения или касания сферы с плоскостью.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Plane3<TNumber> plane)
+        {
+            return plane.DistanceToPoint(in Center) <= Radius;
+        }
+
+        /// <summary>
+        /// Вычисление знакового расстояния от точки до поверхности сферы.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Знаковое расстояние (отрицательное — внутри, положительное — снаружи).</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SignedDistanceToPoint(in Vector3<TNumber> point)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(ComputeSqrDistanceToCenter(in point)) - double.CreateChecked(Radius));
+        }
+
+        /// <summary>
+        /// Вычисление ближайшей точки шара (внутри или на поверхности) к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Сама точка, если она внутри шара, иначе ее проекция на поверхность сферы.</returns>
+        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
+        {
+            var sqrDistance = ComputeSqrDistanceToCenter(in point);
+            var r = double.CreateChecked(Radius);
+            if (sqrDistance <= r * r)
+            {
+                return point;
+            }
+
+            return ComputePointTowards(in point, r / Math.Sqrt(sqrDistance));
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этой сферой и другой сферой.
+        /// </summary>
+        /// <param name="other">Другая сфера.</param>
+        /// <param name="thisPoint">Точка проекции на этой сфере.</param>
+        /// <param name="otherPoint">Точка проекции на другой сфере.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Sphere3<TNumber> other, out Vector3<TNumber> thisPoint, out Vector3<TNumber> otherPoint)
+            => ClosestPoints(in this, in other, out thisPoint, out otherPoint);
+
+        /// <summary>
+        /// Вычисление расстояния между этой сферой и другой сферой.
+        /// </summary>
+        /// <param name="other">Другая сфера.</param>
+        /// <returns>
+        /// Положительное значение, если сферы не пересекаются, отрицательное иначе.
+        /// Отрицательная величина может быть интерпретирована как глубина проникновения.
+        /// </returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber Distance(in Sphere3<TNumber> other) => Distance(in this, in other);
         #endregion
 
         #region Convert methods

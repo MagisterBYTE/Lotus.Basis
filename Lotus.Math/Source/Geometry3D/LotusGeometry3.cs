@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace Lotus.Maths
 {
@@ -13,6 +14,218 @@ namespace Lotus.Maths
         ближайших точек, проекции, пересечения и вычисления дистанции для основных геометрических тел/примитивов.
      * @{
      */
+    /// <summary>
+    /// Тип пересечения в 3D пространстве.
+    /// </summary>
+    public enum TIntersectType3D
+    {
+        /// <summary>
+        /// Пересечения нет.
+        /// </summary>
+        None,
+
+        /// <summary>
+        /// Линии, лучи или отрезки параллельны / коллинеарны.
+        /// </summary>
+        Parallel,
+
+        /// <summary>
+        /// Пересечения представляет собой точку.
+        /// Обычно пересечения луча с геометрическими объектами.
+        /// </summary>
+        Point,
+
+        /// <summary>
+        /// Пересечения представляет собой сегмент.
+        /// </summary>
+        Segment,
+
+        /// <summary>
+        /// Пересечения представляет собой луч.
+        /// </summary>
+        Ray,
+
+        /// <summary>
+        /// Пересечения представляет собой линию.
+        /// </summary>
+        Line,
+
+        /// <summary>
+        /// Пересечения представляет собой полигон.
+        /// </summary>
+        Polygon,
+
+        /// <summary>
+        /// Пересечения представляет собой плоскость.
+        /// </summary>
+        Plane,
+
+        /// <summary>
+        /// Другой тип пересечения.
+        /// </summary>
+        Other
+    }
+
+    /// <summary>
+    /// Обобщённая структура для хранения информации о пересечении в 3D пространстве.
+    /// </summary>
+    /// <typeparam name="TNumber">Числовой тип координат.</typeparam>
+    [Serializable]
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct TIntersectHit3D<TNumber> : IEquatable<TIntersectHit3D<TNumber>>
+        where TNumber : unmanaged, INumber<TNumber>
+    {
+        #region Static methods
+        /// <summary>
+        /// Нет пересечения.
+        /// </summary>
+        /// <returns>Информация о пересечении.</returns>
+        public static TIntersectHit3D<TNumber> None()
+            => new(TIntersectType3D.None, Vector3<TNumber>.Zero, TNumber.Zero, Vector3<TNumber>.Zero, TNumber.Zero, Vector3<TNumber>.Zero);
+
+        /// <summary>
+        /// Линии, лучи или отрезки параллельны / совпадают.
+        /// </summary>
+        /// <returns>Информация о пересечении.</returns>
+        public static TIntersectHit3D<TNumber> Parallel()
+            => new(TIntersectType3D.Parallel, Vector3<TNumber>.Zero, TNumber.Zero, Vector3<TNumber>.Zero, TNumber.Zero, Vector3<TNumber>.Zero);
+
+        /// <summary>
+        /// Пересечения представляет собой точку.
+        /// </summary>
+        /// <param name="point">Точка пересечения.</param>
+        /// <param name="distance">Дистанция пересечения.</param>
+        /// <returns>Информация о пересечении.</returns>
+        public static TIntersectHit3D<TNumber> Point(in Vector3<TNumber> point, TNumber distance = default)
+            => new(TIntersectType3D.Point, point, distance, Vector3<TNumber>.Zero, TNumber.Zero, Vector3<TNumber>.Zero);
+
+        /// <summary>
+        /// Пересечения представляет собой отрезок.
+        /// </summary>
+        /// <param name="point1">Первая точка пересечения.</param>
+        /// <param name="point2">Вторая точка пересечения.</param>
+        /// <param name="distance1">Первая дистанция (параметр вдоль луча/прямой).</param>
+        /// <param name="distance2">Вторая дистанция (параметр вдоль луча/прямой).</param>
+        /// <returns>Информация о пересечении.</returns>
+        public static TIntersectHit3D<TNumber> Segment(in Vector3<TNumber> point1, in Vector3<TNumber> point2,
+            TNumber distance1 = default, TNumber distance2 = default)
+            => new(TIntersectType3D.Segment, point1, distance1, point2, distance2, Vector3<TNumber>.Zero);
+        #endregion
+
+        #region Fields
+        /// <summary>
+        /// Тип пересечения.
+        /// </summary>
+        public readonly TIntersectType3D IntersectType;
+
+        /// <summary>
+        /// Первая точка попадания.
+        /// </summary>
+        public readonly Vector3<TNumber> Point1;
+
+        /// <summary>
+        /// Первая дистанция (параметр вдоль луча/прямой).
+        /// </summary>
+        public readonly TNumber Distance1;
+
+        /// <summary>
+        /// Вторая точка попадания.
+        /// </summary>
+        public readonly Vector3<TNumber> Point2;
+
+        /// <summary>
+        /// Вторая дистанция (параметр вдоль луча/прямой).
+        /// </summary>
+        public readonly TNumber Distance2;
+
+        /// <summary>
+        /// Барицентрические координаты.
+        /// </summary>
+        public readonly Vector3<TNumber> BarycentricCoordinate;
+        #endregion
+
+        #region Properties
+        /// <summary>
+        /// Признак наличия пересечения.
+        /// </summary>
+        public bool HasIntersection => IntersectType != TIntersectType3D.None;
+
+        /// <summary>
+        /// Дистанция.
+        /// </summary>
+        public TNumber Distance => Distance1;
+        #endregion
+
+        #region Constructors
+        /// <summary>
+        /// Конструктор инициализирует информацию о пересечении.
+        /// </summary>
+        /// <param name="intersectType">Тип пересечения.</param>
+        /// <param name="point1">Первая точка пересечения.</param>
+        /// <param name="distance1">Первая дистанция (параметр вдоль луча/прямой).</param>
+        /// <param name="point2">Вторая точка пересечения.</param>
+        /// <param name="distance2">Вторая дистанция (параметр вдоль луча/прямой).</param>
+        /// <param name="barycentricCoordinate">Барицентрические координаты.</param>
+        public TIntersectHit3D(TIntersectType3D intersectType, Vector3<TNumber> point1, TNumber distance1,
+            Vector3<TNumber> point2, TNumber distance2, Vector3<TNumber> barycentricCoordinate)
+        {
+            IntersectType = intersectType;
+            Point1 = point1;
+            Distance1 = distance1;
+            Point2 = point2;
+            Distance2 = distance2;
+            BarycentricCoordinate = barycentricCoordinate;
+        }
+        #endregion
+
+        #region System methods
+        /// <summary>
+        /// Проверяет равенство двух структур пересечения.
+        /// </summary>
+        /// <param name="other">Другая структура пересечения для сравнения.</param>
+        /// <returns>Признак равенства двух структур пересечения.</returns>
+        public bool Equals(TIntersectHit3D<TNumber> other)
+            => IntersectType == other.IntersectType
+            && Point1 == other.Point1
+            && Point2 == other.Point2
+            && Distance1.Equals(other.Distance1)
+            && Distance2.Equals(other.Distance2)
+            && BarycentricCoordinate == other.BarycentricCoordinate;
+
+        /// <summary>
+        /// Проверяет равенство двух структур пересечения.
+        /// </summary>
+        /// <param name="obj">Объект для сравнения.</param>
+        /// <returns>Признак равенства двух структур пересечения.</returns>
+        public override bool Equals(object? obj) => obj is TIntersectHit3D<TNumber> other && Equals(other);
+
+        /// <summary>
+        /// Возвращает хэш-код структуры пересечения.
+        /// </summary>
+        /// <returns>Хэш-код структуры пересечения.</returns>
+        public override int GetHashCode()
+            => HashCode.Combine(IntersectType, Point1, Distance1, Point2, Distance2, BarycentricCoordinate);
+        #endregion
+
+        #region Operators
+        /// <summary>
+        /// Проверяет равенство двух структур пересечения.
+        /// </summary>
+        /// <param name="left">Левая структура пересечения для сравнения.</param>
+        /// <param name="right">Правая структура пересечения для сравнения.</param>
+        /// <returns>Признак равенства двух структур пересечения.</returns>
+        public static bool operator ==(TIntersectHit3D<TNumber> left, TIntersectHit3D<TNumber> right) => left.Equals(right);
+
+        /// <summary>
+        /// Проверяет неравенство двух структур пересечения.
+        /// </summary>
+        /// <param name="left">Левая структура пересечения для сравнения.</param>
+        /// <param name="right">Правая структура пересечения для сравнения.</param>
+        /// <returns>Признак неравенства двух структур пересечения.</returns>
+        public static bool operator !=(TIntersectHit3D<TNumber> left, TIntersectHit3D<TNumber> right) => !left.Equals(right);
+        #endregion
+    }
+
     /// <summary>
     /// Статический класс для реализации вспомогательных методов для работы с 3D пространством.
     /// </summary>
@@ -81,6 +294,83 @@ namespace Lotus.Maths
             var cos = (x1 * x2) + (y1 * y2) + (z1 * z2);
 
             return TNumber.CreateChecked(Math.Atan2(sin, cos) * XMathConstants.RadianToDegree_D);
+        }
+
+        /// <summary>
+        /// Проверка на пересечение луча и треугольника.
+        /// </summary>
+        /// <typeparam name="TNumber">Числовой тип.</typeparam>
+        /// <param name="ray">Луч.</param>
+        /// <param name="p1">Первая вершина треугольника.</param>
+        /// <param name="p2">Вторая вершина треугольника.</param>
+        /// <param name="p3">Третья вершина треугольника.</param>
+        /// <param name="rayHit">Информация о пересечении.</param>
+        /// <returns>Тип пересечения.</returns>
+        public static TIntersectType3D RayToTriangle<TNumber>(in Ray3<TNumber> ray, in Vector3<TNumber> p1, in Vector3<TNumber> p2,
+            in Vector3<TNumber> p3, out TIntersectHit3D<TNumber> rayHit)
+            where TNumber : unmanaged, INumber<TNumber>
+        {
+            rayHit = TIntersectHit3D<TNumber>.None();
+
+            // Find vectors for two edges sharing vert0
+            var edge1 = p2 - p1;
+            var edge2 = p3 - p1;
+
+            // Begin calculating determinant - also used to calculate U parameter
+            var pvec = Vector3<TNumber>.Cross(in ray.Direction, in edge2);
+
+            // If determinant is near zero, ray lies in plane of triangle
+            var det = double.CreateChecked(Vector3<TNumber>.Dot(in edge1, in pvec));
+
+            Vector3<TNumber> tvec;
+            if (det > 0.0)
+            {
+                tvec = ray.Position - p1;
+            }
+            else
+            {
+                tvec = p1 - ray.Position;
+                det = -det;
+            }
+
+            if (det < XMathConstants<TNumber>.Epsilon)
+            {
+                return TIntersectType3D.None;
+            }
+
+            // Calculate U parameter and test bounds
+            var u = double.CreateChecked(Vector3<TNumber>.Dot(in tvec, in pvec));
+            if (u < 0.0 || u > det)
+            {
+                return TIntersectType3D.None;
+            }
+
+            // Prepare to test V parameter
+            var qvec = Vector3<TNumber>.Cross(in tvec, in edge1);
+
+            // Calculate V parameter and test bounds
+            var v = double.CreateChecked(Vector3<TNumber>.Dot(in ray.Direction, in qvec));
+            if (v < 0.0 || u + v > det)
+            {
+                return TIntersectType3D.None;
+            }
+
+            // Calculate t, scale parameters, ray intersects triangle
+            var t = double.CreateChecked(Vector3<TNumber>.Dot(in edge2, in qvec));
+            var invertT = 1.0 / det;
+            t *= invertT;
+            u *= invertT;
+            v *= invertT;
+
+            rayHit = new TIntersectHit3D<TNumber>(
+                TIntersectType3D.Point,
+                ray.GetPoint(TNumber.CreateChecked(t)),
+                TNumber.CreateChecked(t),
+                Vector3<TNumber>.Zero,
+                TNumber.Zero,
+                new Vector3<TNumber>(TNumber.CreateChecked(u), TNumber.CreateChecked(v), TNumber.Zero));
+
+            return TIntersectType3D.Point;
         }
         #endregion
 

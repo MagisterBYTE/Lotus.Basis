@@ -136,6 +136,228 @@ namespace Lotus.Maths
         }
         #endregion
 
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Поиск ближайших точек проекции луча и сферы.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="rayPoint">Точка проекции на луче.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        public static void ClosestPoints(in Ray3<TNumber> ray, in Sphere3<TNumber> sphere,
+            out Vector3<TNumber> rayPoint, out Vector3<TNumber> spherePoint)
+        {
+            var closestOnRay = ray.ClosestPoint(in sphere.Center);
+            var toCenter = sphere.Center - ray.Position;
+            var dirUnit = ray.Direction.Normalized;
+            var centerProjection = dirUnit == Vector3<TNumber>.Zero
+                ? 0.0
+                : double.CreateChecked(Vector3<TNumber>.Dot(in dirUnit, in toCenter));
+            var radius = double.CreateChecked(sphere.Radius);
+
+            if (centerProjection + radius < -XMathConstants<TNumber>.Epsilon)
+            {
+                rayPoint = ray.Position;
+                spherePoint = sphere.ClosestPoint(in ray.Position);
+                return;
+            }
+
+            var dist = double.CreateChecked(Vector3<TNumber>.Distance(in closestOnRay, in sphere.Center));
+            if (dist > radius + XMathConstants<TNumber>.Epsilon)
+            {
+                rayPoint = closestOnRay;
+                spherePoint = sphere.ClosestPoint(in closestOnRay);
+                return;
+            }
+
+            if (TryIntersect(in ray, in sphere, out TIntersectHit3D<TNumber> hit))
+            {
+                rayPoint = hit.Point1;
+                spherePoint = hit.Point1;
+                return;
+            }
+
+            rayPoint = closestOnRay;
+            spherePoint = sphere.ClosestPoint(in closestOnRay);
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между лучом и сферой (0, если пересекаются).
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Расстояние между самыми близкими точками на луче и сфере.</returns>
+        public static TNumber Distance(in Ray3<TNumber> ray, in Sphere3<TNumber> sphere)
+        {
+            ClosestPoints(in ray, in sphere, out var rayPoint, out var spherePoint);
+            return Vector3<TNumber>.Distance(in rayPoint, in spherePoint);
+        }
+
+        /// <summary>
+        /// Проверка на пересечении/совпадения лучей.
+        /// </summary>
+        /// <param name="ray1">Первый луч.</param>
+        /// <param name="ray2">Второй луч.</param>
+        /// <param name="point">Точка пересечения лучей, если они пересекаются.</param>
+        /// <returns>Тип пересечения.</returns>
+        public static TIntersectType3D TryIntersect(in Ray3<TNumber> ray1, in Ray3<TNumber> ray2, out Vector3<TNumber> point)
+        {
+            var line1 = ray1.ToLine3();
+            var line2 = ray2.ToLine3();
+            if (Line3<TNumber>.TryIntersect(in line1, in line2, out Vector3<TNumber> intersection))
+            {
+                var t1 = double.CreateChecked(line1.ProjectParameter(in intersection));
+                var t2 = double.CreateChecked(line2.ProjectParameter(in intersection));
+                if (t1 >= -XMathConstants<TNumber>.Epsilon && t2 >= -XMathConstants<TNumber>.Epsilon)
+                {
+                    point = intersection;
+                    return TIntersectType3D.Point;
+                }
+            }
+
+            point = Vector3<TNumber>.Zero;
+            return TIntersectType3D.None;
+        }
+
+        /// <summary>
+        /// Проверка на пересечение луча и плоскости.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="plane">Плоскость.</param>
+        /// <param name="point">Точка пересечения, если они пересекаются.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
+        /// <returns><see langword="true"/>, если луч пересекает плоскость в одной точке при <c>t &gt;= 0</c>; иначе <see langword="false"/>.</returns>
+        public static bool TryIntersect(in Ray3<TNumber> ray, in Plane3<TNumber> plane, out Vector3<TNumber> point, out TNumber distance)
+        {
+            if (plane.TryIntersectLine(ray.ToLine3(), out point, out distance) && distance >= TNumber.Zero)
+            {
+                return true;
+            }
+
+            point = Vector3<TNumber>.Zero;
+            distance = TNumber.Zero;
+            return false;
+        }
+
+        /// <summary>
+        /// Поиск ближайшей точки пересечения луча со сферой.
+        /// </summary>
+        /// <remarks>
+        /// Если начало луча находится внутри сферы, возвращается точка выхода луча из сферы.
+        /// </remarks>
+        /// <param name="ray">Луч.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
+        /// <returns><see langword="true"/>, если луч пересекает сферу или касается ее; иначе <see langword="false"/>.</returns>
+        public static bool TryIntersect(in Ray3<TNumber> ray, in Sphere3<TNumber> sphere, out Vector3<TNumber> point, out TNumber distance)
+        {
+            var dx = double.CreateChecked(ray.Direction.X);
+            var dy = double.CreateChecked(ray.Direction.Y);
+            var dz = double.CreateChecked(ray.Direction.Z);
+
+            var mx = double.CreateChecked(ray.Position.X) - double.CreateChecked(sphere.Center.X);
+            var my = double.CreateChecked(ray.Position.Y) - double.CreateChecked(sphere.Center.Y);
+            var mz = double.CreateChecked(ray.Position.Z) - double.CreateChecked(sphere.Center.Z);
+
+            var r = double.CreateChecked(sphere.Radius);
+            var a = (dx * dx) + (dy * dy) + (dz * dz);
+            var b = (mx * dx) + (my * dy) + (mz * dz);
+            var c = (mx * mx) + (my * my) + (mz * mz) - (r * r);
+
+            // Направление вырождено либо начало снаружи сферы и луч направлен от нее.
+            var isMissed = a <= XMathConstants.ZeroToleranceSqr_D || (c > 0.0 && b > 0.0);
+
+            var discriminant = (b * b) - (a * c);
+            if (isMissed || discriminant < 0.0)
+            {
+                point = Vector3<TNumber>.Zero;
+                distance = TNumber.Zero;
+                return false;
+            }
+
+            var sqrtDiscriminant = Math.Sqrt(discriminant);
+            var t = (-b - sqrtDiscriminant) / a;
+            if (t < 0.0)
+            {
+                t = (-b + sqrtDiscriminant) / a;
+            }
+
+            point = ray.ComputePoint(t);
+            distance = TNumber.CreateChecked(t);
+            return true;
+        }
+
+        /// <summary>
+        /// Проверка на пересечения луча и сферы.
+        /// </summary>
+        /// <param name="ray">Луч.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Информация о пересечении.</param>
+        /// <returns>Статус пересечения.</returns>
+        public static bool TryIntersect(in Ray3<TNumber> ray, in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
+        {
+            var dirUnit = ray.Direction.Normalized;
+            if (dirUnit == Vector3<TNumber>.Zero)
+            {
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            var posToCenter = sphere.Center - ray.Position;
+            var centerProjection = double.CreateChecked(Vector3<TNumber>.Dot(in dirUnit, in posToCenter));
+            var radius = double.CreateChecked(sphere.Radius);
+            if (centerProjection + radius < -XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            var sqrDistanceToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
+            var sqrDistanceToIntersection = (radius * radius) - sqrDistanceToLine;
+            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                if (centerProjection < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit3D<TNumber>.None();
+                    return false;
+                }
+
+                var point = ray.Position + (dirUnit * TNumber.CreateChecked(centerProjection));
+                hit = TIntersectHit3D<TNumber>.Point(in point, TNumber.CreateChecked(centerProjection));
+                return true;
+            }
+
+            var distanceToIntersection = Math.Sqrt(sqrDistanceToIntersection);
+            var distanceA = centerProjection - distanceToIntersection;
+            var distanceB = centerProjection + distanceToIntersection;
+
+            if (distanceA < -XMathConstants<TNumber>.Epsilon)
+            {
+                if (distanceB < -XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit3D<TNumber>.None();
+                    return false;
+                }
+
+                var pointB = ray.Position + (dirUnit * TNumber.CreateChecked(distanceB));
+                hit = TIntersectHit3D<TNumber>.Point(in pointB, TNumber.CreateChecked(distanceB));
+                return true;
+            }
+
+            var pointA = ray.Position + (dirUnit * TNumber.CreateChecked(distanceA));
+            var pointB2 = ray.Position + (dirUnit * TNumber.CreateChecked(distanceB));
+            hit = TIntersectHit3D<TNumber>.Segment(in pointA, in pointB2, TNumber.CreateChecked(distanceA), TNumber.CreateChecked(distanceB));
+            return true;
+        }
+        #endregion
+
         #region Fields
         /// <summary>
         /// Начальная точка (позиция) луча.
@@ -514,119 +736,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление ближайшей точки на луче к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Ближайшая точка на луче или <see cref="Position"/>, если проекция лежит позади начала луча.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
-        {
-            return ComputePoint(ComputeProjectParameter(in point));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния от точки до луча.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Квадрат расстояния от точки до луча.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            return Vector3<TNumber>.SqrDistance(in point, in closest);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до луча.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Расстояние от точки до луча.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector3<TNumber> point)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
-        }
-
-        /// <summary>
-        /// Проверка принадлежности точки лучу с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <param name="epsilon">Допустимое расстояние от точки до луча.</param>
-        /// <returns>Признак принадлежности точки лучу.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
-        {
-            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
-        }
-
-        /// <summary>
-        /// Поиск точки пересечения луча с плоскостью.
-        /// </summary>
-        /// <param name="plane">Плоскость.</param>
-        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
-        /// <returns><see langword="true"/>, если луч пересекает плоскость в одной точке при <c>t &gt;= 0</c>; иначе <see langword="false"/>.</returns>
-        public bool TryIntersectPlane(in Plane3<TNumber> plane, out Vector3<TNumber> point, out TNumber distance)
-        {
-            if (plane.TryIntersectLine(ToLine3(), out point, out distance) && distance >= TNumber.Zero)
-            {
-                return true;
-            }
-
-            point = Vector3<TNumber>.Zero;
-            distance = TNumber.Zero;
-            return false;
-        }
-
-        /// <summary>
-        /// Поиск ближайшей точки пересечения луча со сферой.
-        /// </summary>
-        /// <remarks>
-        /// Если начало луча находится внутри сферы, возвращается точка выхода луча из сферы.
-        /// </remarks>
-        /// <param name="sphere">Сфера.</param>
-        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
-        /// <returns><see langword="true"/>, если луч пересекает сферу или касается ее; иначе <see langword="false"/>.</returns>
-        public bool TryIntersectSphere(in Sphere3<TNumber> sphere, out Vector3<TNumber> point, out TNumber distance)
-        {
-            var dx = double.CreateChecked(Direction.X);
-            var dy = double.CreateChecked(Direction.Y);
-            var dz = double.CreateChecked(Direction.Z);
-
-            var mx = double.CreateChecked(Position.X) - double.CreateChecked(sphere.Center.X);
-            var my = double.CreateChecked(Position.Y) - double.CreateChecked(sphere.Center.Y);
-            var mz = double.CreateChecked(Position.Z) - double.CreateChecked(sphere.Center.Z);
-
-            var r = double.CreateChecked(sphere.Radius);
-            var a = (dx * dx) + (dy * dy) + (dz * dz);
-            var b = (mx * dx) + (my * dy) + (mz * dz);
-            var c = (mx * mx) + (my * my) + (mz * mz) - (r * r);
-
-            // Направление вырождено либо начало снаружи сферы и луч направлен от нее.
-            var isMissed = a <= XMathConstants.ZeroToleranceSqr_D || (c > 0.0 && b > 0.0);
-
-            var discriminant = (b * b) - (a * c);
-            if (isMissed || discriminant < 0.0)
-            {
-                point = Vector3<TNumber>.Zero;
-                distance = TNumber.Zero;
-                return false;
-            }
-
-            var sqrtDiscriminant = Math.Sqrt(discriminant);
-            var t = (-b - sqrtDiscriminant) / a;
-            if (t < 0.0)
-            {
-                t = (-b + sqrtDiscriminant) / a;
-            }
-
-            point = ComputePoint(t);
-            distance = TNumber.CreateChecked(t);
-            return true;
-        }
-
-        /// <summary>
         /// Трансформация луча аффинной матрицей (позиция — с учетом переноса, направление — без переноса).
         /// </summary>
         /// <param name="matrix">Матрица трансформации.</param>
@@ -712,6 +821,117 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(double.CreateChecked(Position.Y) + (double.CreateChecked(Direction.Y) * distance)),
                 TNumber.CreateChecked(double.CreateChecked(Position.Z) + (double.CreateChecked(Direction.Z) * distance)));
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Вычисление ближайшей точки на луче к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Ближайшая точка на луче или <see cref="Position"/>, если проекция лежит позади начала луча.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
+        {
+            return ComputePoint(ComputeProjectParameter(in point));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния от точки до луча.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Квадрат расстояния от точки до луча.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            return Vector3<TNumber>.SqrDistance(in point, in closest);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до луча.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Расстояние от точки до луча.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector3<TNumber> point)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
+        }
+
+        /// <summary>
+        /// Проверка принадлежности точки лучу с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Допустимое расстояние от точки до луча.</param>
+        /// <returns>Признак принадлежности точки лучу.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
+        {
+            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этим лучом и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="rayPoint">Точка проекции на луче.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Sphere3<TNumber> sphere, out Vector3<TNumber> rayPoint, out Vector3<TNumber> spherePoint)
+            => ClosestPoints(in this, in sphere, out rayPoint, out spherePoint);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этим лучом и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Минимальное расстояние между этим лучом и сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber Distance(in Sphere3<TNumber> sphere) => Distance(in this, in sphere);
+
+        /// <summary>
+        /// Проверка на пересечении/совпадения этого луча с другим лучом.
+        /// </summary>
+        /// <param name="other">Второй луч.</param>
+        /// <param name="point">Точка пересечения лучей, если они пересекаются.</param>
+        /// <returns>Тип пересечения.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TIntersectType3D TryIntersect(in Ray3<TNumber> other, out Vector3<TNumber> point)
+            => TryIntersect(in this, in other, out point);
+
+        /// <summary>
+        /// Поиск точки пересечения луча с плоскостью.
+        /// </summary>
+        /// <param name="plane">Плоскость.</param>
+        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
+        /// <returns><see langword="true"/>, если луч пересекает плоскость в одной точке при <c>t &gt;= 0</c>; иначе <see langword="false"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersectPlane(in Plane3<TNumber> plane, out Vector3<TNumber> point, out TNumber distance)
+            => TryIntersect(in this, in plane, out point, out distance);
+
+        /// <summary>
+        /// Поиск ближайшей точки пересечения луча со сферой.
+        /// </summary>
+        /// <remarks>
+        /// Если начало луча находится внутри сферы, возвращается точка выхода луча из сферы.
+        /// </remarks>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="point">Точка пересечения или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <param name="distance">Параметр точки пересечения вдоль направления луча или ноль.</param>
+        /// <returns><see langword="true"/>, если луч пересекает сферу или касается ее; иначе <see langword="false"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersectSphere(in Sphere3<TNumber> sphere, out Vector3<TNumber> point, out TNumber distance)
+            => TryIntersect(in this, in sphere, out point, out distance);
+
+        /// <summary>
+        /// Проверка пересечения этого луча со сферой с возвратом полной информации.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этого луча со сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
+            => TryIntersect(in this, in sphere, out hit);
         #endregion
 
         #region Convert methods

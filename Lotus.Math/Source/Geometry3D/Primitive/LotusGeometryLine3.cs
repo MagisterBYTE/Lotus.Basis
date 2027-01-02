@@ -121,6 +121,67 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Линейная интерполяция двух прямых.
+        /// </summary>
+        /// <param name="from">Исходная прямая.</param>
+        /// <param name="to">Целевая прямая.</param>
+        /// <param name="time">Время интерполяции (0 — исходная прямая, 1 — целевая прямая).</param>
+        /// <returns>Интерполированная прямая с нормализованным направлением.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static Line3<TNumber> Lerp(in Line3<TNumber> from, in Line3<TNumber> to, TNumber time)
+        {
+            var position = Vector3<TNumber>.Lerp(in from.Position, in to.Position, time);
+            var direction = Vector3<TNumber>.Lerp(in from.Direction, in to.Direction, time).Normalized;
+            return new Line3<TNumber>(position, direction);
+        }
+
+        /// <summary>
+        /// Аппроксимация равенства двух прямых.
+        /// </summary>
+        /// <param name="a">Первая прямая.</param>
+        /// <param name="b">Вторая прямая.</param>
+        /// <param name="epsilon">Погрешность.</param>
+        /// <returns>Признак приблизительного равенства двух прямых.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool Approximately(in Line3<TNumber> a, in Line3<TNumber> b, TNumber epsilon)
+        {
+            return Vector3<TNumber>.Approximately(in a.Position, in b.Position, epsilon) &&
+                   Vector3<TNumber>.Approximately(in a.Direction, in b.Direction, epsilon);
+        }
+
+        /// <summary>
+        /// Десериализация прямой из строки формата "PosX;PosY;PosZ;DirX;DirY;DirZ".
+        /// </summary>
+        /// <param name="data">Строка формата "PosX;PosY;PosZ;DirX;DirY;DirZ".</param>
+        /// <returns>Прямая, десериализованная из строки, или <see cref="XAxis"/> для пустой строки.</returns>
+        /// <exception cref="FormatException">Строка имеет некорректный формат.</exception>
+        public static Line3<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
+        {
+            if (data.IsEmpty)
+            {
+                return XAxis;
+            }
+
+            Span<Range> ranges = stackalloc Range[7];
+            var count = data.Split(ranges, ';', StringSplitOptions.TrimEntries);
+            if (count != 6)
+            {
+                throw new FormatException($"Invalid line format <{data}>. Expected 6 values separated by ';'.");
+            }
+
+            var px = TNumber.Parse(data[ranges[0]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var py = TNumber.Parse(data[ranges[1]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var pz = TNumber.Parse(data[ranges[2]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var dx = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var dy = TNumber.Parse(data[ranges[4]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            var dz = TNumber.Parse(data[ranges[5]], NumberStyles.Any, CultureInfo.InvariantCulture);
+
+            return new Line3<TNumber>(px, py, pz, dx, dy, dz);
+        }
+        #endregion
+
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
         /// Поиск ближайших точек на двух прямых (корректно для скрещивающихся и параллельных прямых).
         /// </summary>
         /// <param name="a">Первая прямая.</param>
@@ -179,6 +240,59 @@ namespace Lotus.Maths
         }
 
         /// <summary>
+        /// Поиск ближайших точек проекции линии и сферы.
+        /// </summary>
+        /// <param name="line">Линия.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="linePoint">Точка проекции на линии.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        public static void ClosestPoints(in Line3<TNumber> line, in Sphere3<TNumber> sphere,
+            out Vector3<TNumber> linePoint, out Vector3<TNumber> spherePoint)
+        {
+            var closestOnLine = line.ClosestPoint(in sphere.Center);
+            var dist = double.CreateChecked(Vector3<TNumber>.Distance(in closestOnLine, in sphere.Center));
+            var radius = double.CreateChecked(sphere.Radius);
+
+            if (dist <= XMathConstants.ZeroTolerance_D)
+            {
+                linePoint = closestOnLine;
+                spherePoint = sphere.Center + (line.Direction.Normalized * sphere.Radius);
+                return;
+            }
+
+            if (dist > radius + XMathConstants<TNumber>.Epsilon)
+            {
+                linePoint = closestOnLine;
+                spherePoint = sphere.ClosestPoint(in closestOnLine);
+                return;
+            }
+
+            if (dist >= radius - XMathConstants<TNumber>.Epsilon)
+            {
+                linePoint = closestOnLine;
+                spherePoint = closestOnLine;
+                return;
+            }
+
+            var dirUnit = line.Direction.Normalized;
+            var halfChord = Math.Sqrt(Math.Max(0.0, (radius * radius) - (dist * dist)));
+            linePoint = closestOnLine - (dirUnit * TNumber.CreateChecked(halfChord));
+            spherePoint = linePoint;
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между прямой и сферой (0, если пересекаются).
+        /// </summary>
+        /// <param name="line">Линия.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Расстояние между самыми близкими точками на линии и сфере.</returns>
+        public static TNumber Distance(in Line3<TNumber> line, in Sphere3<TNumber> sphere)
+        {
+            var dist = double.CreateChecked(line.DistanceToPoint(in sphere.Center)) - double.CreateChecked(sphere.Radius);
+            return TNumber.CreateChecked(dist <= 0.0 ? 0.0 : dist);
+        }
+
+        /// <summary>
         /// Поиск точки пересечения двух прямых с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
         /// </summary>
         /// <param name="a">Первая прямая.</param>
@@ -204,62 +318,71 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Линейная интерполяция двух прямых.
+        /// Проверка пересечения двух прямых с возвратом полной информации.
         /// </summary>
-        /// <param name="from">Исходная прямая.</param>
-        /// <param name="to">Целевая прямая.</param>
-        /// <param name="time">Время интерполяции (0 — исходная прямая, 1 — целевая прямая).</param>
-        /// <returns>Интерполированная прямая с нормализованным направлением.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Line3<TNumber> Lerp(in Line3<TNumber> from, in Line3<TNumber> to, TNumber time)
+        /// <param name="lineA">Первая линия.</param>
+        /// <param name="lineB">Вторая линия.</param>
+        /// <param name="hit">Точка пересечения линий если они пересекаются.</param>
+        /// <returns>Статус пересечения линий.</returns>
+        public static bool TryIntersect(in Line3<TNumber> lineA, in Line3<TNumber> lineB, out TIntersectHit3D<TNumber> hit)
         {
-            var position = Vector3<TNumber>.Lerp(in from.Position, in to.Position, time);
-            var direction = Vector3<TNumber>.Lerp(in from.Direction, in to.Direction, time).Normalized;
-            return new Line3<TNumber>(position, direction);
+            if (TryIntersect(in lineA, in lineB, out Vector3<TNumber> intersection))
+            {
+                hit = TIntersectHit3D<TNumber>.Point(in intersection, lineA.ProjectParameter(in intersection));
+                return true;
+            }
+
+            if (AreParallel(in lineA, in lineB) && lineA.Contains(in lineB.Position, TNumber.CreateChecked(XMathConstants<TNumber>.Epsilon)))
+            {
+                hit = TIntersectHit3D<TNumber>.Parallel();
+                return true;
+            }
+
+            hit = TIntersectHit3D<TNumber>.None();
+            return false;
         }
 
         /// <summary>
-        /// Аппроксимация равенства двух прямых.
+        /// Проверка на пересечения линии и сферы.
         /// </summary>
-        /// <param name="a">Первая прямая.</param>
-        /// <param name="b">Вторая прямая.</param>
-        /// <param name="epsilon">Погрешность.</param>
-        /// <returns>Признак приблизительного равенства двух прямых.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool Approximately(in Line3<TNumber> a, in Line3<TNumber> b, TNumber epsilon)
+        /// <param name="line">Линия.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Информация о пересечении.</param>
+        /// <returns>Статус пересечения.</returns>
+        public static bool TryIntersect(in Line3<TNumber> line, in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
         {
-            return Vector3<TNumber>.Approximately(in a.Position, in b.Position, epsilon) &&
-                   Vector3<TNumber>.Approximately(in a.Direction, in b.Direction, epsilon);
-        }
-
-        /// <summary>
-        /// Десериализация прямой из строки формата "PosX;PosY;PosZ;DirX;DirY;DirZ".
-        /// </summary>
-        /// <param name="data">Строка формата "PosX;PosY;PosZ;DirX;DirY;DirZ".</param>
-        /// <returns>Прямая, десериализованная из строки, или <see cref="XAxis"/> для пустой строки.</returns>
-        /// <exception cref="FormatException">Строка имеет некорректный формат.</exception>
-        public static Line3<TNumber> DeserializeFromString(ReadOnlySpan<char> data)
-        {
-            if (data.IsEmpty)
+            var dirUnit = line.Direction.Normalized;
+            if (dirUnit == Vector3<TNumber>.Zero)
             {
-                return XAxis;
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
             }
 
-            Span<Range> ranges = stackalloc Range[7];
-            var count = data.Split(ranges, ';', StringSplitOptions.TrimEntries);
-            if (count != 6)
+            var posToCenter = sphere.Center - line.Position;
+            var centerProjection = double.CreateChecked(Vector3<TNumber>.Dot(in dirUnit, in posToCenter));
+            var sqrDistanceToLine = double.CreateChecked(posToCenter.SqrLength) - (centerProjection * centerProjection);
+            var radius = double.CreateChecked(sphere.Radius);
+            var sqrDistanceToIntersection = (radius * radius) - sqrDistanceToLine;
+            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
             {
-                throw new FormatException($"Invalid line format <{data}>. Expected 6 values separated by ';'.");
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
             }
 
-            var px = TNumber.Parse(data[ranges[0]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var py = TNumber.Parse(data[ranges[1]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var pz = TNumber.Parse(data[ranges[2]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var dx = TNumber.Parse(data[ranges[3]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var dy = TNumber.Parse(data[ranges[4]], NumberStyles.Any, CultureInfo.InvariantCulture);
-            var dz = TNumber.Parse(data[ranges[5]], NumberStyles.Any, CultureInfo.InvariantCulture);
+            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                var point = line.Position + (dirUnit * TNumber.CreateChecked(centerProjection));
+                hit = TIntersectHit3D<TNumber>.Point(in point, TNumber.CreateChecked(centerProjection));
+                return true;
+            }
 
-            return new Line3<TNumber>(px, py, pz, dx, dy, dz);
+            var distanceToIntersection = Math.Sqrt(sqrDistanceToIntersection);
+            var distanceA = centerProjection - distanceToIntersection;
+            var distanceB = centerProjection + distanceToIntersection;
+            var pointA = line.Position + (dirUnit * TNumber.CreateChecked(distanceA));
+            var pointB = line.Position + (dirUnit * TNumber.CreateChecked(distanceB));
+            hit = TIntersectHit3D<TNumber>.Segment(in pointA, in pointB, TNumber.CreateChecked(distanceA), TNumber.CreateChecked(distanceB));
+            return true;
         }
         #endregion
 
@@ -609,75 +732,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление ближайшей точки на прямой (ортогональной проекции) к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Проекция точки на прямую или <see cref="Position"/>, если прямая вырождена.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
-        {
-            return ComputePoint(ComputeProjectParameter(in point));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния от точки до прямой.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Квадрат расстояния от точки до прямой.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            return Vector3<TNumber>.SqrDistance(in point, in closest);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего (перпендикулярного) расстояния от точки до прямой.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Расстояние от точки до прямой.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector3<TNumber> point)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния между прямыми.
-        /// </summary>
-        /// <param name="other">Вторая прямая.</param>
-        /// <returns>Квадрат расстояния между прямыми.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToLine(in Line3<TNumber> other)
-        {
-            ClosestPoints(in this, in other, out var pointOnThis, out var pointOnOther);
-            return Vector3<TNumber>.SqrDistance(in pointOnThis, in pointOnOther);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния между прямыми.
-        /// </summary>
-        /// <param name="other">Вторая прямая.</param>
-        /// <returns>Расстояние между прямыми.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToLine(in Line3<TNumber> other)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToLine(in other))));
-        }
-
-        /// <summary>
-        /// Проверка принадлежности точки прямой с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <param name="epsilon">Допустимое расстояние от точки до прямой.</param>
-        /// <returns>Признак принадлежности точки прямой.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
-        {
-            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
-        }
-
-        /// <summary>
         /// Отражение точки относительно прямой.
         /// </summary>
         /// <param name="point">Точка.</param>
@@ -776,6 +830,139 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(double.CreateChecked(Position.Y) + (double.CreateChecked(Direction.Y) * distance)),
                 TNumber.CreateChecked(double.CreateChecked(Position.Z) + (double.CreateChecked(Direction.Z) * distance)));
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Вычисление ближайшей точки на прямой (ортогональной проекции) к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Проекция точки на прямую или <see cref="Position"/>, если прямая вырождена.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
+        {
+            return ComputePoint(ComputeProjectParameter(in point));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния от точки до прямой.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Квадрат расстояния от точки до прямой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            return Vector3<TNumber>.SqrDistance(in point, in closest);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего (перпендикулярного) расстояния от точки до прямой.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Расстояние от точки до прямой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector3<TNumber> point)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния между прямыми.
+        /// </summary>
+        /// <param name="other">Вторая прямая.</param>
+        /// <returns>Квадрат расстояния между прямыми.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToLine(in Line3<TNumber> other)
+        {
+            ClosestPoints(in this, in other, out var pointOnThis, out var pointOnOther);
+            return Vector3<TNumber>.SqrDistance(in pointOnThis, in pointOnOther);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния между прямыми.
+        /// </summary>
+        /// <param name="other">Вторая прямая.</param>
+        /// <returns>Расстояние между прямыми.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToLine(in Line3<TNumber> other)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToLine(in other))));
+        }
+
+        /// <summary>
+        /// Проверка принадлежности точки прямой с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Допустимое расстояние от точки до прямой.</param>
+        /// <returns>Признак принадлежности точки прямой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
+        {
+            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этой прямой и другой прямой.
+        /// </summary>
+        /// <param name="other">Другая прямая.</param>
+        /// <param name="thisPoint">Первая ближайшая точка.</param>
+        /// <param name="otherPoint">Вторая ближайшая точка.</param>
+        /// <returns>
+        /// <see langword="true"/>, если прямые не параллельны и решение единственно;
+        /// <see langword="false"/>, если прямые параллельны или вырождены.
+        /// </returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool ClosestPoints(in Line3<TNumber> other, out Vector3<TNumber> thisPoint, out Vector3<TNumber> otherPoint)
+            => ClosestPoints(in this, in other, out thisPoint, out otherPoint);
+
+        /// <summary>
+        /// Поиск ближайших точек между этой прямой и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="linePoint">Точка проекции на линии.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Sphere3<TNumber> sphere, out Vector3<TNumber> linePoint, out Vector3<TNumber> spherePoint)
+            => ClosestPoints(in this, in sphere, out linePoint, out spherePoint);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этой прямой и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Минимальное расстояние между этой прямой и сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber Distance(in Sphere3<TNumber> sphere) => Distance(in this, in sphere);
+
+        /// <summary>
+        /// Проверка пересечения этой прямой с другой прямой.
+        /// </summary>
+        /// <param name="other">Другая прямая.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения этой прямой с другой прямой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Line3<TNumber> other, out Vector3<TNumber> intersection)
+            => TryIntersect(in this, in other, out intersection);
+
+        /// <summary>
+        /// Проверка пересечения этой прямой с другой прямой с возвратом полной информации.
+        /// </summary>
+        /// <param name="other">Другая прямая.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этой прямой с другой прямой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Line3<TNumber> other, out TIntersectHit3D<TNumber> hit)
+            => TryIntersect(in this, in other, out hit);
+
+        /// <summary>
+        /// Проверка пересечения этой прямой со сферой с возвратом полной информации.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этой прямой со сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
+            => TryIntersect(in this, in sphere, out hit);
         #endregion
 
         #region Convert methods

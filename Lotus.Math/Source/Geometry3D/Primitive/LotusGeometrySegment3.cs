@@ -52,111 +52,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Поиск ближайших точек на двух отрезках.
-        /// </summary>
-        /// <remarks>
-        /// Для параллельных отрезков возвращается одна из пар ближайших точек.
-        /// </remarks>
-        /// <param name="a">Первый отрезок.</param>
-        /// <param name="b">Второй отрезок.</param>
-        /// <param name="pointOnA">Ближайшая точка на первом отрезке.</param>
-        /// <param name="pointOnB">Ближайшая точка на втором отрезке.</param>
-        public static void ClosestPoints(
-            in Segment3<TNumber> a,
-            in Segment3<TNumber> b,
-            out Vector3<TNumber> pointOnA,
-            out Vector3<TNumber> pointOnB)
-        {
-            var d1X = double.CreateChecked(a.End.X) - double.CreateChecked(a.Start.X);
-            var d1Y = double.CreateChecked(a.End.Y) - double.CreateChecked(a.Start.Y);
-            var d1Z = double.CreateChecked(a.End.Z) - double.CreateChecked(a.Start.Z);
-
-            var d2X = double.CreateChecked(b.End.X) - double.CreateChecked(b.Start.X);
-            var d2Y = double.CreateChecked(b.End.Y) - double.CreateChecked(b.Start.Y);
-            var d2Z = double.CreateChecked(b.End.Z) - double.CreateChecked(b.Start.Z);
-
-            var rX = double.CreateChecked(a.Start.X) - double.CreateChecked(b.Start.X);
-            var rY = double.CreateChecked(a.Start.Y) - double.CreateChecked(b.Start.Y);
-            var rZ = double.CreateChecked(a.Start.Z) - double.CreateChecked(b.Start.Z);
-
-            var aa = (d1X * d1X) + (d1Y * d1Y) + (d1Z * d1Z);
-            var ee = (d2X * d2X) + (d2Y * d2Y) + (d2Z * d2Z);
-            var f = (d2X * rX) + (d2Y * rY) + (d2Z * rZ);
-
-            double s;
-            double t;
-            if (aa <= XMathConstants.ZeroToleranceSqr_D && ee <= XMathConstants.ZeroToleranceSqr_D)
-            {
-                s = 0.0;
-                t = 0.0;
-            }
-            else if (aa <= XMathConstants.ZeroToleranceSqr_D)
-            {
-                s = 0.0;
-                t = Math.Clamp(f / ee, 0.0, 1.0);
-            }
-            else
-            {
-                var c = (d1X * rX) + (d1Y * rY) + (d1Z * rZ);
-                if (ee <= XMathConstants.ZeroToleranceSqr_D)
-                {
-                    t = 0.0;
-                    s = Math.Clamp(-c / aa, 0.0, 1.0);
-                }
-                else
-                {
-                    var bb = (d1X * d2X) + (d1Y * d2Y) + (d1Z * d2Z);
-                    var denom = (aa * ee) - (bb * bb);
-
-                    // Для параллельных отрезков выбирается произвольная точка первого отрезка (его начало).
-                    s = denom > XMathConstants.ZeroToleranceSqr_D * aa * ee
-                        ? Math.Clamp(((bb * f) - (c * ee)) / denom, 0.0, 1.0)
-                        : 0.0;
-
-                    t = ((bb * s) + f) / ee;
-                    if (t < 0.0)
-                    {
-                        t = 0.0;
-                        s = Math.Clamp(-c / aa, 0.0, 1.0);
-                    }
-                    else if (t > 1.0)
-                    {
-                        t = 1.0;
-                        s = Math.Clamp((bb - c) / aa, 0.0, 1.0);
-                    }
-                }
-            }
-
-            pointOnA = a.ComputePoint(s);
-            pointOnB = b.ComputePoint(t);
-        }
-
-        /// <summary>
-        /// Поиск точки пересечения двух отрезков с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
-        /// </summary>
-        /// <param name="a">Первый отрезок.</param>
-        /// <param name="b">Второй отрезок.</param>
-        /// <param name="intersection">Точка пересечения (середина между ближайшими точками) или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <returns><see langword="true"/>, если расстояние между отрезками в пределах <c>Epsilon</c>; иначе <see langword="false"/>.</returns>
-        public static bool TryIntersect(in Segment3<TNumber> a, in Segment3<TNumber> b, out Vector3<TNumber> intersection)
-        {
-            ClosestPoints(in a, in b, out var pointOnA, out var pointOnB);
-            if (pointOnA.X.ApproximatelyWithEpsilon(pointOnB.X) &&
-                pointOnA.Y.ApproximatelyWithEpsilon(pointOnB.Y) &&
-                pointOnA.Z.ApproximatelyWithEpsilon(pointOnB.Z))
-            {
-                intersection = new Vector3<TNumber>(
-                    TNumber.CreateChecked((double.CreateChecked(pointOnA.X) + double.CreateChecked(pointOnB.X)) * 0.5),
-                    TNumber.CreateChecked((double.CreateChecked(pointOnA.Y) + double.CreateChecked(pointOnB.Y)) * 0.5),
-                    TNumber.CreateChecked((double.CreateChecked(pointOnA.Z) + double.CreateChecked(pointOnB.Z)) * 0.5));
-                return true;
-            }
-
-            intersection = Vector3<TNumber>.Zero;
-            return false;
-        }
-
-        /// <summary>
         /// Линейная интерполяция двух отрезков.
         /// </summary>
         /// <param name="from">Исходный отрезок.</param>
@@ -239,6 +134,305 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(double.CreateChecked(origin.X) + (dx * factor)),
                 TNumber.CreateChecked(double.CreateChecked(origin.Y) + (dy * factor)),
                 TNumber.CreateChecked(double.CreateChecked(origin.Z) + (dz * factor)));
+        }
+        #endregion
+
+        #region Static methods: Closest, Distance and Intersect
+        /// <summary>
+        /// Поиск ближайших точек на двух отрезках.
+        /// </summary>
+        /// <remarks>
+        /// Для параллельных отрезков возвращается одна из пар ближайших точек.
+        /// </remarks>
+        /// <param name="a">Первый отрезок.</param>
+        /// <param name="b">Второй отрезок.</param>
+        /// <param name="pointOnA">Ближайшая точка на первом отрезке.</param>
+        /// <param name="pointOnB">Ближайшая точка на втором отрезке.</param>
+        public static void ClosestPoints(
+            in Segment3<TNumber> a,
+            in Segment3<TNumber> b,
+            out Vector3<TNumber> pointOnA,
+            out Vector3<TNumber> pointOnB)
+        {
+            var d1X = double.CreateChecked(a.End.X) - double.CreateChecked(a.Start.X);
+            var d1Y = double.CreateChecked(a.End.Y) - double.CreateChecked(a.Start.Y);
+            var d1Z = double.CreateChecked(a.End.Z) - double.CreateChecked(a.Start.Z);
+
+            var d2X = double.CreateChecked(b.End.X) - double.CreateChecked(b.Start.X);
+            var d2Y = double.CreateChecked(b.End.Y) - double.CreateChecked(b.Start.Y);
+            var d2Z = double.CreateChecked(b.End.Z) - double.CreateChecked(b.Start.Z);
+
+            var rX = double.CreateChecked(a.Start.X) - double.CreateChecked(b.Start.X);
+            var rY = double.CreateChecked(a.Start.Y) - double.CreateChecked(b.Start.Y);
+            var rZ = double.CreateChecked(a.Start.Z) - double.CreateChecked(b.Start.Z);
+
+            var aa = (d1X * d1X) + (d1Y * d1Y) + (d1Z * d1Z);
+            var ee = (d2X * d2X) + (d2Y * d2Y) + (d2Z * d2Z);
+            var f = (d2X * rX) + (d2Y * rY) + (d2Z * rZ);
+
+            double s;
+            double t;
+            if (aa <= XMathConstants.ZeroToleranceSqr_D && ee <= XMathConstants.ZeroToleranceSqr_D)
+            {
+                s = 0.0;
+                t = 0.0;
+            }
+            else if (aa <= XMathConstants.ZeroToleranceSqr_D)
+            {
+                s = 0.0;
+                t = Math.Clamp(f / ee, 0.0, 1.0);
+            }
+            else
+            {
+                var c = (d1X * rX) + (d1Y * rY) + (d1Z * rZ);
+                if (ee <= XMathConstants.ZeroToleranceSqr_D)
+                {
+                    t = 0.0;
+                    s = Math.Clamp(-c / aa, 0.0, 1.0);
+                }
+                else
+                {
+                    var bb = (d1X * d2X) + (d1Y * d2Y) + (d1Z * d2Z);
+                    var denom = (aa * ee) - (bb * bb);
+
+                    // Для параллельных отрезков выбирается произвольная точка первого отрезка (его начало).
+                    s = denom > XMathConstants.ZeroToleranceSqr_D * aa * ee
+                        ? Math.Clamp(((bb * f) - (c * ee)) / denom, 0.0, 1.0)
+                        : 0.0;
+
+                    t = ((bb * s) + f) / ee;
+                    if (t < 0.0)
+                    {
+                        t = 0.0;
+                        s = Math.Clamp(-c / aa, 0.0, 1.0);
+                    }
+                    else if (t > 1.0)
+                    {
+                        t = 1.0;
+                        s = Math.Clamp((bb - c) / aa, 0.0, 1.0);
+                    }
+                }
+            }
+
+            pointOnA = a.ComputePoint(s);
+            pointOnB = b.ComputePoint(t);
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек проекции отрезка и сферы.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="segmentPoint">Точка проекции на отрезке.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        public static void ClosestPoints(in Segment3<TNumber> segment, in Sphere3<TNumber> sphere,
+            out Vector3<TNumber> segmentPoint, out Vector3<TNumber> spherePoint)
+        {
+            var closestOnSegment = segment.ClosestPoint(in sphere.Center);
+            var dist = double.CreateChecked(Vector3<TNumber>.Distance(in closestOnSegment, in sphere.Center));
+            var radius = double.CreateChecked(sphere.Radius);
+
+            if (dist <= radius + XMathConstants<TNumber>.Epsilon)
+            {
+                if (TryIntersect(in segment, in sphere, out TIntersectHit3D<TNumber> hit) &&
+                    hit.IntersectType != TIntersectType3D.None)
+                {
+                    segmentPoint = hit.Point1;
+                    spherePoint = hit.Point1;
+                    return;
+                }
+
+                // Отрезок внутри шара без пересечения поверхности: ближайшая точка — конец, ближайший к поверхности.
+                var startDist = double.CreateChecked(Vector3<TNumber>.Distance(in segment.Start, in sphere.Center));
+                var endDist = double.CreateChecked(Vector3<TNumber>.Distance(in segment.End, in sphere.Center));
+                segmentPoint = startDist >= endDist ? segment.Start : segment.End;
+                spherePoint = sphere.Center + ((segmentPoint - sphere.Center).Normalized * sphere.Radius);
+                return;
+            }
+
+            segmentPoint = closestOnSegment;
+            spherePoint = sphere.ClosestPoint(in closestOnSegment);
+        }
+
+        /// <summary>
+        /// Вычисление минимального расстояния между отрезком и сферой (0, если пересекаются).
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Расстояние между самыми близкими точками на отрезке и сфере.</returns>
+        public static TNumber Distance(in Segment3<TNumber> segment, in Sphere3<TNumber> sphere)
+        {
+            if (segment.IntersectsWith(in sphere))
+            {
+                // Если отрезок целиком внутри шара, расстояние отрицательное до поверхности не считаем:
+                // сохраняем семантику «0 при пересечении или касании».
+                if (sphere.Contains(in segment.Start) && sphere.Contains(in segment.End) &&
+                    !TryIntersect(in segment, in sphere, out TIntersectHit3D<TNumber> hit))
+                {
+                    ClosestPoints(in segment, in sphere, out var segmentPoint, out var spherePoint);
+                    return Vector3<TNumber>.Distance(in segmentPoint, in spherePoint);
+                }
+
+                return TNumber.Zero;
+            }
+
+            ClosestPoints(in segment, in sphere, out var closestOnSegment, out var closestOnSphere);
+            return Vector3<TNumber>.Distance(in closestOnSegment, in closestOnSphere);
+        }
+
+        /// <summary>
+        /// Поиск точки пересечения двух отрезков с рабочим геометрическим эпсилоном (<c>Epsilon</c>).
+        /// </summary>
+        /// <param name="a">Первый отрезок.</param>
+        /// <param name="b">Второй отрезок.</param>
+        /// <param name="intersection">Точка пересечения (середина между ближайшими точками) или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <returns><see langword="true"/>, если расстояние между отрезками в пределах <c>Epsilon</c>; иначе <see langword="false"/>.</returns>
+        public static bool TryIntersect(in Segment3<TNumber> a, in Segment3<TNumber> b, out Vector3<TNumber> intersection)
+        {
+            ClosestPoints(in a, in b, out var pointOnA, out var pointOnB);
+            if (pointOnA.X.ApproximatelyWithEpsilon(pointOnB.X) &&
+                pointOnA.Y.ApproximatelyWithEpsilon(pointOnB.Y) &&
+                pointOnA.Z.ApproximatelyWithEpsilon(pointOnB.Z))
+            {
+                intersection = new Vector3<TNumber>(
+                    TNumber.CreateChecked((double.CreateChecked(pointOnA.X) + double.CreateChecked(pointOnB.X)) * 0.5),
+                    TNumber.CreateChecked((double.CreateChecked(pointOnA.Y) + double.CreateChecked(pointOnB.Y)) * 0.5),
+                    TNumber.CreateChecked((double.CreateChecked(pointOnA.Z) + double.CreateChecked(pointOnB.Z)) * 0.5));
+                return true;
+            }
+
+            intersection = Vector3<TNumber>.Zero;
+            return false;
+        }
+
+        /// <summary>
+        /// Поиск точки пересечения отрезка с плоскостью.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="plane">Плоскость.</param>
+        /// <param name="point">Точка пересечения (<see cref="Start"/>, если отрезок лежит в плоскости) или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <returns><see langword="true"/>, если отрезок пересекает плоскость или касается ее; иначе <see langword="false"/>.</returns>
+        public static bool TryIntersect(in Segment3<TNumber> segment, in Plane3<TNumber> plane, out Vector3<TNumber> point)
+        {
+            var d0 = double.CreateChecked(plane.DotCoordinate(in segment.Start));
+            var d1 = double.CreateChecked(plane.DotCoordinate(in segment.End));
+            if ((d0 > 0.0 && d1 > 0.0) || (d0 < 0.0 && d1 < 0.0))
+            {
+                point = Vector3<TNumber>.Zero;
+                return false;
+            }
+
+            // Оба конца на плоскости: d0 и d1 не одного знака и равны, значит оба нулевые.
+            point = d0 == d1 ? segment.Start : segment.ComputePoint(d0 / (d0 - d1));
+            return true;
+        }
+
+        /// <summary>
+        /// Проверка на пересечения отрезка и сферы.
+        /// </summary>
+        /// <param name="segment">Отрезок.</param>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Информация о пересечении.</param>
+        /// <returns>Статус пересечения.</returns>
+        public static bool TryIntersect(in Segment3<TNumber> segment, in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
+        {
+            var start = segment.Start;
+            var end = segment.End;
+            var sphereCenter = sphere.Center;
+            var sphereRadius = double.CreateChecked(sphere.Radius);
+            var segmentStartToCenter = sphereCenter - start;
+            var fromStartToEnd = end - start;
+            var segmentLength = double.CreateChecked(fromStartToEnd.Length);
+            if (segmentLength < XMathConstants<TNumber>.Epsilon)
+            {
+                var distanceToPoint = double.CreateChecked(segmentStartToCenter.Length);
+                if (distanceToPoint < sphereRadius + XMathConstants<TNumber>.Epsilon)
+                {
+                    if (distanceToPoint > sphereRadius - XMathConstants<TNumber>.Epsilon)
+                    {
+                        hit = TIntersectHit3D<TNumber>.Point(in start);
+                        return true;
+                    }
+
+                    hit = TIntersectHit3D<TNumber>.None();
+                    return true;
+                }
+
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            var segmentDirection = fromStartToEnd.Normalized;
+            var centerProjection = double.CreateChecked(Vector3<TNumber>.Dot(in segmentDirection, in segmentStartToCenter));
+            if (centerProjection + sphereRadius < -XMathConstants<TNumber>.Epsilon ||
+                centerProjection - sphereRadius > segmentLength + XMathConstants<TNumber>.Epsilon)
+            {
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            var sqrDistanceToLine = double.CreateChecked(segmentStartToCenter.SqrLength) - (centerProjection * centerProjection);
+            var sqrDistanceToIntersection = (sphereRadius * sphereRadius) - sqrDistanceToLine;
+            if (sqrDistanceToIntersection < -XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                hit = TIntersectHit3D<TNumber>.None();
+                return false;
+            }
+
+            if (sqrDistanceToIntersection <= XMathConstants<TNumber>.ZeroToleranceSqr)
+            {
+                if (centerProjection < -XMathConstants<TNumber>.Epsilon ||
+                    centerProjection > segmentLength + XMathConstants<TNumber>.Epsilon)
+                {
+                    hit = TIntersectHit3D<TNumber>.None();
+                    return false;
+                }
+
+                var point = start + (segmentDirection * TNumber.CreateChecked(centerProjection));
+                hit = TIntersectHit3D<TNumber>.Point(in point, TNumber.CreateChecked(centerProjection));
+                return true;
+            }
+
+            var distanceToIntersection = Math.Sqrt(sqrDistanceToIntersection);
+            var distanceA = centerProjection - distanceToIntersection;
+            var distanceB = centerProjection + distanceToIntersection;
+
+            var pointAIsAfterSegmentStart = distanceA > -XMathConstants<TNumber>.Epsilon;
+            var pointBIsBeforeSegmentEnd = distanceB < segmentLength + XMathConstants<TNumber>.Epsilon;
+
+            if (pointAIsAfterSegmentStart && pointBIsBeforeSegmentEnd)
+            {
+                var pointA = start + (segmentDirection * TNumber.CreateChecked(distanceA));
+                var pointB = start + (segmentDirection * TNumber.CreateChecked(distanceB));
+                hit = TIntersectHit3D<TNumber>.Segment(in pointA, in pointB, TNumber.CreateChecked(distanceA), TNumber.CreateChecked(distanceB));
+                return true;
+            }
+
+            if (!pointAIsAfterSegmentStart && !pointBIsBeforeSegmentEnd)
+            {
+                // The segment is inside, but no hit
+                hit = TIntersectHit3D<TNumber>.None();
+                return true;
+            }
+
+            var pointAIsBeforeSegmentEnd = distanceA < segmentLength + XMathConstants<TNumber>.Epsilon;
+            if (pointAIsAfterSegmentStart && pointAIsBeforeSegmentEnd)
+            {
+                var pointA = start + (segmentDirection * TNumber.CreateChecked(distanceA));
+                hit = TIntersectHit3D<TNumber>.Point(in pointA, TNumber.CreateChecked(distanceA));
+                return true;
+            }
+
+            var pointBIsAfterSegmentStart = distanceB > -XMathConstants<TNumber>.Epsilon;
+            if (pointBIsAfterSegmentStart && pointBIsBeforeSegmentEnd)
+            {
+                var pointB = start + (segmentDirection * TNumber.CreateChecked(distanceB));
+                hit = TIntersectHit3D<TNumber>.Point(in pointB, TNumber.CreateChecked(distanceB));
+                return true;
+            }
+
+            hit = TIntersectHit3D<TNumber>.None();
+            return false;
         }
         #endregion
 
@@ -671,107 +865,6 @@ namespace Lotus.Maths
         }
 
         /// <summary>
-        /// Вычисление ближайшей точки на отрезке к заданной точке.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Ближайшая точка на отрезке.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
-        {
-            return ComputePoint(ComputeProjectParameter(in point));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния от точки до отрезка.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Квадрат расстояния от точки до отрезка.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
-        {
-            var closest = ClosestPoint(in point);
-            return Vector3<TNumber>.SqrDistance(in point, in closest);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния от точки до отрезка.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <returns>Расстояние от точки до отрезка.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToPoint(in Vector3<TNumber> point)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
-        }
-
-        /// <summary>
-        /// Вычисление квадрата кратчайшего расстояния между отрезками.
-        /// </summary>
-        /// <param name="other">Второй отрезок.</param>
-        /// <returns>Квадрат расстояния между отрезками.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber SqrDistanceToSegment(in Segment3<TNumber> other)
-        {
-            ClosestPoints(in this, in other, out var pointOnThis, out var pointOnOther);
-            return Vector3<TNumber>.SqrDistance(in pointOnThis, in pointOnOther);
-        }
-
-        /// <summary>
-        /// Вычисление кратчайшего расстояния между отрезками.
-        /// </summary>
-        /// <param name="other">Второй отрезок.</param>
-        /// <returns>Расстояние между отрезками.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TNumber DistanceToSegment(in Segment3<TNumber> other)
-        {
-            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToSegment(in other))));
-        }
-
-        /// <summary>
-        /// Проверка принадлежности точки отрезку с заданной погрешностью.
-        /// </summary>
-        /// <param name="point">Точка.</param>
-        /// <param name="epsilon">Допустимое расстояние от точки до отрезка.</param>
-        /// <returns>Признак принадлежности точки отрезку.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
-        {
-            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
-        }
-
-        /// <summary>
-        /// Проверка пересечения или касания отрезка со сферой (шаром).
-        /// </summary>
-        /// <param name="sphere">Сфера.</param>
-        /// <returns>Признак того, что хотя бы одна точка отрезка лежит внутри шара или на его поверхности.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IntersectsWith(in Sphere3<TNumber> sphere)
-        {
-            return sphere.Contains(ClosestPoint(in sphere.Center));
-        }
-
-        /// <summary>
-        /// Поиск точки пересечения отрезка с плоскостью.
-        /// </summary>
-        /// <param name="plane">Плоскость.</param>
-        /// <param name="point">Точка пересечения (<see cref="Start"/>, если отрезок лежит в плоскости) или <see cref="Vector3{TNumber}.Zero"/>.</param>
-        /// <returns><see langword="true"/>, если отрезок пересекает плоскость или касается ее; иначе <see langword="false"/>.</returns>
-        public bool TryIntersectPlane(in Plane3<TNumber> plane, out Vector3<TNumber> point)
-        {
-            var d0 = double.CreateChecked(plane.DotCoordinate(in Start));
-            var d1 = double.CreateChecked(plane.DotCoordinate(in End));
-            if ((d0 > 0.0 && d1 > 0.0) || (d0 < 0.0 && d1 < 0.0))
-            {
-                point = Vector3<TNumber>.Zero;
-                return false;
-            }
-
-            // Оба конца на плоскости: d0 и d1 не одного знака и равны, значит оба нулевые.
-            point = d0 == d1 ? Start : ComputePoint(d0 / (d0 - d1));
-            return true;
-        }
-
-        /// <summary>
         /// Деление отрезка на два подотрезка по нормализованному параметру.
         /// </summary>
         /// <param name="t">Нормализованный параметр (ограничивается диапазоном [0, 1]).</param>
@@ -877,6 +970,146 @@ namespace Lotus.Maths
                 TNumber.CreateChecked(sy + ((double.CreateChecked(End.Y) - sy) * t)),
                 TNumber.CreateChecked(sz + ((double.CreateChecked(End.Z) - sz) * t)));
         }
+        #endregion
+
+        #region Closest, Distance and Intersect methods
+        /// <summary>
+        /// Вычисление ближайшей точки на отрезке к заданной точке.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Ближайшая точка на отрезке.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Vector3<TNumber> ClosestPoint(in Vector3<TNumber> point)
+        {
+            return ComputePoint(ComputeProjectParameter(in point));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния от точки до отрезка.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Квадрат расстояния от точки до отрезка.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToPoint(in Vector3<TNumber> point)
+        {
+            var closest = ClosestPoint(in point);
+            return Vector3<TNumber>.SqrDistance(in point, in closest);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния от точки до отрезка.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <returns>Расстояние от точки до отрезка.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToPoint(in Vector3<TNumber> point)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToPoint(in point))));
+        }
+
+        /// <summary>
+        /// Вычисление квадрата кратчайшего расстояния между отрезками.
+        /// </summary>
+        /// <param name="other">Второй отрезок.</param>
+        /// <returns>Квадрат расстояния между отрезками.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber SqrDistanceToSegment(in Segment3<TNumber> other)
+        {
+            ClosestPoints(in this, in other, out var pointOnThis, out var pointOnOther);
+            return Vector3<TNumber>.SqrDistance(in pointOnThis, in pointOnOther);
+        }
+
+        /// <summary>
+        /// Вычисление кратчайшего расстояния между отрезками.
+        /// </summary>
+        /// <param name="other">Второй отрезок.</param>
+        /// <returns>Расстояние между отрезками.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber DistanceToSegment(in Segment3<TNumber> other)
+        {
+            return TNumber.CreateChecked(Math.Sqrt(double.CreateChecked(SqrDistanceToSegment(in other))));
+        }
+
+        /// <summary>
+        /// Проверка принадлежности точки отрезку с заданной погрешностью.
+        /// </summary>
+        /// <param name="point">Точка.</param>
+        /// <param name="epsilon">Допустимое расстояние от точки до отрезка.</param>
+        /// <returns>Признак принадлежности точки отрезку.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool Contains(in Vector3<TNumber> point, TNumber epsilon)
+        {
+            return SqrDistanceToPoint(in point) <= epsilon * epsilon;
+        }
+
+        /// <summary>
+        /// Поиск ближайших точек между этим отрезком и другим отрезком.
+        /// </summary>
+        /// <param name="other">Второй отрезок.</param>
+        /// <param name="thisPoint">Ближайшая точка на этом отрезке.</param>
+        /// <param name="otherPoint">Ближайшая точка на другом отрезке.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Segment3<TNumber> other, out Vector3<TNumber> thisPoint, out Vector3<TNumber> otherPoint)
+            => ClosestPoints(in this, in other, out thisPoint, out otherPoint);
+
+        /// <summary>
+        /// Поиск ближайших точек между этим отрезком и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="segmentPoint">Точка проекции на отрезке.</param>
+        /// <param name="spherePoint">Точка проекции на сфере.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ClosestPoints(in Sphere3<TNumber> sphere, out Vector3<TNumber> segmentPoint, out Vector3<TNumber> spherePoint)
+            => ClosestPoints(in this, in sphere, out segmentPoint, out spherePoint);
+
+        /// <summary>
+        /// Вычисление минимального расстояния между этим отрезком и сферой.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Минимальное расстояние между этим отрезком и сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public TNumber Distance(in Sphere3<TNumber> sphere) => Distance(in this, in sphere);
+
+        /// <summary>
+        /// Проверка пересечения или касания отрезка со сферой (шаром).
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <returns>Признак того, что хотя бы одна точка отрезка лежит внутри шара или на его поверхности.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool IntersectsWith(in Sphere3<TNumber> sphere)
+        {
+            return sphere.Contains(ClosestPoint(in sphere.Center));
+        }
+
+        /// <summary>
+        /// Поиск точки пересечения двух отрезков.
+        /// </summary>
+        /// <param name="other">Второй отрезок.</param>
+        /// <param name="intersection">Точка пересечения.</param>
+        /// <returns>Признак пересечения отрезков.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Segment3<TNumber> other, out Vector3<TNumber> intersection)
+            => TryIntersect(in this, in other, out intersection);
+
+        /// <summary>
+        /// Поиск точки пересечения отрезка с плоскостью.
+        /// </summary>
+        /// <param name="plane">Плоскость.</param>
+        /// <param name="point">Точка пересечения (<see cref="Start"/>, если отрезок лежит в плоскости) или <see cref="Vector3{TNumber}.Zero"/>.</param>
+        /// <returns><see langword="true"/>, если отрезок пересекает плоскость или касается ее; иначе <see langword="false"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersectPlane(in Plane3<TNumber> plane, out Vector3<TNumber> point)
+            => TryIntersect(in this, in plane, out point);
+
+        /// <summary>
+        /// Проверка пересечения этого отрезка со сферой с возвратом полной информации.
+        /// </summary>
+        /// <param name="sphere">Сфера.</param>
+        /// <param name="hit">Полная информация о пересечении.</param>
+        /// <returns>Признак пересечения этого отрезка со сферой.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryIntersect(in Sphere3<TNumber> sphere, out TIntersectHit3D<TNumber> hit)
+            => TryIntersect(in this, in sphere, out hit);
         #endregion
 
         #region Convert methods
